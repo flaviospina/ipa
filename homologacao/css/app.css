@@ -437,3 +437,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 80px; }
     .rz-top { flex-direction:column; align-items:center; }
     .rz-ident { flex-direction:column; align-items:center; text-align:center; gap:2px; }
 }
+
+/* Relatório COMPLETO — ajuste fino das tabelas: todos os cabeçalhos
+   centralizados e dados numéricos centralizados; nomes dos estilos,
+   descrições e a coluna "Classificação" permanecem alinhados à esquerda.
+   (O resumido, .rz-page, não é afetado.) */
+.rp-section .rp-table th { text-align:center; }
+.rp-section .rp-table td.num { text-align:center; }

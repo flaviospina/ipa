@@ -81,7 +81,7 @@ function pieChart(ranking, total) {
         if (s.pct >= 8) {
             const mid = (a0 + a1) / 2, rm = (r1 + r0) / 2;
             labels += `<text x="${(cx + rm * Math.cos(rad(mid))).toFixed(1)}" y="${(cy + rm * Math.sin(rad(mid))).toFixed(1)}"
-                text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#ffffff">${s.pct.toFixed(0)}%</text>`;
+                text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#ffffff">${s.pct.toFixed(1)}%</text>`;
         }
     });
     const legenda = ranking.map(s => `
@@ -494,7 +494,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=5');
+        const res = await fetch('css/app.css?v=6');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
