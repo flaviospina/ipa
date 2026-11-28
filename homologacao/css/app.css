@@ -417,3 +417,23 @@ main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 80px; }
 .rp-plan .rp-sublist { list-style:disc; padding-left:20px; }
 .rp-plan .rp-sublist li { display:list-item; background:none; border-radius:0; padding:0; font-size:13px; }
 .rp-plan .rp-sublist li::before { content:none; counter-increment:none; display:none; }
+
+/* Resumido v6 — cartões com AJUSTE AUTOMÁTICO do texto: a fonte acompanha a
+   largura do cartão (unidades de contêiner) e, se ainda assim não couber,
+   o texto quebra de linha — nunca é cortado nem estoura o cartão. */
+.rz-row { grid-template-columns:1.22fr 1fr; gap:14px 26px; }
+.rz-row .rz-hero, .rz-row .rz-flex { container-type:inline-size; min-width:0; overflow:hidden; padding:14px 16px; }
+.rz-row .rz-hero .h-name { white-space:normal; overflow-wrap:anywhere; line-height:1.2;
+    font-size:15px; font-size:clamp(12.5px, 5.6cqw, 21px); }
+.rz-row .rz-hero .h-pts { font-size:12px; font-size:clamp(10.5px, 4cqw, 13px); }
+.rz-row .rz-flex-nome { white-space:normal; overflow-wrap:anywhere; line-height:1.25;
+    font-size:13.5px; font-size:clamp(12px, 5cqw, 15px); }
+.rz-row .rz-flex-det { white-space:normal; overflow-wrap:anywhere;
+    font-size:11.5px; font-size:clamp(10px, 3.75cqw, 12.5px); }
+.rz-page h4.rz-tit-centro { text-align:center; }
+@media (max-width:640px) {
+    .rz-row { grid-template-columns:1fr; }
+    .rz-page { padding:18px 14px; }
+    .rz-top { flex-direction:column; align-items:center; }
+    .rz-ident { flex-direction:column; align-items:center; text-align:center; gap:2px; }
+}

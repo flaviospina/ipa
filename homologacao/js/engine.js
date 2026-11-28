@@ -494,7 +494,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=4');
+        const res = await fetch('css/app.css?v=5');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
@@ -798,13 +798,13 @@ Engine.renderResumo = function (dados, r, opts) {
         <h3 class="rz-mid">Distribuição das suas preferências em cada momento do atendimento</h3>
         <div class="rz-grid">
             <div class="rz-col">
-                <h4>Estilos em cada momento</h4>
+                <h4 class="rz-tit-centro">Estilos em cada momento</h4>
                 <table class="rp-table rp-table-sm rp-matrix">
                     <thead><tr><th>Estilo</th><th class="num">Q1</th><th class="num">Q2</th><th class="num">Q3</th><th class="num">Total</th></tr></thead>
                     <tbody>${matrizLinhas}</tbody></table>
             </div>
             <div class="rz-col">
-                <h4>Trajetória nos momentos</h4>
+                <h4 class="rz-tit-centro">Trajetória nos momentos</h4>
                 <div class="rz-line">${lineChartMomentos(r.porMomento)}</div>
             </div>
         </div>
