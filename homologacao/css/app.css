@@ -444,3 +444,10 @@ main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 80px; }
    (O resumido, .rz-page, não é afetado.) */
 .rp-section .rp-table th { text-align:center; }
 .rp-section .rp-table td.num { text-align:center; }
+
+/* Resumido v7 — textos padronizados (Zuvela/Milreu 28/nov): complemento do
+   estilo após tabela+rosca e leitura do percurso após momentos+trajetória */
+.rz-texto { font-size:13px; line-height:1.6; color:var(--ink-2); margin:0 0 18px; text-align:justify; }
+.rz-texto p { margin:0; }
+.rz-percurso { margin-top:2px; margin-bottom:14px; }
+.rz-row { margin-bottom:16px; }

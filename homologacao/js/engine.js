@@ -303,12 +303,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
         calculado momento a momento: pontos acima da faixa indicam estilos que se destacam de forma estatisticamente
         relevante naquele momento; pontos abaixo dela, estilos que ficam em segundo plano.</p>
         <ul>${trajetorias}</ul>
-        <p>O ponto mais alto de todo o percurso é <strong>${esc(pico.s.curto)}</strong> ${nomesQ[pico.q]}, com
-        ${pico.v} pontos; o mais baixo é <strong>${esc(vale.s.curto)}</strong> ${nomesQ[vale.q]}, com ${vale.v} pontos.
-        O estilo que mais muda de intensidade entre os momentos é <strong>${esc(maisVolatil.curto)}</strong>
-        (amplitude de ${maisVolatil.amp} pontos) — sinal de que o seu uso depende fortemente da etapa do atendimento.
-        O mais constante é <strong>${esc(maisEstavel.curto)}</strong> (amplitude de ${maisEstavel.amp} pontos),
-        presente de forma parecida do início ao fim.</p>
+        ${leituraPercurso(r)}
         <p>${Math.max(...sdsM) - Math.min(...sdsM) < 0.05
             ? `Quanto ao desvio padrão: ele é praticamente o mesmo nos três momentos (${fmt1(sdsM[0])} pontos), ou
         seja, o grau de concentração das suas preferências em um estilo dominante se mantém constante do início ao
@@ -494,7 +489,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=6');
+        const res = await fetch('css/app.css?v=7');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
@@ -719,6 +714,58 @@ Engine.anexoEstilos = function () {
         ${corpo}</section>`;
 };
 
+/* Leitura do percurso dos estilos nos três momentos, calculada com os pontos
+   da pessoa: ponto mais alto, mais baixo, estilo que mais varia e o mais
+   constante. Usada no relatório completo e no resumido. */
+function leituraPercurso(r) {
+    const nomesQ = { 1: 'no início do atendimento', 2: 'durante o atendimento', 3: 'no término do atendimento' };
+    const series = ['A', 'C', 'P', 'E'].map(k => {
+        const vals = [1, 2, 3].map(q => r.porMomento[q][k]);
+        return { curto: ACP.STYLES[k].curto, vals, amp: Math.max(...vals) - Math.min(...vals) };
+    });
+    let pico = { v: -1 }, vale = { v: 999 };
+    series.forEach(s => s.vals.forEach((v, i) => {
+        if (v > pico.v) pico = { v, s, q: i + 1 };
+        if (v < vale.v) vale = { v, s, q: i + 1 };
+    }));
+    const maisVolatil = [...series].sort((a, b) => b.amp - a.amp)[0];
+    const maisEstavel = [...series].sort((a, b) => a.amp - b.amp)[0];
+    const extremos = `O ponto mais alto de todo o percurso é <strong>${esc(pico.s.curto)}</strong> ${nomesQ[pico.q]}, com
+        ${pico.v} pontos; o mais baixo é <strong>${esc(vale.s.curto)}</strong> ${nomesQ[vale.q]}, com ${vale.v} pontos.`;
+    // perfil sem variação relevante entre os momentos: não há "estilo que mais muda"
+    if (maisVolatil.amp <= 2) {
+        return `<p>${extremos} As intensidades praticamente não variam entre os momentos (amplitude máxima de
+        ${maisVolatil.amp} ${maisVolatil.amp === 1 ? 'ponto' : 'pontos'}) — o uso dos estilos tende a ser constante do início ao fim.</p>`;
+    }
+    return `<p>${extremos}
+        O estilo que mais muda de intensidade entre os momentos é <strong>${esc(maisVolatil.curto)}</strong>
+        (amplitude de ${maisVolatil.amp} pontos) — sinal de que o seu uso depende fortemente da etapa do atendimento.
+        O mais constante é <strong>${esc(maisEstavel.curto)}</strong> (amplitude de ${maisEstavel.amp} ${maisEstavel.amp === 1 ? 'ponto' : 'pontos'}),
+        presente de forma parecida do início ao fim.</p>`;
+}
+
+/* Textos PADRONIZADOS do relatório resumido (Zuvela/Milreu, 28/nov/26), por
+   estilo predominante: "def" abre o relatório ao lado do cartão do estilo;
+   "compl" vem logo após a tabela de pontuação e o gráfico de rosca. */
+const RESUMO_ESTILOS = {
+    A: {
+        def: 'O Estilo Centrado na Atenção valoriza os comportamentos não verbais que demonstram acolhimento, cuidado e presença do cliente, mediante o olhar, a postura, os gestos e a forma de falar.',
+        compl: 'A atenção envolve tanto ações conscientes quanto aspectos sutis, como simpatias e antipatias, que influenciam emoções e são percebidas mesmo sem intenção. Esses elementos são comuns nas relações interpessoais e afetam a qualidade das interações. No atendimento, a atenção é essencial para despertar interesse, criar conexão e estabelecer o rapport, facilitando um relacionamento produtivo.'
+    },
+    C: {
+        def: 'O Estilo Centrado na Comunicação valoriza a importância do diálogo como meio fundamental para gerar entendimento entre profissional e cliente.',
+        compl: 'A comunicação é vista como o processo que torna consciente dúvidas, necessidades, orientações e expectativas, permitindo que o atendimento ocorra de forma clara e segura. No atendimento, a escuta ativa torna-se diferencial de qualidade e favorece as relações interpessoais mais humanizadas. O profissional prioriza o diálogo como eixo central do atendimento.'
+    },
+    P: {
+        def: 'O Estilo Centrado no Procedimento valoriza a execução correta dos protocolos técnicos e administrativos como elemento central do atendimento.',
+        compl: 'O profissional acredita que precisa dominar conhecimentos, métodos e habilidades definidos pelas normas e padrões para garantir qualidade e segurança. Procedimento é entendido como o modo adequado de agir, seguindo técnicas, métodos e trâmites estabelecidos. O profissional prioriza seguir rigorosamente os protocolos como referência principal para suas decisões.'
+    },
+    E: {
+        def: 'O Estilo Equilibrado valoriza a capacidade de integrar, de forma dinâmica e simultânea, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento.',
+        compl: 'Esse equilíbrio resulta de um processo contínuo de aprendizado. No dia a dia, o profissional que adota esse estilo demonstra sensibilidade às necessidades individuais de cada cliente, ajustando sua postura para oferecer acolhimento, informações claras e execução técnica adequada. Esse estilo favorece a construção de relacionamentos positivos, abertos e equilibrados.'
+    }
+};
+
 /* ============================================================
    RELATÓRIO RESUMIDO (1 página, estilo dashboard) — gerado logo
    após o preenchimento. Só as informações mais importantes e os
@@ -754,7 +801,8 @@ Engine.renderResumo = function (dados, r, opts) {
         : 'será enviado pelo gestor, por e-mail, no momento definido por ele.';
 
     /* descrições do sistema: estilo predominante + flexibilidade */
-    const descEstilo = (SINTESES_ESTILOS[pred.key] || {}).intro || '';
+    const textoEstilo = RESUMO_ESTILOS[pred.key] || { def: '', compl: '' };
+    const descEstilo = textoEstilo.def;
 
     return `<div class="rz-page">
         <div class="rz-top">
@@ -787,6 +835,7 @@ Engine.renderResumo = function (dados, r, opts) {
             </div>
             <div class="rz-pie">${pieChart(r.ranking, r.total)}</div>
         </div>
+        <p class="rz-texto">${esc(textoEstilo.compl)}</p>
         <div class="rz-row">
             <p class="rz-desc">${r.diagnostico}</p>
             <div class="rz-flex ${flexivel ? 'rz-flex-sim' : 'rz-flex-nao'}">
@@ -808,6 +857,7 @@ Engine.renderResumo = function (dados, r, opts) {
                 <div class="rz-line">${lineChartMomentos(r.porMomento)}</div>
             </div>
         </div>
+        <div class="rz-texto rz-percurso">${leituraPercurso(r)}</div>
         <p class="rz-nota">Este é o resumo do seu IPA. O <strong>relatório completo e personalizado</strong>,
         com a análise detalhada do seu perfil e o anexo de consulta dos 4 estilos, ${entregaTxt}</p>
     </div>`;
