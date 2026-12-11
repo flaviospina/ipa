@@ -77,12 +77,24 @@ function limpar($v): string {
 /* ---------- sessão endurecida ---------- */
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
       || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-session_name('IPASESS');
+/* Cada instalação (pasta do sistema) tem o seu próprio cookie e a sua própria
+   sessão: produção e homologação no mesmo domínio NÃO compartilham login. */
+$instalacao = substr(hash('sha256', __DIR__), 0, 10);
+session_name('IPASESS_' . $instalacao);
 session_set_cookie_params([
     'lifetime' => 0, 'path' => '/', 'httponly' => true,
     'secure' => $https, 'samesite' => 'Strict',
 ]);
 session_start();
+/* uma sessão aberta em outra instalação nunca vale nesta: é ignorada (sem
+   ser alterada nem destruída) e esta instalação começa uma sessão nova */
+if (($_SESSION['inst'] ?? $instalacao) !== $instalacao) {
+    session_abort();
+    session_id(session_create_id());
+    session_start();
+    $_SESSION = [];
+}
+$_SESSION['inst'] = $instalacao;
 
 /* expiração por inatividade */
 if (isset($_SESSION['ult']) && time() - (int)$_SESSION['ult'] > SESSAO_MINUTOS * 60) {
