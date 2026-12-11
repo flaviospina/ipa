@@ -73,7 +73,7 @@ const App = {
 
         const grid = document.getElementById('word-grid');
         grid.innerHTML = '';
-        q.palavras.forEach((p, i) => {
+        this.embaralhar(q.palavras, n).forEach((p, i) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'word-card';
@@ -87,6 +87,27 @@ const App = {
         });
 
         this.renderRank();
+    },
+
+    /* As palavras de cada quadro aparecem em POSIÇÕES ALEATÓRIAS, sorteadas de
+       novo a cada exibição: quem estiver ao lado não consegue associar uma
+       posição da tela a uma palavra, e a ordem nunca repete a anterior nem a
+       ordem interna do instrumento (agrupada por estilo). */
+    embaralhar(palavras, quadro) {
+        const sorteio = (max) => crypto.getRandomValues(new Uint32Array(1))[0] % max;
+        const original = palavras.map(p => p.id).join('|');
+        this.ordemAnterior = this.ordemAnterior || {};
+        let lista, chave, tentativas = 0;
+        do {
+            lista = palavras.slice();
+            for (let i = lista.length - 1; i > 0; i--) {
+                const j = sorteio(i + 1);
+                [lista[i], lista[j]] = [lista[j], lista[i]];
+            }
+            chave = lista.map(p => p.id).join('|');
+        } while ((chave === original || chave === this.ordemAnterior[quadro]) && ++tentativas < 20);
+        this.ordemAnterior[quadro] = chave;
+        return lista;
     },
 
     pickWord(id) {
@@ -224,12 +245,12 @@ const App = {
         const out = await this.send(payload);
         if (out && out.code === 'preenchimento_recente') {
             ind.className = 'sync-indicator err';
-            ind.textContent = 'Preenchimento não registrado — intervalo mínimo de 6 meses.';
+            ind.textContent = 'Preenchimento não registrado — ainda dentro do tempo de espera.';
             document.getElementById('report').innerHTML = `<div class="card card-narrow center" style="margin:40px auto">
                 <div style="font-size:46px">🗓️</div><h2>Preenchimento recente</h2>
                 <p class="muted">${(out.dica || '').replace(/[<>]/g, '')}</p></div>`;
             Msg.fire({ icon: 'warning', titulo: 'Preenchimento recente',
-                html: (out.dica || 'Um novo preenchimento só é possível após 6 meses.').replace(/[<>]/g, ''),
+                html: (out.dica || 'Um novo preenchimento ainda não está liberado para o seu cadastro.').replace(/[<>]/g, ''),
                 confirmText: 'Entendi' });
             return;
         }

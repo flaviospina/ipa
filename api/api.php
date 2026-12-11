@@ -39,13 +39,13 @@ if (!is_file(__DIR__ . '/config.php')) {
     exit;
 }
 require __DIR__ . '/config.php';
+require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-ia.php';        // análise personalizada (Gemini)
 
 const VERSAO = 5;
 const RATE_LIMIT_PER_MIN = 10;
 const MAX_RELATORIO_BYTES = 900000;
-const MESES_REPETICAO = 6;              // regra Zuvela: funcionário cadastrado só repete o IPA após 6 meses
 
 const EXPECTED = [
     1 => ['Q1_ABERTO','Q1_ACOLHEDOR','Q1_ATENCIOSO','Q1_CLARO','Q1_EXPLICITO','Q1_ENFATICO_C','Q1_CONCENTRADO','Q1_FORMAL','Q1_IMPESSOAL','Q1_FLEXIVEL','Q1_INTERESSADO','Q1_CORDIAL_E'],
@@ -121,7 +121,7 @@ function resolver_empresa($codigo): ?array {
     $cod = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$codigo);
     if (strlen($cod) < 16) return null;
     try {
-        $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1 LIMIT 1');
+        $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1' . ativos() . ' LIMIT 1');
         $st->execute([$cod]);
         $e = $st->fetch();
         return $e ? [(int)$e['id'], (string)$e['nome']] : null;
@@ -188,7 +188,7 @@ function resolver_funcionario($codigo): ?array {
         $st = db()->prepare(
             'SELECT f.id, f.nome, f.funcao, f.empresa_id, e.nome AS organizacao
              FROM ipa_funcionarios f JOIN ipa_empresas e ON e.id = f.empresa_id
-             WHERE f.codigo = ? AND f.ativo = 1 AND e.ativo = 1 LIMIT 1');
+             WHERE f.codigo = ? AND f.ativo = 1 AND e.ativo = 1' . ativos('f') . ativos('e') . ' LIMIT 1');
         $st->execute([$cod]);
         $f = $st->fetch();
         return $f ?: null;
@@ -228,6 +228,8 @@ try {
             }
             $st['ia'] = (defined('IA_SIMULADA') && IA_SIMULADA) ? 'SIMULADA'
                       : ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? (defined('IA_MODELO') ? IA_MODELO : 'gemini-3.8-flash') : 'SEM CHAVE (relatório sai sem a análise personalizada)');
+            $st['migracao_segmentos'] = migr_segmentos() ? 'ok' : 'PENDENTE - importe api/migracao-segmentos.sql';
+            $st['tempo_de_espera'] = espera_config()['texto'];
             /* documentos que a IA consulta: síntese + 4 estilos + mudança comportamental */
             $refs = glob(__DIR__ . '/referencia/*.md') ?: [];
             $st['ia_referencias'] = count($refs) === 6 ? '6 documentos' : (count($refs) . ' de 6 documentos - reenvie a pasta api/referencia/');
@@ -239,7 +241,7 @@ try {
         if ($action === 'relatorio') {
             $token = preg_replace('/[^a-f0-9]/', '', (string)($_GET['token'] ?? ''));
             if (strlen($token) !== 32) out(['ok' => false, 'code' => 'bad_token']);
-            $st = db()->prepare('SELECT nome, relatorio FROM ipa_respostas WHERE token = ? LIMIT 1');
+            $st = db()->prepare('SELECT nome, relatorio FROM ipa_respostas WHERE token = ?' . ativos() . ' LIMIT 1');
             $st->execute([$token]);
             $row = $st->fetch();
             if (!$row || !$row['relatorio']) out(['ok' => false, 'code' => 'not_found']);
@@ -247,10 +249,10 @@ try {
             /* injeta o gerador de PDF direto (cores e gráficos preservados):
                botão flutuante "Baixar PDF" + download automático com &pdf=1 */
             $auto = !empty($_GET['pdf']) ? 'true' : 'false';
-            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=13">'
+            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=14">'
                  . '<script src="../webapp/js/vendor/jspdf.umd.min.js"></script>'
                  . '<script src="../webapp/js/vendor/html2canvas.min.js"></script>'
-                 . '<script src="../webapp/js/pdf.js?v=13"></script>'
+                 . '<script src="../webapp/js/pdf.js?v=14"></script>'
                  . '<button class="no-pdf" id="btn-pdf-dl" style="position:fixed;right:22px;bottom:22px;z-index:9999;'
                  . 'font:700 14px Inter,system-ui,sans-serif;background:#1e3a8a;color:#fff;border:0;border-radius:999px;'
                  . 'padding:13px 22px;cursor:pointer;box-shadow:0 14px 34px -12px rgba(22,33,58,.6)">⬇️ Baixar PDF</button>'
@@ -281,7 +283,7 @@ try {
         if ($action === 'empresa') {
             $cod = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($_GET['c'] ?? ''));
             if (strlen($cod) < 16) out(['ok' => false, 'code' => 'bad_code']);
-            $st = db()->prepare('SELECT nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1 LIMIT 1');
+            $st = db()->prepare('SELECT nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1' . ativos() . ' LIMIT 1');
             $st->execute([$cod]);
             $nome = $st->fetchColumn();
             if (!$nome) out(['ok' => false, 'code' => 'not_found']);
@@ -301,11 +303,11 @@ try {
         if ($action === 'equipe360') {
             $cod = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($_GET['c'] ?? ''));
             if (strlen($cod) < 16) out(['ok' => false, 'code' => 'bad_code']);
-            $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1 LIMIT 1');
+            $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1' . ativos() . ' LIMIT 1');
             $st->execute([$cod]);
             $emp = $st->fetch();
             if (!$emp) out(['ok' => false, 'code' => 'not_found']);
-            $st = db()->prepare('SELECT DISTINCT nome FROM ipa_respostas WHERE empresa_id = ? ORDER BY nome');
+            $st = db()->prepare('SELECT DISTINCT nome FROM ipa_respostas WHERE empresa_id = ?' . ativos() . ' ORDER BY nome');
             $st->execute([(int)$emp['id']]);
             out(['ok' => true, 'empresa' => $emp['nome'], 'nomes' => array_column($st->fetchAll(), 'nome')]);
         }
@@ -319,7 +321,7 @@ try {
                     "SELECT criado_em AS data, organizacao AS org, nome, funcao,
                             score_a AS A, score_c AS C, score_p AS P, score_e AS E,
                             token, (relatorio IS NOT NULL AND relatorio <> '') AS tem_rel
-                     FROM ipa_respostas ORDER BY criado_em")->fetchAll();
+                     FROM ipa_respostas WHERE 1 = 1" . ativos() . " ORDER BY criado_em")->fetchAll();
                 foreach ($rows as &$r) {
                     $r['link'] = $r['tem_rel'] ? ('../api/api.php?action=relatorio&token=' . $r['token']) : '';
                     unset($r['token'], $r['tem_rel']);
@@ -469,21 +471,23 @@ try {
     $erro = validar_respostas($data['respostas'] ?? null);
     if ($erro) out(['ok' => false, 'code' => $erro]);
 
-    /* Regra Zuvela: novo preenchimento só após 6 meses — aplicada SOMENTE ao
-       funcionário cadastrado que acessa pelo código exclusivo (quem entra pelo
-       link aberto da empresa não é bloqueado). Reenvio da mesma resposta
-       (fila do navegador) não conta como novo preenchimento. */
-    if ($funcionarioId) {
-        $limite = gmdate('Y-m-d H:i:s', strtotime('-' . MESES_REPETICAO . ' months'));
-        $st = db()->prepare('SELECT criado_em FROM ipa_respostas WHERE funcionario_id = ? AND criado_em > ? AND cliente_id <> ? ORDER BY criado_em DESC LIMIT 1');
+    /* Tempo de espera para um novo preenchimento (definido pelo administrador;
+       padrão de 6 meses) — aplicado SOMENTE ao funcionário cadastrado que acessa
+       pelo código exclusivo (quem entra pelo link aberto da empresa não é
+       bloqueado). Registros excluídos e o reenvio da mesma resposta (fila do
+       navegador) não contam como preenchimento anterior. */
+    $espera = espera_config();
+    if ($funcionarioId && $espera['valor'] > 0) {
+        $limite = gmdate('Y-m-d H:i:s', strtotime('-' . $espera['intervalo']));
+        $st = db()->prepare('SELECT criado_em FROM ipa_respostas WHERE funcionario_id = ? AND criado_em > ? AND cliente_id <> ?' . ativos() . ' ORDER BY criado_em DESC LIMIT 1');
         $st->execute([$funcionarioId, $limite, $cid]);
         $recente = $st->fetchColumn();
         if ($recente) {
-            $proxima = gmdate('d/m/Y', strtotime((string)$recente . ' +' . MESES_REPETICAO . ' months'));
+            $proxima = gmdate('d/m/Y', strtotime((string)$recente . ' +' . $espera['intervalo']));
             out(['ok' => false, 'code' => 'preenchimento_recente',
                  'dica' => 'Você já preencheu o IPA em ' . gmdate('d/m/Y', strtotime((string)$recente)) .
                            '. Um novo preenchimento será possível a partir de ' . $proxima .
-                           ' — o intervalo de ' . MESES_REPETICAO . ' meses permite verificar a mudança comportamental com base nas recomendações do seu relatório. Casos especiais: fale com o responsável da sua empresa.']);
+                           ' — o intervalo de ' . $espera['texto'] . ' permite verificar a mudança comportamental com base nas recomendações do seu relatório. Casos especiais: fale com o responsável da sua empresa.']);
         }
     }
 

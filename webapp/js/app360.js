@@ -42,7 +42,13 @@ const App360 = {
 
         const grid = document.getElementById('word-grid');
         grid.innerHTML = '';
-        q.palavras.forEach((p, i) => {
+        /* posições aleatórias a cada exibição (mesma regra do IPA) */
+        const sorteadas = q.palavras.slice();
+        for (let i = sorteadas.length - 1; i > 0; i--) {
+            const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+            [sorteadas[i], sorteadas[j]] = [sorteadas[j], sorteadas[i]];
+        }
+        sorteadas.forEach((p, i) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'word-card';

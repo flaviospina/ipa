@@ -26,15 +26,24 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
 5. **Relatórios arquivados.** Copie a pasta `api/arquivos/` da produção para
    `ipa-hml/api/arquivos/` (relatórios em HTML separados por empresa).
 6. **Recursos novos (só na homologação).** No phpMyAdmin, no banco **da
-   homologação**, importe `api/migracao-funcionarios.sql`. Ela só acrescenta:
-   a tabela `ipa_funcionarios`, três colunas em `ipa_respostas` e uma em
-   `ipa_empresas`. Nada do que veio da produção é apagado ou alterado.
-7. **Conferir.** Abra `ipa-hml/api/api.php?action=status`: deve mostrar o banco
-   conectado, as 9 tabelas e `migracao_funcionarios: ok`. A mesma tela informa
-   se a IA e o envio de e-mails estão configurados.
+   homologação**, importe estes dois arquivos, nesta ordem:
+   - `api/migracao-funcionarios.sql`: tabela `ipa_funcionarios`, três colunas
+     em `ipa_respostas` e uma em `ipa_empresas`.
+   - `api/migracao-segmentos.sql`: tabelas `ipa_segmentos`,
+     `ipa_segmento_funcoes` e `ipa_config`, a coluna do segmento em
+     `ipa_empresas` e `ipa_funcionarios` e a marca de exclusão (`excluido_em`)
+     em `ipa_empresas`, `ipa_gestores`, `ipa_funcionarios` e `ipa_respostas`.
 
-Sem o passo 6 o sistema continua funcionando exatamente como a produção; a aba
-"Funcionários e convites" apenas avisa que a migração ainda não foi importada.
+   As duas só acrescentam: nada do que veio da produção é apagado ou alterado.
+   Podem ser importadas mais de uma vez sem erro, e cada uma termina com uma
+   tabela de conferência.
+7. **Conferir.** Abra `ipa-hml/api/api.php?action=status`: deve mostrar o banco
+   conectado, `migracao_funcionarios: ok` e `migracao_segmentos: ok`. A mesma
+   tela informa o tempo de espera em vigor e se a IA e o envio de e-mails estão
+   configurados.
+
+Sem o passo 6 o sistema continua funcionando exatamente como a produção; as
+telas novas apenas avisam qual migração ainda não foi importada.
 
 Os códigos das empresas e as contas de acesso são os mesmos da produção, porque
 vieram junto com os dados: os links `webapp/index.html?e=CODIGO` funcionam na
@@ -56,13 +65,36 @@ sistema de produção:
   e-mail (todos, por área, por segmento ou individual), envio do relatório
   completo e escolha da forma de entrega (automática ou pelo responsável).
 - **Duas chaves de acesso ao IPA:** o link aberto da empresa (`?e=`) e o link
-  pessoal do funcionário (`?f=`). Só o link pessoal aplica a regra dos 6 meses.
+  pessoal do funcionário (`?f=`). Só o link pessoal aplica o tempo de espera.
 - **Relatório Resumido** de uma página na tela final e **Relatório Completo**
   com anexo dos 4 estilos; PDF direto em fluxo contínuo.
 - **Análise personalizada da IA** em chamada separada (não atrasa o envio das
   respostas), com textos de referência em `api/referencia/`.
 - **Login independente por pasta:** produção e homologação no mesmo domínio não
   compartilham sessão.
+
+Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
+
+- **Administração → aba "Segmentos e funções":** o administrador cadastra os
+  segmentos e as funções de cada um. O segmento da empresa é escolhido ao criar
+  ou editar a empresa; no cadastro do funcionário, segmento e função viram
+  listas com essas opções.
+- **Administração → aba "Configurações":** tempo de espera para um novo
+  preenchimento, em dias, semanas, meses ou anos (padrão: 6 meses; 0 = sem
+  espera). Vale para todas as empresas.
+- **Editar e excluir:** o administrador edita empresas, responsáveis,
+  funcionários e registros (nome e função). Excluir não apaga: o item some das
+  telas e fica fora de todas as médias e estudos, e pode ser restaurado no
+  quadro "Excluídos". Excluir uma empresa leva junto seus responsáveis,
+  funcionários e registros; restaurar devolve exatamente o que saiu com ela.
+- **Palavras em ordem aleatória:** nos três momentos do IPA (e no 360°), a
+  posição das palavras muda a cada exibição.
+- **Novo nome do quarto estilo:** "Estilo Centrado no Equilíbrio Dinâmico" nas
+  telas, nos relatórios e na IA. No banco o valor gravado continua
+  `Equilibrado`, para não quebrar os registros que vieram da produção.
+
+A relação dos documentos que alimentam o sistema e o local de cada informação
+está em `docs/DOCUMENTOS-DO-SISTEMA.md`.
 
 Configurações opcionais no `api/config.php` (veja `api/config.example.php`):
 `GEMINI_API_KEY` e `IA_MODELO` (análise da IA), `N8N_WEBHOOK_URL`, `N8N_TOKEN`

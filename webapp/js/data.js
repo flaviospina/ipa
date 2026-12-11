@@ -10,7 +10,7 @@ ACP.STYLES = {
     A: { key: 'A', nome: 'Centrado na Atenção',      curto: 'Atenção',      cor: '#d9a400', necessidade: 'Autoestima' },
     C: { key: 'C', nome: 'Centrado na Comunicação',  curto: 'Comunicação',  cor: '#e8401a', necessidade: 'Segurança' },
     P: { key: 'P', nome: 'Centrado no Procedimento', curto: 'Procedimento', cor: '#2952cc', necessidade: 'Tratamento justo' },
-    E: { key: 'E', nome: 'Equilibrado',              curto: 'Equilibrado',  cor: '#0e9f6e', necessidade: 'Integração das três' }
+    E: { key: 'E', nome: 'Centrado no Equilíbrio Dinâmico', curto: 'Equilíbrio Dinâmico', cor: '#0e9f6e', necessidade: 'Integração das três' }
 };
 
 /* Quadros: 12 palavras por momento; cada palavra tem id único,
@@ -134,11 +134,11 @@ ACP.PERFIS = {
         comoSecundario: 'dá sustentação técnica ao estilo principal: garante que o calor da relação não comprometa a exatidão, a conformidade e a segurança da entrega.'
     },
     E: {
-        titulo: 'Estilo Equilibrado',
+        titulo: 'Estilo Centrado no Equilíbrio Dinâmico',
         descricao: [
             'O que caracteriza este estilo é o equilíbrio dinâmico: a atuação integrada das três variáveis — atenção, comunicação e procedimento — operando concomitantemente ao longo de todo o atendimento. O profissional dá a devida atenção do início ao término, busca e fornece informações que possibilitam uma interação efetiva e afetiva, e concentra-se na execução dos procedimentos sem se descuidar das reações do cliente.',
             'O pilar do estilo é a coerência entre gesto e palavra: é ela que permite uma percepção esclarecida por parte do cliente. Quando gesto e palavra entram em contradição, provocam dúvida, desconfiança e afastamento — o caminho do detrator.',
-            'O Estilo Equilibrado é a referência recomendada pelo modelo — não como prescrição, mas como orientação: nas pesquisas da Abordagem ACP, seu uso está associado aos melhores desempenhos e às melhores avaliações por parte dos clientes. Em geral, sua adoção é fruto de aprendizado, construído sobre a observação cuidadosa de acertos, erros e feedbacks dos próprios clientes.'
+            'O Estilo Centrado no Equilíbrio Dinâmico é a referência recomendada pelo modelo — não como prescrição, mas como orientação: nas pesquisas da Abordagem ACP, seu uso está associado aos melhores desempenhos e às melhores avaliações por parte dos clientes. Em geral, sua adoção é fruto de aprendizado, construído sobre a observação cuidadosa de acertos, erros e feedbacks dos próprios clientes.'
         ],
         adequado: 'Orientação clara às necessidades de cada cliente, escuta ativa para identificar desejos e expectativas, redução de ansiedades com informações adequadas e comunicação não verbal que denota importância, dedicação e consideração pela pessoa.',
         inadequado: 'Não foram identificados aspectos inadequados relevantes no estilo em si — o desafio é sustentá-lo: manter a coerência entre gesto e palavra sob pressão e não regredir ao estilo de conforto nas situações difíceis.',
@@ -162,12 +162,12 @@ ACP.CRITERIOS = {
     forteApego: (d) => `A diferença de <strong>${d} pontos</strong> entre o estilo predominante e o secundário é igual ou superior a 15 pontos. Isso indica <strong>forte apego</strong> ao estilo predominante: a tendência é manter o seu uso mesmo quando a situação exige mudança, apoiada na crença pessoal de que esta é a melhor forma de atender. Sob pressão, esse apego se traduz em rigidez comportamental — e é exatamente aí que mora o principal foco de desenvolvimento.`,
     flexivel: (d) => `A diferença de <strong>${d} pontos</strong> entre o estilo predominante e o secundário é inferior a 15 pontos. Isso indica <strong>relativa flexibilidade</strong>: a tendência é transitar do primeiro para o segundo estilo sempre que a situação exigir. Não há uma preferência rígida — há o entendimento de que é preciso ajustar a conduta para melhor atender o cliente.`,
     equilibradoNatural: 'Todas as diferenças entre as pontuações dos quatro estilos são menores que 15 pontos. Este é o padrão do <strong>Equilibrado Natural (Adaptativo)</strong>: alta flexibilidade situacional, sem apego a nenhum estilo. Dependendo da percepção do comportamento do cliente e da situação, o profissional adota o estilo que melhor se adequa àquele atendimento — inclusive variando de estilo dentro de um mesmo atendimento.',
-    equilibradoModelo: 'O Estilo Equilibrado é a primeira preferência do pesquisado. Nesse caso, as diferenças de pontuação perdem peso crítico: o profissional já se alinha ao padrão de referência do modelo, integrando de maneira fluida as três variáveis do atendimento.'
+    equilibradoModelo: 'O Estilo Centrado no Equilíbrio Dinâmico é a primeira preferência do pesquisado. Nesse caso, as diferenças de pontuação perdem peso crítico: o profissional já se alinha ao padrão de referência do modelo, integrando de maneira fluida as três variáveis do atendimento.'
 };
 
 
 /* ---------- Explicação da premissa dos critérios (Fase 4) ---------- */
-ACP.CRITERIOS.premissa = 'Como ler este diagnóstico: o modelo compara as diferenças de pontuação entre os estilos consecutivos. O limiar de <strong>15 pontos</strong> (cerca de 7,5% do total de 198) marca a fronteira entre uma inclinação leve e um padrão rígido de conduta. Diferença igual ou maior que 15 entre a 1ª e a 2ª preferência indica <strong>forte apego</strong> ao estilo predominante — a crença de que aquela é a melhor forma de atender, mantida mesmo quando a situação pede outra conduta. Diferença menor que 15 indica <strong>trânsito natural</strong> entre o primeiro e o segundo estilo. Quando todas as diferenças são menores que 15, o perfil é <strong>Adaptativo (Equilibrado Natural)</strong>. E quando o Estilo Equilibrado é a 1ª preferência, o profissional já se alinha à referência do modelo.';
+ACP.CRITERIOS.premissa = 'Como ler este diagnóstico: o modelo compara as diferenças de pontuação entre os estilos consecutivos. O limiar de <strong>15 pontos</strong> (cerca de 7,5% do total de 198) marca a fronteira entre uma inclinação leve e um padrão rígido de conduta. Diferença igual ou maior que 15 entre a 1ª e a 2ª preferência indica <strong>forte apego</strong> ao estilo predominante — a crença de que aquela é a melhor forma de atender, mantida mesmo quando a situação pede outra conduta. Diferença menor que 15 indica <strong>trânsito natural</strong> entre o primeiro e o segundo estilo. Quando todas as diferenças são menores que 15, o perfil é <strong>Adaptativo (Equilibrado Natural)</strong>. E quando o Estilo Centrado no Equilíbrio Dinâmico é a 1ª preferência, o profissional já se alinha à referência do modelo.';
 
 /* ---------- Autopoliciamento detalhado por estilo (Fase 8) ---------- */
 ACP.PERFIS.A.comoFazer = [

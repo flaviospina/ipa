@@ -55,7 +55,23 @@
         .tag { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:800; }
         .tag-on { background:#e7f6ef; color:var(--ok); } .tag-off { background:#fdeceb; color:var(--danger); }
         .code { font-family:ui-monospace,monospace; font-size:12px; background:var(--surface); padding:3px 8px; border-radius:7px; }
-        .tabs { display:flex; gap:8px; margin-bottom:18px; }
+        .tabs { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+        /* janela de edição + itens excluídos + segmentos */
+        .modal-fundo { position:fixed; inset:0; background:rgba(22,33,58,.5); z-index:900; display:grid; place-items:center; padding:20px; }
+        .modal-caixa { background:#fff; border-radius:16px; padding:26px 26px 22px; width:100%; max-width:520px; max-height:90vh; overflow:auto; box-shadow:0 30px 70px -30px rgba(22,33,58,.6); }
+        .modal-caixa h2 { margin:0 0 6px; }
+        .modal-acoes { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+        .btn-perigo { color:var(--danger) !important; }
+        .card-excluidos { border-style:dashed; background:#fbfbfc; }
+        .card-excluidos h2 { color:var(--ink-3); }
+        .seg-item { border:1.5px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+        .seg-cabeca { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+        .seg-cabeca strong { font-size:15px; }
+        .chips { display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 10px; }
+        .chip { display:inline-flex; align-items:center; gap:6px; background:var(--accent-soft); color:var(--brand); font-weight:700; font-size:12.5px; border-radius:999px; padding:5px 6px 5px 12px; }
+        .chip button { font:inherit; border:0; background:transparent; color:var(--brand); cursor:pointer; font-weight:800; border-radius:50%; width:20px; height:20px; line-height:1; }
+        .chip button:hover { background:#fff; }
+        .aviso-migr { background:#fff4d6; border:1px solid #f3d6ae; color:#7a5200; border-radius:10px; padding:12px 16px; font-size:13px; margin-bottom:18px; }
         .tab { font:inherit; font-weight:700; padding:9px 18px; border-radius:999px; border:1.5px solid var(--line); background:#fff; cursor:pointer; }
         .tab.on { background:var(--brand); border-color:var(--brand); color:#fff; }
         .hidden { display:none !important; }
@@ -101,7 +117,7 @@
         @media print {
             @page { size:A4; margin:14mm 12mm; }
             body { background:#fff; font-size:12.5px; }
-            .top, .tabs, .no-print, #aba-emp, #aba-ges, #tela-login { display:none !important; }
+            .top, .tabs, .no-print, #aba-emp, #aba-ges, #aba-seg, #aba-cfg, #tela-login { display:none !important; }
             #aba-rel > .card:not(.estudo-card) { display:none !important; }
             #card-estudo { display:block !important; border:0; padding:0; }
             .card, table, .est-bar-row { break-inside:avoid; }
@@ -173,6 +189,8 @@
             <button class="tab on" id="tab-emp" onclick="Admin.aba('emp')">Empresas</button>
             <button class="tab" id="tab-ges" onclick="Admin.aba('ges')">Responsáveis (gestores)</button>
             <button class="tab" id="tab-rel" onclick="Admin.aba('rel')">Relatórios por empresa</button>
+            <button class="tab" id="tab-seg" onclick="Admin.aba('seg')">Segmentos e funções</button>
+            <button class="tab" id="tab-cfg" onclick="Admin.aba('cfg')">Configurações</button>
             <button class="tab" id="tab-adm" onclick="Admin.aba('adm')">Administradores</button>
         </div>
 
@@ -182,14 +200,20 @@
                 <h2>Nova empresa</h2>
                 <form class="row" onsubmit="Admin.criarEmpresa(event)">
                     <div style="flex:3"><label for="emp-nome">Nome da empresa</label><input id="emp-nome" required maxlength="120"></div>
+                    <div style="flex:2"><label for="emp-seg">Segmento</label><select id="emp-seg"><option value="">— sem segmento —</option></select></div>
                     <div style="flex:0"><button class="btn" type="submit">Criar empresa</button></div>
                 </form>
                 <p class="muted" style="margin:10px 0 0">Ao criar, o sistema gera um <strong>código criptografado exclusivo</strong>. Com ele, os links abaixo já abrem o IPA e o 360° com a empresa preenchida e travada.</p>
             </div>
             <div class="card tbl-scroll">
                 <h2>Empresas cadastradas</h2>
-                <table><thead><tr><th>Empresa</th><th>Código</th><th>Links para enviar</th><th class="center">Gestores</th><th class="center">IPAs</th><th class="center">360°</th><th>Status</th><th></th></tr></thead>
-                <tbody id="tb-emp"><tr><td colspan="8" class="muted">Carregando…</td></tr></tbody></table>
+                <table><thead><tr><th>Empresa</th><th>Segmento</th><th>Código</th><th>Links para enviar</th><th class="center">Gestores</th><th class="center">IPAs</th><th class="center">360°</th><th>Status</th><th></th></tr></thead>
+                <tbody id="tb-emp"><tr><td colspan="9" class="muted">Carregando…</td></tr></tbody></table>
+            </div>
+            <div class="card card-excluidos tbl-scroll hidden" id="card-emp-exc">
+                <h2>Empresas excluídas</h2>
+                <p class="muted" style="margin:0 0 10px">Não aparecem em nenhuma tela nem entram em cálculos. Os dados continuam guardados e podem ser restaurados.</p>
+                <table><tbody id="tb-emp-exc"></tbody></table>
             </div>
         </div>
 
@@ -217,6 +241,10 @@
                 <table><thead><tr><th>Nome</th><th>E-mail</th><th>Empresa</th><th>Status</th><th></th></tr></thead>
                 <tbody id="tb-ges"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
             </div>
+            <div class="card card-excluidos tbl-scroll hidden" id="card-ges-exc">
+                <h2>Responsáveis excluídos</h2>
+                <table><tbody id="tb-ges-exc"></tbody></table>
+            </div>
         </div>
 
         <!-- RELATÓRIOS POR EMPRESA (somente leitura) -->
@@ -224,16 +252,26 @@
             <div class="card">
                 <h2>Relatórios individuais por empresa</h2>
                 <p class="muted">Escolha a empresa para listar os profissionais e abrir o relatório individual de cada um.
-                   Consulta somente leitura — nenhum dado é alterado.</p>
+                   Você pode corrigir a identificação de um registro ou excluí-lo: a exclusão apenas o retira das telas e de todos os cálculos — nada é apagado e é possível restaurar.</p>
                 <div class="row">
                     <div><label for="rel-emp">Empresa</label><select id="rel-emp" onchange="Admin.carregarRelatorios()"></select></div>
                 </div>
             </div>
             <div class="card tbl-scroll">
                 <h2 id="rel-titulo">Profissionais</h2>
-                <table><thead><tr><th>Nome</th><th>Função</th><th>Data</th><th>Predominante</th><th>Perfil</th><th class="center">360°</th><th>Relatório individual</th></tr></thead>
-                <tbody id="tb-rel"><tr><td colspan="7" class="muted">Selecione uma empresa acima.</td></tr></tbody></table>
+                <table><thead><tr><th>Nome</th><th>Função</th><th>Data</th><th>Predominante</th><th>Perfil</th><th class="center">360°</th><th>Relatório individual</th><th class="no-print"></th></tr></thead>
+                <tbody id="tb-rel"><tr><td colspan="8" class="muted">Selecione uma empresa acima.</td></tr></tbody></table>
                 <p class="muted" style="margin:10px 0 0;font-size:12.5px">💡 "Baixar PDF" abre o relatório e baixa o arquivo PDF automaticamente, com cores e gráficos preservados.</p>
+            </div>
+            <div class="card tbl-scroll hidden no-print" id="card-cad">
+                <h2>Funcionários cadastrados nesta empresa</h2>
+                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Cargo / função</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
+                <tbody id="tb-cad-adm"></tbody></table>
+            </div>
+            <div class="card card-excluidos tbl-scroll hidden no-print" id="card-rel-exc">
+                <h2>Excluídos desta empresa</h2>
+                <p class="muted" style="margin:0 0 10px">Fora das telas, das médias e dos estudos. Restaurar devolve o item exatamente como estava.</p>
+                <table><tbody id="tb-rel-exc"></tbody></table>
             </div>
 
             <!-- ESTUDO COLETIVO (gerado dos dados já carregados; somente leitura) -->
@@ -243,6 +281,43 @@
                     <div style="flex:0"><button class="btn btn-sm" onclick="Admin.baixarEstudoPDF()">Baixar estudo em PDF</button></div>
                 </div>
                 <div id="estudo-corpo"></div>
+            </div>
+        </div>
+
+        <!-- SEGMENTOS E FUNÇÕES -->
+        <div id="aba-seg" class="hidden">
+            <div class="aviso-migr hidden" id="aviso-seg"></div>
+            <div class="card">
+                <h2>Novo segmento</h2>
+                <form class="row" onsubmit="Admin.criarSegmento(event)">
+                    <div style="flex:3"><label for="seg-nome">Nome do segmento</label><input id="seg-nome" required maxlength="120" placeholder="ex.: Vendas Consultivas B2B"></div>
+                    <div style="flex:0"><button class="btn" type="submit">Criar segmento</button></div>
+                </form>
+                <p class="muted" style="margin:10px 0 0">O segmento é escolhido no cadastro da empresa e no cadastro de cada funcionário. As <strong>funções</strong> definidas dentro dele são as opções de cargo oferecidas a quem cadastra um funcionário.</p>
+            </div>
+            <div class="card">
+                <h2>Segmentos cadastrados</h2>
+                <div id="lista-seg"><p class="muted">Carregando…</p></div>
+            </div>
+            <div class="card card-excluidos tbl-scroll hidden" id="card-seg-exc">
+                <h2>Segmentos excluídos</h2>
+                <table><tbody id="tb-seg-exc"></tbody></table>
+            </div>
+        </div>
+
+        <!-- CONFIGURAÇÕES -->
+        <div id="aba-cfg" class="hidden">
+            <div class="aviso-migr hidden" id="aviso-cfg"></div>
+            <div class="card">
+                <h2>Tempo de espera para um novo preenchimento</h2>
+                <p class="muted">Depois de preencher o IPA, o funcionário cadastrado (que entra pelo link pessoal) só pode preencher de novo após este prazo. Use <strong>0</strong> para não exigir espera. Quem entra pelo link aberto da empresa não é bloqueado.</p>
+                <form class="row" onsubmit="Admin.salvarConfig(event)">
+                    <div style="flex:1;max-width:160px"><label for="cfg-valor">Quantidade</label><input id="cfg-valor" type="number" min="0" max="999" step="1" required></div>
+                    <div style="flex:1;max-width:220px"><label for="cfg-unidade">Unidade</label>
+                        <select id="cfg-unidade"><option value="dias">dias</option><option value="semanas">semanas</option><option value="meses">meses</option><option value="anos">anos</option></select></div>
+                    <div style="flex:0"><button class="btn" type="submit">Salvar</button></div>
+                </form>
+                <p class="muted" id="cfg-status" style="margin:12px 0 0"></p>
             </div>
         </div>
 
@@ -275,7 +350,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
-    <script src="../webapp/js/pdf.js?v=13"></script>
+    <script src="../webapp/js/pdf.js?v=14"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php';
@@ -304,6 +379,292 @@
             document.getElementById('btn-sair').classList.remove('hidden');
             if (nome) document.getElementById('quem-adm').textContent = '👤 ' + nome + ' · ';
             this.carregarEmpresas(); this.carregarGestores(); this.carregarAdmins();
+            this.carregarSegmentos(); this.carregarConfig();
+        },
+
+        /* ===================== JANELA DE EDIÇÃO (genérica) =====================
+           campos: [{ id, rotulo, valor, tipo: 'text'|'email'|'select'|'textarea', opcoes: [{v, t}] }]
+           devolve um objeto { id: valor } ao salvar, ou null ao cancelar */
+        janela(titulo, campos, subtitulo) {
+            return new Promise(resolve => {
+                const fundo = document.createElement('div');
+                fundo.className = 'modal-fundo';
+                fundo.innerHTML = `<form class="modal-caixa">
+                    <h2>${this.esc(titulo)}</h2>
+                    ${subtitulo ? `<p class="muted" style="margin:0 0 6px">${subtitulo}</p>` : ''}
+                    ${campos.map(c => `<label for="jan-${c.id}">${this.esc(c.rotulo)}</label>` + (
+                        c.tipo === 'select'
+                            ? `<select id="jan-${c.id}">${c.opcoes.map(o => `<option value="${this.esc(o.v)}"${String(o.v) === String(c.valor ?? '') ? ' selected' : ''}>${this.esc(o.t)}</option>`).join('')}</select>`
+                            : c.tipo === 'textarea'
+                                ? `<textarea id="jan-${c.id}" rows="2" maxlength="500">${this.esc(c.valor ?? '')}</textarea>`
+                                : `<input id="jan-${c.id}" type="${c.tipo || 'text'}" maxlength="200" value="${this.esc(c.valor ?? '')}"${c.opcional ? '' : ' required'}>`)).join('')}
+                    <div class="modal-acoes">
+                        <button type="button" class="btn btn-ghost" id="jan-cancelar">Cancelar</button>
+                        <button type="submit" class="btn">Salvar</button>
+                    </div></form>`;
+                document.body.appendChild(fundo);
+                const fechar = v => { fundo.remove(); resolve(v); };
+                fundo.querySelector('#jan-cancelar').onclick = () => fechar(null);
+                fundo.addEventListener('mousedown', ev => { if (ev.target === fundo) fechar(null); });
+                fundo.querySelector('form').onsubmit = ev => {
+                    ev.preventDefault();
+                    const v = {};
+                    campos.forEach(c => { v[c.id] = fundo.querySelector('#jan-' + c.id).value.trim(); });
+                    fechar(v);
+                };
+                const prim = fundo.querySelector('input, select, textarea');
+                if (prim) prim.focus();
+            });
+        },
+        falha(r, titulo) {
+            Msg.fire({ icon: 'error', titulo: titulo || 'Não foi possível concluir',
+                html: this.esc((r && (r.dica || r.code)) || 'Falha de conexão com o servidor.') });
+        },
+        opcoesSegmento(vazio) {
+            return [{ v: '', t: vazio || '— sem segmento —' }].concat((this.segmentos || []).map(g => ({ v: g.id, t: g.nome })));
+        },
+
+        /* EXCLUSÃO REVERSÍVEL: o item sai das telas e de todos os cálculos, mas
+           continua no banco e pode ser restaurado nos quadros "Excluídos". */
+        async confirmarExclusao(acao, extra, oQue, nome, consequencia, depois) {
+            const c = await Msg.fire({ icon: 'warning', titulo: 'Excluir ' + oQue + '?',
+                html: `<strong>${this.esc(nome)}</strong><br><br>${consequencia}<br><br>
+                       <span style="font-size:13px">Nada é apagado: o item fica guardado e pode ser restaurado depois.</span>`,
+                confirmText: 'Excluir', cancelText: 'Cancelar' });
+            if (c !== 'confirm') return;
+            const r = await this.post(Object.assign({ action: acao, csrf: this.csrf }, extra)).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível excluir');
+            Msg.toast('Excluído. Pode ser restaurado quando quiser.');
+            depois();
+        },
+        listarExcluidos(cardId, tbId, itens, rotulo, acaoRestaurar, depois, extra) {
+            const card = document.getElementById(cardId);
+            card.classList.toggle('hidden', !itens.length);
+            const tb = document.getElementById(tbId);
+            tb.innerHTML = itens.map((x, i) => `<tr>
+                <td>${rotulo(x)}</td>
+                <td class="muted" style="white-space:nowrap">excluído em ${this.esc(String(x.excluido_em || '').slice(0, 10))}</td>
+                <td style="text-align:right"><button class="btn btn-ghost btn-sm" data-i="${i}">Restaurar</button></td>
+            </tr>`).join('');
+            tb.querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => {
+                const x = itens[parseInt(b.dataset.i, 10)];
+                const r = await this.post(Object.assign({ action: x._acao || acaoRestaurar, csrf: this.csrf, id: x.id }, extra || {})).catch(() => null);
+                if (!r || !r.ok) return this.falha(r, 'Não foi possível restaurar');
+                Msg.toast('Restaurado.');
+                depois();
+            });
+        },
+
+        /* ----- empresas ----- */
+        async editarEmpresa(id) {
+            const e = this.empresas.find(x => x.id === id);
+            if (!e) return;
+            const v = await this.janela('Editar empresa', [
+                { id: 'nome', rotulo: 'Nome da empresa', valor: e.nome },
+                { id: 'segmento_id', rotulo: 'Segmento', tipo: 'select', valor: e.segmento_id || '', opcoes: this.opcoesSegmento() }]);
+            if (!v) return;
+            const r = await this.post({ action: 'empresa_update', csrf: this.csrf, id, nome: v.nome, segmento_id: parseInt(v.segmento_id, 10) || 0 }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar');
+            Msg.toast('Empresa atualizada.');
+            this.carregarEmpresas(); this.carregarGestores();
+        },
+        excluirEmpresa(id) {
+            const e = this.empresas.find(x => x.id === id);
+            if (!e) return;
+            this.confirmarExclusao('empresa_excluir', { id }, 'a empresa', e.nome,
+                'Os responsáveis, funcionários e registros desta empresa também deixam de aparecer e de entrar em qualquer cálculo, e os links dela param de funcionar.',
+                () => { this.carregarEmpresas(); this.carregarGestores(); });
+        },
+
+        /* ----- responsáveis ----- */
+        async editarGestor(id) {
+            const g = this.gestores.find(x => x.id === id);
+            if (!g) return;
+            const v = await this.janela('Editar responsável', [
+                { id: 'nome', rotulo: 'Nome', valor: g.nome },
+                { id: 'email', rotulo: 'E-mail (login)', tipo: 'email', valor: g.email }], 'Empresa: ' + this.esc(g.empresa));
+            if (!v) return;
+            const r = await this.post({ action: 'gestor_update', csrf: this.csrf, id, nome: v.nome, email: v.email }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar');
+            Msg.toast('Responsável atualizado.');
+            this.carregarGestores();
+        },
+        excluirGestor(id) {
+            const g = this.gestores.find(x => x.id === id);
+            if (!g) return;
+            this.confirmarExclusao('gestor_excluir', { id }, 'o responsável', g.nome,
+                'Ele deixa de conseguir entrar na Área da Empresa.', () => this.carregarGestores());
+        },
+
+        /* ----- registros de IPA (aba Relatórios por empresa) ----- */
+        async editarRegistro(id) {
+            const x = (this.registros || []).find(y => y.id === id);
+            if (!x) return;
+            const v = await this.janela('Corrigir identificação do registro', [
+                { id: 'nome', rotulo: 'Nome', valor: x.nome },
+                { id: 'funcao', rotulo: 'Função', valor: x.funcao }],
+                'As respostas e as pontuações não são alteradas. O relatório já arquivado mantém o nome com que foi gerado.');
+            if (!v) return;
+            const r = await this.post({ action: 'resposta_update', csrf: this.csrf, id, nome: v.nome, funcao: v.funcao }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar');
+            Msg.toast('Registro atualizado.');
+            this.carregarRelatorios();
+        },
+        excluirRegistro(id) {
+            const x = (this.registros || []).find(y => y.id === id);
+            if (!x) return;
+            this.confirmarExclusao('resposta_excluir', { id }, 'o registro', x.nome + ' · ' + String(x.data).slice(0, 10),
+                'O relatório dele deixa de abrir e o registro sai das médias e do estudo coletivo.', () => this.carregarRelatorios());
+        },
+
+        /* ----- funcionários cadastrados da empresa escolhida ----- */
+        async carregarCadastroEmpresa(empresaId, registrosExcluidos) {
+            const card = document.getElementById('card-cad');
+            const r = await this.post({ action: 'func_list', empresa_id: empresaId }).catch(() => null);
+            const rows = (r && r.ok) ? r.rows : [];
+            this.cadastro = rows;
+            card.classList.toggle('hidden', !rows.length);
+            document.getElementById('tb-cad-adm').innerHTML = rows.map(f => `<tr>
+                <td><strong>${this.esc(f.nome)}</strong></td>
+                <td>${this.esc(f.email)}</td>
+                <td>${this.esc(f.funcao)}</td>
+                <td>${this.esc(f.area_atuacao)}</td>
+                <td>${this.esc(f.segmento)}</td>
+                <td>${f.respondido_em ? `<span class="tag tag-on">Respondido ${this.esc(String(f.respondido_em).slice(0, 10))}</span>`
+                    : `<span class="tag ${f.ativo ? '' : 'tag-off'}">${f.ativo ? 'Pendente' : 'Inativo'}</span>`}</td>
+                <td style="white-space:nowrap">
+                    <button class="btn btn-ghost btn-sm" onclick="Admin.editarFuncionario(${f.id})">Editar</button>
+                    <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluirFuncionario(${f.id})">Excluir</button>
+                </td>
+            </tr>`).join('');
+            const exc = (registrosExcluidos || []).map(x => Object.assign({ _tipo: 'Registro de IPA', _acao: 'resposta_restaurar' }, x))
+                .concat(((r && r.ok && r.excluidos) || []).map(x => Object.assign({ _tipo: 'Funcionário', _acao: 'func_restaurar' }, x)));
+            this.listarExcluidos('card-rel-exc', 'tb-rel-exc', exc,
+                x => `<span class="muted">${x._tipo}:</span> <strong>${this.esc(x.nome)}</strong>${x.funcao ? ' <span class="muted">· ' + this.esc(x.funcao) + '</span>' : ''}`,
+                '', () => this.carregarRelatorios(), { empresa_id: empresaId });
+        },
+        async editarFuncionario(id) {
+            const f = (this.cadastro || []).find(x => x.id === id);
+            if (!f) return;
+            const empresaId = parseInt(document.getElementById('rel-emp').value, 10);
+            const v = await this.janela('Editar funcionário', [
+                { id: 'nome', rotulo: 'Nome completo', valor: f.nome },
+                { id: 'email', rotulo: 'E-mail', tipo: 'email', valor: f.email },
+                { id: 'funcao', rotulo: 'Cargo / função', valor: f.funcao },
+                { id: 'area', rotulo: 'Área de atuação', valor: f.area_atuacao },
+                (this.segmentos || []).length
+                    ? { id: 'segmento_id', rotulo: 'Segmento', tipo: 'select', valor: f.segmento_id || '', opcoes: this.opcoesSegmento('— manter: ' + f.segmento + ' —') }
+                    : { id: 'segmento', rotulo: 'Segmento', valor: f.segmento },
+                { id: 'obs', rotulo: 'Observações (opcional)', tipo: 'textarea', valor: f.obs || '' }]);
+            if (!v) return;
+            const r = await this.post({ action: 'func_update', csrf: this.csrf, empresa_id: empresaId, id,
+                nome: v.nome, email: v.email, funcao: v.funcao, area: v.area, obs: v.obs,
+                segmento_id: parseInt(v.segmento_id, 10) || 0, segmento: v.segmento || f.segmento }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar');
+            Msg.toast('Funcionário atualizado.');
+            this.carregarRelatorios();
+        },
+        excluirFuncionario(id) {
+            const f = (this.cadastro || []).find(x => x.id === id);
+            if (!f) return;
+            const empresaId = parseInt(document.getElementById('rel-emp').value, 10);
+            this.confirmarExclusao('func_excluir', { id, empresa_id: empresaId }, 'o funcionário', f.nome,
+                'O link pessoal dele para de funcionar e os registros de IPA dele saem das médias e do estudo coletivo.',
+                () => this.carregarRelatorios());
+        },
+
+        /* ===================== SEGMENTOS E FUNÇÕES ===================== */
+        async carregarSegmentos() {
+            const r = await this.post({ action: 'segmento_list' }).catch(() => null);
+            const aviso = document.getElementById('aviso-seg');
+            const lista = document.getElementById('lista-seg');
+            if (!r || !r.ok) {
+                this.segmentos = [];
+                aviso.textContent = (r && r.dica) || 'Não foi possível carregar os segmentos.';
+                aviso.classList.remove('hidden');
+                lista.innerHTML = '<p class="muted">—</p>';
+                return;
+            }
+            aviso.classList.add('hidden');
+            this.segmentos = r.rows;
+            const sel = document.getElementById('emp-seg');
+            const atual = sel.value;
+            sel.innerHTML = this.opcoesSegmento().map(o => `<option value="${o.v}">${this.esc(o.t)}</option>`).join('');
+            sel.value = atual;
+            lista.innerHTML = r.rows.length ? r.rows.map(g => `<div class="seg-item">
+                <div class="seg-cabeca">
+                    <strong>${this.esc(g.nome)}</strong>
+                    <span>
+                        <button class="btn btn-ghost btn-sm" onclick="Admin.renomearSegmento(${g.id})">Renomear</button>
+                        <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluirSegmento(${g.id})">Excluir</button>
+                    </span>
+                </div>
+                <div class="chips">${g.funcoes.length
+                    ? g.funcoes.map(f => `<span class="chip">${this.esc(f.nome)}<button title="Remover esta função" onclick="Admin.excluirFuncao(${f.id})">×</button></span>`).join('')
+                    : '<span class="muted">Nenhuma função definida ainda — sem funções, o cargo é digitado livremente no cadastro.</span>'}</div>
+                <form class="row" onsubmit="Admin.criarFuncao(event, ${g.id})">
+                    <div style="flex:3"><input maxlength="120" required placeholder="Nova função deste segmento (ex.: Headhunter)" aria-label="Nova função"></div>
+                    <div style="flex:0"><button class="btn btn-ghost btn-sm" type="submit">Adicionar função</button></div>
+                </form>
+            </div>`).join('') : '<p class="muted">Nenhum segmento cadastrado ainda.</p>';
+            this.listarExcluidos('card-seg-exc', 'tb-seg-exc', r.excluidos || [], g => this.esc(g.nome), 'segmento_restaurar', () => this.carregarSegmentos());
+        },
+        async criarSegmento(ev) {
+            ev.preventDefault();
+            const campo = document.getElementById('seg-nome');
+            const r = await this.post({ action: 'segmento_salvar', csrf: this.csrf, nome: campo.value }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível criar o segmento');
+            campo.value = '';
+            Msg.toast('Segmento criado.');
+            this.carregarSegmentos();
+        },
+        async renomearSegmento(id) {
+            const g = this.segmentos.find(x => x.id === id);
+            if (!g) return;
+            const v = await this.janela('Renomear segmento', [{ id: 'nome', rotulo: 'Nome do segmento', valor: g.nome }]);
+            if (!v) return;
+            const r = await this.post({ action: 'segmento_salvar', csrf: this.csrf, id, nome: v.nome }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível renomear');
+            this.carregarSegmentos(); this.carregarEmpresas();
+        },
+        excluirSegmento(id) {
+            const g = this.segmentos.find(x => x.id === id);
+            if (!g) return;
+            this.confirmarExclusao('segmento_excluir', { id }, 'o segmento', g.nome,
+                'Ele deixa de ser oferecido nos cadastros. Empresas e funcionários que já o usam não são alterados.',
+                () => { this.carregarSegmentos(); this.carregarEmpresas(); });
+        },
+        async criarFuncao(ev, segmentoId) {
+            ev.preventDefault();
+            const campo = ev.target.querySelector('input');
+            const r = await this.post({ action: 'funcao_salvar', csrf: this.csrf, segmento_id: segmentoId, nome: campo.value }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível adicionar a função');
+            this.carregarSegmentos();
+        },
+        async excluirFuncao(id) {
+            const r = await this.post({ action: 'funcao_excluir', csrf: this.csrf, id }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível remover a função');
+            this.carregarSegmentos();
+        },
+
+        /* ===================== CONFIGURAÇÕES ===================== */
+        async carregarConfig() {
+            const r = await this.post({ action: 'config_get' }).catch(() => null);
+            if (!r || !r.ok) return;
+            document.getElementById('cfg-valor').value = r.espera_valor;
+            document.getElementById('cfg-unidade').value = r.espera_unidade;
+            const aviso = document.getElementById('aviso-cfg');
+            aviso.classList.toggle('hidden', !!r.migracao_segmentos);
+            if (!r.migracao_segmentos) aviso.textContent = 'Para alterar este prazo, importe antes o arquivo api/migracao-segmentos.sql no phpMyAdmin. Enquanto isso vale o padrão de 6 meses.';
+        },
+        async salvarConfig(ev) {
+            ev.preventDefault();
+            const r = await this.post({ action: 'config_set', csrf: this.csrf,
+                espera_valor: parseInt(document.getElementById('cfg-valor').value, 10),
+                espera_unidade: document.getElementById('cfg-unidade').value }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar');
+            document.getElementById('cfg-status').textContent = '✓ Salvo: novo preenchimento liberado após ' + r.texto + '.';
+            Msg.toast('Configuração salva.');
         },
         async login(ev) {
             ev.preventDefault();
@@ -324,7 +685,7 @@
         },
         async sair() { await this.post({ action: 'logout' }); location.reload(); },
         aba(a) {
-            ['emp', 'ges', 'rel', 'adm'].forEach(x => {
+            ['emp', 'ges', 'rel', 'seg', 'cfg', 'adm'].forEach(x => {
                 document.getElementById('aba-' + x).classList.toggle('hidden', a !== x);
                 document.getElementById('tab-' + x).classList.toggle('on', a === x);
             });
@@ -349,8 +710,10 @@
             const r = await this.post({ action: 'empresa_list' });
             const tb = document.getElementById('tb-emp');
             const sel = document.getElementById('ges-emp');
-            if (!r.ok) { tb.innerHTML = '<tr><td colspan="8" class="muted">Erro ao carregar.</td></tr>'; return; }
+            if (!r.ok) { tb.innerHTML = '<tr><td colspan="9" class="muted">Erro ao carregar.</td></tr>'; return; }
             this.empresas = r.rows;
+            this.migrSeg = !!r.migracao_segmentos;
+            this.listarExcluidos('card-emp-exc', 'tb-emp-exc', r.excluidas || [], e => this.esc(e.nome), 'empresa_restaurar', () => { this.carregarEmpresas(); this.carregarGestores(); });
             sel.innerHTML = '<option value="">Selecione…</option>' +
                 r.rows.filter(e => e.ativo).map(e => `<option value="${e.id}">${this.esc(e.nome)}</option>`).join('');
             const selRel = document.getElementById('rel-emp');
@@ -358,6 +721,7 @@
                 r.rows.map(e => `<option value="${e.id}">${this.esc(e.nome)}${e.ativo ? '' : ' (inativa)'}</option>`).join('');
             tb.innerHTML = r.rows.length ? r.rows.map(e => `<tr>
                 <td><strong>${this.esc(e.nome)}</strong></td>
+                <td>${e.segmento ? this.esc(e.segmento) : '<span class="muted">—</span>'}</td>
                 <td><span class="code">${this.esc(e.codigo)}</span></td>
                 <td class="links">
                     <a href="#" onclick="Admin.copiar(Admin.linkIpa('${e.codigo}'));return false">Copiar link IPA</a>
@@ -367,8 +731,12 @@
                 <td class="center">${e.respondentes}</td>
                 <td class="center">${e.avaliacoes360}</td>
                 <td><span class="tag ${e.ativo ? 'tag-on' : 'tag-off'}">${e.ativo ? 'Ativa' : 'Inativa'}</span></td>
-                <td><button class="btn btn-ghost btn-sm" onclick="Admin.toggleEmpresa(${e.id}, ${e.ativo ? 0 : 1})">${e.ativo ? 'Desativar' : 'Reativar'}</button></td>
-            </tr>`).join('') : '<tr><td colspan="8" class="muted">Nenhuma empresa cadastrada ainda.</td></tr>';
+                <td style="white-space:nowrap">
+                    <button class="btn btn-ghost btn-sm" onclick="Admin.editarEmpresa(${e.id})">Editar</button>
+                    <button class="btn btn-ghost btn-sm" onclick="Admin.toggleEmpresa(${e.id}, ${e.ativo ? 0 : 1})">${e.ativo ? 'Desativar' : 'Reativar'}</button>
+                    <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluirEmpresa(${e.id})">Excluir</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="9" class="muted">Nenhuma empresa cadastrada ainda.</td></tr>';
         },
         async copiar(txt) {
             try { await navigator.clipboard.writeText(txt); Msg.toast('Link copiado!'); }
@@ -376,7 +744,8 @@
         },
         async criarEmpresa(ev) {
             ev.preventDefault();
-            const r = await this.post({ action: 'empresa_create', csrf: this.csrf, nome: document.getElementById('emp-nome').value });
+            const r = await this.post({ action: 'empresa_create', csrf: this.csrf, nome: document.getElementById('emp-nome').value,
+                segmento_id: parseInt(document.getElementById('emp-seg').value, 10) || 0 });
             if (!r.ok) return Msg.fire({ icon: 'error', titulo: 'Não foi possível criar', html: r.dica || 'Verifique o nome (empresas não podem se repetir).' });
             document.getElementById('emp-nome').value = '';
             Msg.toast('Empresa criada!');
@@ -414,14 +783,18 @@
             const r = await this.post({ action: 'gestor_list' });
             const tb = document.getElementById('tb-ges');
             if (!r.ok) { tb.innerHTML = '<tr><td colspan="5" class="muted">Erro ao carregar.</td></tr>'; return; }
+            this.gestores = r.rows;
+            this.listarExcluidos('card-ges-exc', 'tb-ges-exc', r.excluidos || [], g => `${this.esc(g.nome)} <span class="muted">· ${this.esc(g.email)} · ${this.esc(g.empresa)}</span>`, 'gestor_restaurar', () => this.carregarGestores());
             tb.innerHTML = r.rows.length ? r.rows.map(g => `<tr>
                 <td><strong>${this.esc(g.nome)}</strong></td>
                 <td>${this.esc(g.email)}</td>
                 <td>${this.esc(g.empresa)}</td>
                 <td><span class="tag ${g.ativo ? 'tag-on' : 'tag-off'}">${g.ativo ? 'Ativo' : 'Inativo'}</span></td>
                 <td style="white-space:nowrap">
+                    <button class="btn btn-ghost btn-sm" onclick="Admin.editarGestor(${g.id})">Editar</button>
                     <button class="btn btn-ghost btn-sm" onclick="Admin.resetSenha(${g.id})">Redefinir senha</button>
                     <button class="btn btn-ghost btn-sm" onclick="Admin.toggleGestor(${g.id}, ${g.ativo ? 0 : 1})">${g.ativo ? 'Desativar' : 'Reativar'}</button>
+                    <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluirGestor(${g.id})">Excluir</button>
                 </td>
             </tr>`).join('') : '<tr><td colspan="5" class="muted">Nenhum responsável cadastrado ainda.</td></tr>';
         },
@@ -497,10 +870,13 @@
             const empresaId = parseInt(document.getElementById('rel-emp').value, 10);
             const tb = document.getElementById('tb-rel');
             const titulo = document.getElementById('rel-titulo');
-            if (!empresaId) { tb.innerHTML = '<tr><td colspan="7" class="muted">Selecione uma empresa acima.</td></tr>'; titulo.textContent = 'Profissionais'; document.getElementById('card-estudo').classList.add('hidden'); return; }
-            tb.innerHTML = '<tr><td colspan="7" class="muted">Carregando…</td></tr>';
+            ['card-cad', 'card-rel-exc'].forEach(c => document.getElementById(c).classList.add('hidden'));
+            if (!empresaId) { tb.innerHTML = '<tr><td colspan="8" class="muted">Selecione uma empresa acima.</td></tr>'; titulo.textContent = 'Profissionais'; document.getElementById('card-estudo').classList.add('hidden'); return; }
+            tb.innerHTML = '<tr><td colspan="8" class="muted">Carregando…</td></tr>';
             const r = await this.post({ action: 'dash', empresa_id: empresaId });
-            if (!r.ok) { tb.innerHTML = '<tr><td colspan="7" class="muted">Não foi possível consultar. Entre novamente.</td></tr>'; return; }
+            if (!r.ok) { tb.innerHTML = '<tr><td colspan="8" class="muted">Não foi possível consultar. Entre novamente.</td></tr>'; return; }
+            this.registros = r.funcionarios;
+            this.carregarCadastroEmpresa(empresaId, r.excluidos || []);
             const CORES = { 'Atenção': '#d9a400', 'Comunicação': '#e8401a', 'Procedimento': '#2952cc', 'Equilibrado': '#0e9f6e' };
             const PERFIS = { FORTE_APEGO: 'Forte apego ao estilo', FLEXIVEL: 'Perfil flexível',
                              EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado (modelo)' };
@@ -510,14 +886,18 @@
                 <td><strong>${this.esc(x.nome)}</strong></td>
                 <td>${this.esc(x.funcao)}</td>
                 <td>${this.esc(String(x.data).slice(0, 10))}</td>
-                <td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${CORES[x.predominante] || '#8a94ab'};margin-right:7px"></span>${this.esc(x.predominante)}</td>
+                <td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${CORES[x.predominante] || '#8a94ab'};margin-right:7px"></span>${this.esc(x.predominante === 'Equilibrado' ? 'Equilíbrio Dinâmico' : x.predominante)}</td>
                 <td>${PERFIS[x.regra] || this.esc(x.regra)}</td>
                 <td class="center">${n360[x.nome] || 0}</td>
                 <td style="white-space:nowrap">${x.link
                     ? `<a href="${x.link}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Abrir →</a>
                        &nbsp;·&nbsp;<a href="${x.link}&pdf=1" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Baixar PDF ⤓</a>`
                     : '<span class="muted">sem relatório arquivado</span>'}</td>
-            </tr>`).join('') : '<tr><td colspan="7" class="muted">Nenhum profissional desta empresa respondeu o IPA ainda.</td></tr>';
+                <td class="no-print" style="white-space:nowrap">
+                    <button class="btn btn-ghost btn-sm" onclick="Admin.editarRegistro(${x.id})">Editar</button>
+                    <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluirRegistro(${x.id})">Excluir</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="8" class="muted">Nenhum profissional desta empresa respondeu o IPA ainda.</td></tr>';
             this.renderEstudo(r);
         },
 
@@ -527,13 +907,14 @@
             const card = document.getElementById('card-estudo');
             const corpo = document.getElementById('estudo-corpo');
             const f = r.funcionarios;
-            if (!f.length) { card.classList.add('hidden'); return; }
+            if (!f.length) { card.classList.add('hidden'); corpo.innerHTML = ''; return; }
             card.classList.remove('hidden');
             document.getElementById('estudo-titulo').textContent = 'Visão coletiva — ' + r.empresa.nome;
             this.estudoEmpresa = r.empresa.nome;
 
             const K = ['A', 'C', 'P', 'E'];
-            const NOMES = { A: 'Atenção', C: 'Comunicação', P: 'Procedimento', E: 'Equilibrado' };
+            const NOMES_BD = { A: 'Atenção', C: 'Comunicação', P: 'Procedimento', E: 'Equilibrado' };   // como está gravado no banco
+            const NOMES = { A: 'Atenção', C: 'Comunicação', P: 'Procedimento', E: 'Equilíbrio Dinâmico' };
             const CORES = { A: '#d9a400', C: '#e8401a', P: '#2952cc', E: '#0e9f6e' };
             const PERFIS = { FORTE_APEGO: 'Forte apego ao estilo', FLEXIVEL: 'Perfil flexível',
                              EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado (modelo)' };
@@ -542,7 +923,7 @@
             const pct = x => (Math.round(x / n * 1000) / 10).toLocaleString('pt-BR') + '%';
 
             /* 1 · distribuição dos estilos predominantes */
-            const dist = {}; K.forEach(k => { dist[k] = f.filter(x => x.predominante === NOMES[k]).length; });
+            const dist = {}; K.forEach(k => { dist[k] = f.filter(x => x.predominante === NOMES_BD[k]).length; });
             const distHtml = K.map(k => `<div class="est-bar-row">
                 <span class="est-lbl"><span class="sw" style="background:${CORES[k]}"></span>${NOMES[k]}</span>
                 <div class="est-track"><div class="est-bar" style="width:${n ? (dist[k] / n * 100).toFixed(1) : 0}%;background:${CORES[k]}"></div></div>
@@ -583,7 +964,7 @@
             </div>`).join('');
 
             /* leitura automática (estrutura e textos conforme Zuvela 08/nov/26) */
-            const NOMES_LONGO = { A: 'Centrado na Atenção', C: 'Centrado na Comunicação', P: 'Centrado no Procedimento', E: 'Equilibrado' };
+            const NOMES_LONGO = { A: 'Centrado na Atenção', C: 'Centrado na Comunicação', P: 'Centrado no Procedimento', E: 'Centrado no Equilíbrio Dinâmico' };
             const rank = [...K].sort((a, b) => dist[b] - dist[a] || media[b] - media[a]);
             const k1 = rank[0];
             const k2med = rankMedia[0] === k1 ? rankMedia[1] : rankMedia.filter(k => k !== k1)[0];

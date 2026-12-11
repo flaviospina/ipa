@@ -187,9 +187,17 @@
                         <div style="flex:2"><label for="fc-email">E-mail</label><input id="fc-email" type="email" required maxlength="190"></div>
                     </div>
                     <div class="row">
-                        <div><label for="fc-funcao">Cargo / função</label><input id="fc-funcao" required maxlength="120"></div>
+                        <div>
+                            <label for="fc-seg-sel" id="fc-seg-rotulo">Segmento</label>
+                            <select id="fc-seg-sel" class="hidden" onchange="Emp.mudaSegmento()"></select>
+                            <input id="fc-seg" maxlength="120" placeholder="ex.: Varejo, Saúde">
+                        </div>
+                        <div>
+                            <label for="fc-funcao" id="fc-funcao-rotulo">Cargo / função</label>
+                            <select id="fc-funcao-sel" class="hidden"></select>
+                            <input id="fc-funcao" maxlength="120">
+                        </div>
                         <div><label for="fc-area">Área de atuação</label><input id="fc-area" required maxlength="120" placeholder="ex.: Comercial, Suporte"></div>
-                        <div><label for="fc-seg">Segmento</label><input id="fc-seg" required maxlength="120" placeholder="ex.: Varejo, Saúde"></div>
                     </div>
                     <label for="fc-obs">Observações (opcional)</label>
                     <textarea id="fc-obs" rows="2" maxlength="500"></textarea>
@@ -263,13 +271,15 @@
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php';
-    const CORES = { 'Atenção':'var(--a)', 'Comunicação':'var(--c)', 'Procedimento':'var(--p)', 'Equilibrado':'var(--e)' };
-    const NOMES = { A: 'Atenção', C: 'Comunicação', P: 'Procedimento', E: 'Equilibrado' };
+    /* o quarto estilo é gravado no banco como "Equilibrado" e exibido como "Equilíbrio Dinâmico" */
+    const CORES = { 'Atenção':'var(--a)', 'Comunicação':'var(--c)', 'Procedimento':'var(--p)', 'Equilibrado':'var(--e)', 'Equilíbrio Dinâmico':'var(--e)' };
+    const NOMES = { A: 'Atenção', C: 'Comunicação', P: 'Procedimento', E: 'Equilíbrio Dinâmico' };
+    const rotulo = (v) => v === 'Equilibrado' ? 'Equilíbrio Dinâmico' : v;
     const REGras = {
         FORTE_APEGO: ['Forte apego ao estilo', 'diferença ≥ 15 pontos para o 2º estilo'],
         FLEXIVEL: ['Perfil flexível', 'transita entre os estilos conforme a situação'],
         EQUILIBRADO_NATURAL: ['Equilíbrio natural', 'diferenças menores que 15 pontos entre todos'],
-        EQUILIBRADO_MODELO: ['Equilibrado (modelo)', 'estilo Equilibrado em 1º lugar']
+        EQUILIBRADO_MODELO: ['Equilibrado (modelo)', 'estilo Equilíbrio Dinâmico em 1º lugar']
     };
     const Emp = {
         dados: null, filtro: null,
@@ -331,6 +341,9 @@
                 return;
             }
             this.cad = r.rows;
+            this.catalogo = r.segmentos || [];
+            this.segEmpresa = r.segmento_empresa || 0;
+            this.montarSegmentos();
             const el = document.querySelector(`input[name="cfg-rel"][value="${r.rel_envio}"]`);
             if (el) el.checked = true;
             tb.innerHTML = r.rows.length ? r.rows.map(f => `<tr>
@@ -357,6 +370,35 @@
             this.segmentos = [...new Set(ativos.map(f => f.segmento))].sort();
             this.mudaTipoEnvio();
         },
+        /* Segmento e função do cadastro: quando o administrador definiu segmentos,
+           viram listas de opções (o segmento da empresa já vem escolhido; as
+           funções são as do segmento). Sem segmentos definidos, são digitados. */
+        montarSegmentos() {
+            const sel = document.getElementById('fc-seg-sel'), txt = document.getElementById('fc-seg');
+            const tem = this.catalogo.length > 0;
+            sel.classList.toggle('hidden', !tem);
+            txt.classList.toggle('hidden', tem);
+            document.getElementById('fc-seg-rotulo').htmlFor = tem ? 'fc-seg-sel' : 'fc-seg';
+            if (tem) {
+                const anterior = sel.value;
+                sel.innerHTML = '<option value="">Selecione…</option>' +
+                    this.catalogo.map(g => `<option value="${g.id}">${this.esc(g.nome)}</option>`).join('');
+                sel.value = this.catalogo.some(g => String(g.id) === anterior) ? anterior
+                    : (this.catalogo.some(g => g.id === this.segEmpresa) ? String(this.segEmpresa) : '');
+            }
+            this.mudaSegmento();
+        },
+        mudaSegmento() {
+            const selF = document.getElementById('fc-funcao-sel'), txtF = document.getElementById('fc-funcao');
+            const segId = parseInt(document.getElementById('fc-seg-sel').value, 10) || 0;
+            const seg = this.catalogo.find(g => g.id === segId);
+            const funcoes = seg ? seg.funcoes : [];
+            const tem = funcoes.length > 0;
+            selF.classList.toggle('hidden', !tem);
+            txtF.classList.toggle('hidden', tem);
+            document.getElementById('fc-funcao-rotulo').htmlFor = tem ? 'fc-funcao-sel' : 'fc-funcao';
+            if (tem) selF.innerHTML = '<option value="">Selecione…</option>' + funcoes.map(f => `<option>${this.esc(f.nome)}</option>`).join('');
+        },
         mudaTipoEnvio() {
             const tipo = document.getElementById('env-tipo').value;
             const box = document.getElementById('env-valor-box');
@@ -368,19 +410,26 @@
         },
         async criarFuncionario(ev) {
             ev.preventDefault();
+            const usaListaSeg = this.catalogo.length > 0;
+            const segId = usaListaSeg ? (parseInt(document.getElementById('fc-seg-sel').value, 10) || 0) : 0;
+            const usaListaFun = !document.getElementById('fc-funcao-sel').classList.contains('hidden');
+            const funcao = (usaListaFun ? document.getElementById('fc-funcao-sel').value : document.getElementById('fc-funcao').value).trim();
+            const segmento = usaListaSeg ? '' : document.getElementById('fc-seg').value.trim();
+            if ((usaListaSeg && !segId) || (!usaListaSeg && !segmento) || !funcao) {
+                return Msg.fire({ icon: 'info', titulo: 'Complete o cadastro', html: 'Informe o segmento e o cargo/função do funcionário.' });
+            }
             const r = await this.post({ action: 'func_create',
                 nome: document.getElementById('fc-nome').value,
                 email: document.getElementById('fc-email').value,
-                funcao: document.getElementById('fc-funcao').value,
+                funcao, segmento, segmento_id: segId,
                 area: document.getElementById('fc-area').value,
-                segmento: document.getElementById('fc-seg').value,
                 obs: document.getElementById('fc-obs').value }).catch(() => null);
             if (!r || !r.ok) return Msg.fire({ icon: 'error', titulo: 'Não foi possível cadastrar',
                 html: this.esc((r && r.dica) || 'Confira os dados e tente novamente.') });
             await Msg.fire({ icon: 'success', titulo: 'Funcionário cadastrado!',
                 html: 'Código exclusivo gerado. Link pessoal:<br><br><span style="font-family:monospace;font-size:12px;background:#f6f7f9;padding:6px 10px;border-radius:8px;display:inline-block;word-break:break-all">' +
                       this.esc(this.linkPessoal(r.codigo)) + '</span><br><br>Use "📧 Convite" na lista para enviar o link por e-mail.' });
-            ['fc-nome', 'fc-email', 'fc-funcao', 'fc-obs'].forEach(i => { document.getElementById(i).value = ''; });
+            ['fc-nome', 'fc-email', 'fc-funcao', 'fc-funcao-sel', 'fc-obs'].forEach(i => { document.getElementById(i).value = ''; });
             this.carregarFuncionarios();
         },
         async copiarLink(id) {
@@ -488,7 +537,7 @@
 
             document.getElementById('ind-estilo').innerHTML = ['Atenção','Comunicação','Procedimento','Equilibrado'].map(e => `
                 <button class="ind ${this.filtro && this.filtro.tipo==='estilo' && this.filtro.v===e ? 'on':''}" style="--cor:${CORES[e]}" onclick="Emp.filtrar('estilo','${e}')">
-                    <div class="t">${e}</div><div class="n">${porEstilo[e] || 0}</div>
+                    <div class="t">${rotulo(e)}</div><div class="n">${porEstilo[e] || 0}</div>
                     <div class="s">profissional(is) com este estilo predominante</div>
                 </button>`).join('');
             document.getElementById('ind-regra').innerHTML = Object.keys(REGras).map(k => `
@@ -510,7 +559,7 @@
                 <td><strong>${this.esc(x.nome)}</strong></td>
                 <td>${this.esc(x.funcao)}</td>
                 <td>${this.esc(String(x.data).slice(0, 10))}</td>
-                <td><span class="sw" style="background:${CORES[x.predominante] || 'var(--ink-3)'}"></span>${this.esc(x.predominante)}</td>
+                <td><span class="sw" style="background:${CORES[x.predominante] || 'var(--ink-3)'}"></span>${this.esc(rotulo(x.predominante))}</td>
                 <td>${(REGras[x.regra] || [x.regra])[0]}</td>
                 <td>${n360[x.nome] ? `<a class="rel btn-360" href="#" data-nome="${this.esc(x.nome)}">${n360[x.nome]} · Relatório 360° →</a>` : '0'}</td>
                 <td>${x.link ? `<a class="rel" href="${x.link}" target="_blank" rel="noopener">Ver relatório →</a>` : '<span class="muted">—</span>'}</td>
@@ -582,9 +631,9 @@
                 const maiorOculta = gapsArr.reduce((a, b) => a.gap <= b.gap ? a : b);
                 leitura = `<h2 style="font-size:16px">Leitura do consolidado</h2><div class="rp-prose" style="font-size:14px;color:var(--ink-2)">
                     <p>Na autoavaliação, o estilo predominante de <strong>${this.esc(r.nome)}</strong> é
-                       <strong>${this.esc(auto.predominante)}</strong>; na percepção média dos avaliadores, o estilo mais
+                       <strong>${this.esc(rotulo(auto.predominante))}</strong>; na percepção média dos avaliadores, o estilo mais
                        presente é <strong>${NOMES[liderPerc]}</strong> (${this.fmt(med[liderPerc])} pontos).
-                       ${auto.predominante === NOMES[liderPerc]
+                       ${rotulo(auto.predominante) === NOMES[liderPerc]
                            ? 'Autoimagem e percepção externa <strong>coincidem</strong> no estilo predominante — um indicador saudável de autoconsciência.'
                            : 'Autoimagem e percepção externa <strong>divergem</strong> no estilo predominante — um ponto valioso para a conversa de desenvolvimento.'}</p>
                     <p>${maiorCego.gap >= 10 ? `Maior possível ponto cego: <strong>${NOMES[maiorCego.k]}</strong> (autoavaliação ${this.fmt(maiorCego.gap)} pontos acima da percepção) — ${this.gapInfo(maiorCego.gap)[2]}` : ''}

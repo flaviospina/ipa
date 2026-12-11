@@ -311,7 +311,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
             : `Quanto ao desvio padrão: ele é maior ${nomesQ[qMaisSd]} (${fmt1(sdsM[qMaisSd - 1])} pontos) — o momento em
         que as suas preferências mais se concentram em um estilo dominante — e menor ${nomesQ[qMenosSd]}
         (${fmt1(sdsM[qMenosSd - 1])} pontos), o momento em que você distribui as variáveis de forma mais homogênea,
-        mais próxima do Estilo Equilibrado, referência de desenvolvimento do modelo.`}
+        mais próxima do Estilo Centrado no Equilíbrio Dinâmico, referência de desenvolvimento do modelo.`}
         Essa leitura, somada à matriz acima, contribui diretamente para as recomendações de desenvolvimento das
         Fases 6 e 7.</p>`;
 
@@ -366,7 +366,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
         <li><div><strong>Autopoliciamento do seu estilo predominante (${esc(perfilPred.titulo)}).</strong> ${esc(perfilPred.autopoliciamento)} Na prática:
             <ul class="rp-sublist">${comoFazer}</ul></div></li>
         <li><div><strong>Prática dos pontos a desenvolver.</strong> Suas metas de prática semanal são ${alvos || 'as palavras de menor pontuação identificadas na Fase 6'}: um atendimento por dia exercitando conscientemente cada uma, no momento correspondente, buscando a faixa de equilíbrio (4 a 6) — nem negligência, nem excesso.</div></li>
-        <li><div><strong>Feedback contínuo — como pedir:</strong> ao final da semana, pergunte a um colega ou gestor: "nesta semana, em que momento do atendimento você me viu mais rígido(a) no meu jeito habitual? E em que momento me viu me adaptar bem ao cliente?" Registre as respostas — o Estilo Equilibrado, nas pesquisas da Abordagem ACP, é quase sempre fruto de aprendizado a partir de feedbacks reais.</div></li>`;
+        <li><div><strong>Feedback contínuo — como pedir:</strong> ao final da semana, pergunte a um colega ou gestor: "nesta semana, em que momento do atendimento você me viu mais rígido(a) no meu jeito habitual? E em que momento me viu me adaptar bem ao cliente?" Registre as respostas — o Estilo Centrado no Equilíbrio Dinâmico, nas pesquisas da Abordagem ACP, é quase sempre fruto de aprendizado a partir de feedbacks reais.</div></li>`;
 
     return `
     <!-- CAPA -->
@@ -489,7 +489,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=13');
+        const res = await fetch('css/app.css?v=14');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
@@ -562,8 +562,8 @@ const SINTESES_ESTILOS = {
         falta: 'A ausência de preparação com os procedimentos compromete a qualidade e a segurança do atendimento. Sem seguir métodos claros, o profissional pode cometer erros, gerar inconsistências, descumprir normas institucionais e transmitir insegurança ao cliente. A falta de padronização tende a prejudicar a confiabilidade do serviço.'
     },
     E: {
-        titulo: 'Estilo Equilibrado',
-        intro: 'O Estilo Equilibrado caracteriza-se pela capacidade de integrar, de forma simultânea e dinâmica, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento. Esse equilíbrio é resultado de um processo contínuo de aprendizado, construído pela experiência, pela formação técnica e pela reflexão sobre as experiências com o atendimento de clientes e os feedbacks recebidos.',
+        titulo: 'Estilo Centrado no Equilíbrio Dinâmico',
+        intro: 'O Estilo Centrado no Equilíbrio Dinâmico caracteriza-se pela capacidade de integrar, de forma simultânea e dinâmica, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento. Esse equilíbrio é resultado de um processo contínuo de aprendizado, construído pela experiência, pela formação técnica e pela reflexão sobre as experiências com o atendimento de clientes e os feedbacks recebidos.',
         blocos: [
             ['Integração Harmônica das Três Dimensões', 'O profissional ajusta sua postura conforme as necessidades do cliente, combinando acolhimento, clareza comunicativa e execução técnica adequada. Atenção, Comunicação e Procedimento não competem entre si; ao contrário, são utilizadas de maneira complementar para garantir um atendimento completo e humanizado.'],
             ['Sensibilidade às Necessidades Individuais', 'Esse estilo se destaca pela capacidade de perceber as reações emocionais do cliente e adaptar o atendimento em tempo real. Uma de suas características é a flexibilidade. O profissional reduz ansiedades, transmite segurança e oferece informações acessíveis, sem perder de vista a importância de seguir corretamente os protocolos.'],
@@ -639,7 +639,7 @@ const RESUMO_ESTILOS = {
         compl: 'O profissional acredita que precisa dominar conhecimentos, métodos e habilidades definidos pelas normas e padrões para garantir qualidade e segurança. Procedimento é entendido como o modo adequado de agir, seguindo técnicas, métodos e trâmites estabelecidos. O profissional prioriza seguir rigorosamente os protocolos como referência principal para suas decisões.'
     },
     E: {
-        def: 'O Estilo Equilibrado valoriza a capacidade de integrar, de forma dinâmica e simultânea, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento.',
+        def: 'O Estilo Centrado no Equilíbrio Dinâmico valoriza a capacidade de integrar, de forma dinâmica e simultânea, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento.',
         compl: 'Esse equilíbrio resulta de um processo contínuo de aprendizado. No dia a dia, o profissional que adota esse estilo demonstra sensibilidade às necessidades individuais de cada cliente, ajustando sua postura para oferecer acolhimento, informações claras e execução técnica adequada. Esse estilo favorece a construção de relacionamentos positivos, abertos e equilibrados.'
     }
 };

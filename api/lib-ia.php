@@ -10,7 +10,7 @@
    ============================================================ */
 
 const IA_NOMES_ESTILO = ['A' => 'Centrado na Atenção', 'C' => 'Centrado na Comunicação',
-                         'P' => 'Centrado no Procedimento', 'E' => 'Equilibrado'];
+                         'P' => 'Centrado no Procedimento', 'E' => 'Centrado no Equilíbrio Dinâmico'];
 const IA_MOMENTOS = [1 => 'Início', 2 => 'Durante', 3 => 'Término'];
 const IA_ESPERADO = [1 => 'A', 2 => 'P', 3 => 'C'];
 
@@ -76,7 +76,8 @@ contexto_ia($d['pred_key'] ?? 'A') . "\n\n" .
 "3. NUNCA cite as palavras do instrumento (os vocábulos do questionário) nem notas numéricas individuais de palavras; descreva comportamentos.\n" .
 "4. Dirija-se ao profissional como 'você', em português do Brasil, tom técnico, caloroso e encorajador.\n" .
 "5. Lógica de desenvolvimento (Campo de Forças de Kurt Lewin, conforme a referência): pontuações altas são forças a preservar cuja intensidade pode ser modulada; pontuações baixas são práticas a fortalecer rumo à faixa de equilíbrio (4 a 6). O caminho nunca é abandonar uma força, mas moderá-la e valorizar, ao mesmo tempo, a variável que o momento pede.\n" .
-"6. Use os números fornecidos EXATAMENTE como estão; não calcule nem invente números.\n\n" .
+"6. Use os números fornecidos EXATAMENTE como estão; não calcule nem invente números.\n" .
+"7. NOMENCLATURA: o quarto estilo chama-se 'Estilo Centrado no Equilíbrio Dinâmico'. Use sempre este nome, mesmo quando os documentos de referência disserem 'Estilo Equilibrado'.\n\n" .
 "===== DADOS DO PROFISSIONAL (calculados pelo sistema) =====\n" .
 'Nome: ' . $d['nome'] . ' | Função: ' . $d['funcao'] . ' | Organização: ' . $d['organizacao'] . "\n" .
 'Pontuações (total 198): ' . implode('; ', $d['ranking']) . "\n" .

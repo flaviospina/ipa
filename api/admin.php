@@ -36,6 +36,7 @@ if (!is_file(__DIR__ . '/config.php')) {
     exit;
 }
 require __DIR__ . '/config.php';
+require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 
 const SESSAO_MINUTOS = 30;
@@ -113,6 +114,26 @@ function exigir_csrf(array $data): void {
     if (!hash_equals($_SESSION['csrf'] ?? '', (string)($data['csrf'] ?? ''))) {
         out(['ok' => false, 'code' => 'csrf_invalido'], 403);
     }
+}
+/* arquivos em disco de registros excluídos (o nome do arquivo termina com os
+   8 primeiros caracteres do token do registro) */
+function arquivos_ocultos(int $empresaId): array {
+    if (!migr_segmentos()) return [];
+    $st = db()->prepare('SELECT SUBSTR(token, 1, 8) AS t FROM ipa_respostas WHERE empresa_id = ? AND excluido_em IS NOT NULL');
+    $st->execute([$empresaId]);
+    return array_flip(array_column($st->fetchAll(), 't'));
+}
+/* catálogo de segmentos com as funções de cada um (ativos ou excluídos) */
+function catalogo_segmentos(bool $excluidos): array {
+    $segs = db()->query('SELECT id, nome, excluido_em FROM ipa_segmentos WHERE excluido_em IS ' . ($excluidos ? 'NOT NULL' : 'NULL') . ' ORDER BY nome')->fetchAll();
+    $fun = db()->query('SELECT id, segmento_id, nome FROM ipa_segmento_funcoes WHERE excluido_em IS NULL ORDER BY nome')->fetchAll();
+    foreach ($segs as &$sg) {
+        $sg['id'] = (int)$sg['id'];
+        $sg['funcoes'] = [];
+        foreach ($fun as $f) if ((int)$f['segmento_id'] === $sg['id']) $sg['funcoes'][] = ['id' => (int)$f['id'], 'nome' => $f['nome']];
+    }
+    unset($sg);
+    return $segs;
 }
 function e_admin(): bool { return !empty($_SESSION['admin']); }
 function gestor_id(): int { return (int)($_SESSION['gestor_id'] ?? 0); }
@@ -213,7 +234,7 @@ try {
             $st = db()->prepare(
                 'SELECT g.id, g.nome, g.senha_hash, g.empresa_id, e.nome AS empresa, e.ativo AS empresa_ativa
                  FROM ipa_gestores g JOIN ipa_empresas e ON e.id = g.empresa_id
-                 WHERE g.email = ? AND g.ativo = 1 LIMIT 1');
+                 WHERE g.email = ? AND g.ativo = 1' . ativos('g') . ativos('e') . ' LIMIT 1');
             $st->execute([$email]);
             $g = $st->fetch();
             $okLogin = $g && (int)$g['empresa_ativa'] === 1 && password_verify($senha, $g['senha_hash']);
@@ -278,31 +299,90 @@ try {
     }
 
     /* ===== administração (somente ADMIN) ===== */
+    /* exclusão reversível, feita só pelo administrador: marca o item (e o que
+       depende dele) com a mesma data/hora; restaurar desfaz exatamente o que
+       aquela exclusão marcou. Nada é apagado do banco. */
+    $exigirMigr = function (): void {
+        if (!migr_segmentos()) out(['ok' => false, 'code' => 'migracao_pendente',
+            'dica' => 'Importe o arquivo api/migracao-segmentos.sql no phpMyAdmin para ativar este recurso.']);
+    };
+    $segmentoValido = function ($id): ?int {
+        $id = (int)$id;
+        if ($id <= 0) return null;
+        $st = db()->prepare('SELECT id FROM ipa_segmentos WHERE id = ? AND excluido_em IS NULL');
+        $st->execute([$id]);
+        return $st->fetchColumn() ? $id : null;
+    };
+
     if ($action === 'empresa_create') {
         exigir_admin(); exigir_csrf($data);
         $nome = limpar($data['nome'] ?? '');
         if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'nome_invalido']);
         $st = db()->prepare('INSERT INTO ipa_empresas (nome, codigo) VALUES (?, ?)');
         $st->execute([$nome, codigo_opaco()]);
-        out(['ok' => true, 'id' => (int)db()->lastInsertId()]);
+        $id = (int)db()->lastInsertId();
+        if (migr_segmentos() && !empty($data['segmento_id'])) {
+            db()->prepare('UPDATE ipa_empresas SET segmento_id = ? WHERE id = ?')->execute([$segmentoValido($data['segmento_id']), $id]);
+        }
+        out(['ok' => true, 'id' => $id]);
     }
 
     if ($action === 'empresa_list') {
         exigir_admin();
+        $m = migr_segmentos();
         $rows = db()->query(
-            'SELECT e.id, e.nome, e.codigo, e.ativo, e.criado_em,
-                    (SELECT COUNT(*) FROM ipa_gestores g WHERE g.empresa_id = e.id AND g.ativo = 1) AS gestores,
-                    (SELECT COUNT(*) FROM ipa_respostas r WHERE r.empresa_id = e.id) AS respondentes,
+            'SELECT e.id, e.nome, e.codigo, e.ativo, e.criado_em' .
+            ($m ? ', e.segmento_id, e.excluido_em, (SELECT s.nome FROM ipa_segmentos s WHERE s.id = e.segmento_id) AS segmento' : '') . ',
+                    (SELECT COUNT(*) FROM ipa_gestores g WHERE g.empresa_id = e.id AND g.ativo = 1' . ativos('g') . ') AS gestores,
+                    (SELECT COUNT(*) FROM ipa_respostas r WHERE r.empresa_id = e.id' . ativos('r') . ') AS respondentes,
                     (SELECT COUNT(*) FROM ipa_360 a WHERE a.empresa_id = e.id) AS avaliacoes360
              FROM ipa_empresas e ORDER BY e.nome')->fetchAll();
-        foreach ($rows as &$r) { $r['id'] = (int)$r['id']; $r['ativo'] = (int)$r['ativo']; }
-        out(['ok' => true, 'rows' => $rows]);
+        $ativas = []; $excluidas = [];
+        foreach ($rows as $r) {
+            $r['id'] = (int)$r['id']; $r['ativo'] = (int)$r['ativo'];
+            $r['segmento_id'] = isset($r['segmento_id']) ? (int)$r['segmento_id'] : 0;
+            if (!empty($r['excluido_em'])) $excluidas[] = $r; else $ativas[] = $r;
+        }
+        out(['ok' => true, 'rows' => $ativas, 'excluidas' => $excluidas, 'migracao_segmentos' => $m]);
     }
 
     if ($action === 'empresa_toggle') {
         exigir_admin(); exigir_csrf($data);
         $st = db()->prepare('UPDATE ipa_empresas SET ativo = ? WHERE id = ?');
         $st->execute([(int)!empty($data['ativo']), (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
+    }
+
+    if ($action === 'empresa_update') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $nome = limpar($data['nome'] ?? '');
+        if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'nome_invalido', 'dica' => 'Informe o nome da empresa.']);
+        $st = db()->prepare('UPDATE ipa_empresas SET nome = ?, segmento_id = ? WHERE id = ?');
+        $st->execute([$nome, $segmentoValido($data['segmento_id'] ?? 0), (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
+    }
+
+    if ($action === 'empresa_excluir' || $action === 'empresa_restaurar') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $id = (int)($data['id'] ?? 0);
+        $st = db()->prepare('SELECT excluido_em FROM ipa_empresas WHERE id = ?');
+        $st->execute([$id]);
+        $atual = $st->fetch();
+        if (!$atual) out(['ok' => false, 'code' => 'nao_encontrado']);
+        db()->beginTransaction();
+        if ($action === 'empresa_excluir' && empty($atual['excluido_em'])) {
+            $agora = gmdate('Y-m-d H:i:s');
+            db()->prepare('UPDATE ipa_empresas SET excluido_em = ? WHERE id = ?')->execute([$agora, $id]);
+            foreach (['ipa_gestores', 'ipa_funcionarios', 'ipa_respostas'] as $t) {
+                db()->prepare("UPDATE {$t} SET excluido_em = ? WHERE empresa_id = ? AND excluido_em IS NULL")->execute([$agora, $id]);
+            }
+        } elseif ($action === 'empresa_restaurar' && !empty($atual['excluido_em'])) {
+            foreach (['ipa_gestores', 'ipa_funcionarios', 'ipa_respostas'] as $t) {
+                db()->prepare("UPDATE {$t} SET excluido_em = NULL WHERE empresa_id = ? AND excluido_em = ?")->execute([$id, $atual['excluido_em']]);
+            }
+            db()->prepare('UPDATE ipa_empresas SET excluido_em = NULL WHERE id = ?')->execute([$id]);
+        }
+        db()->commit();
         out(['ok' => true]);
     }
 
@@ -322,12 +402,40 @@ try {
 
     if ($action === 'gestor_list') {
         exigir_admin();
+        $m = migr_segmentos();
         $rows = db()->query(
-            'SELECT g.id, g.nome, g.email, g.ativo, g.criado_em, e.nome AS empresa
+            'SELECT g.id, g.nome, g.email, g.ativo, g.criado_em, e.nome AS empresa' . ($m ? ', g.excluido_em, e.excluido_em AS empresa_excluida' : '') . '
              FROM ipa_gestores g JOIN ipa_empresas e ON e.id = g.empresa_id
              ORDER BY e.nome, g.nome')->fetchAll();
-        foreach ($rows as &$r) { $r['id'] = (int)$r['id']; $r['ativo'] = (int)$r['ativo']; }
-        out(['ok' => true, 'rows' => $rows]);
+        $ativos = []; $excluidos = [];
+        foreach ($rows as $r) {
+            $r['id'] = (int)$r['id']; $r['ativo'] = (int)$r['ativo'];
+            if (!empty($r['excluido_em'])) { if (empty($r['empresa_excluida'])) $excluidos[] = $r; }
+            else $ativos[] = $r;
+        }
+        out(['ok' => true, 'rows' => $ativos, 'excluidos' => $excluidos]);
+    }
+
+    if ($action === 'gestor_update') {
+        exigir_admin(); exigir_csrf($data);
+        $nome = limpar($data['nome'] ?? '');
+        $email = mb_strtolower(trim((string)($data['email'] ?? '')));
+        if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'Informe o nome.']);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) out(['ok' => false, 'code' => 'email_invalido', 'dica' => 'E-mail inválido.']);
+        try {
+            $st = db()->prepare('UPDATE ipa_gestores SET nome = ?, email = ? WHERE id = ?');
+            $st->execute([$nome, $email, (int)($data['id'] ?? 0)]);
+        } catch (PDOException $e) {
+            out(['ok' => false, 'code' => 'email_repetido', 'dica' => 'Já existe um responsável com este e-mail.']);
+        }
+        out(['ok' => true]);
+    }
+
+    if ($action === 'gestor_excluir' || $action === 'gestor_restaurar') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $st = db()->prepare('UPDATE ipa_gestores SET excluido_em = ? WHERE id = ?');
+        $st->execute([$action === 'gestor_excluir' ? gmdate('Y-m-d H:i:s') : null, (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
     }
 
     if ($action === 'gestor_toggle') {
@@ -358,18 +466,30 @@ try {
         if (!$empresa) out(['ok' => false, 'code' => 'empresa_invalida']);
 
         $st = db()->prepare(
-            "SELECT criado_em AS data, nome, funcao, predominante, regra,
+            "SELECT id, criado_em AS data, nome, funcao, predominante, regra,
                     score_a AS A, score_c AS C, score_p AS P, score_e AS E,
                     token, (relatorio IS NOT NULL AND relatorio <> '') AS tem_rel
-             FROM ipa_respostas WHERE empresa_id = ? ORDER BY nome, criado_em");
+             FROM ipa_respostas WHERE empresa_id = ?" . ativos() . " ORDER BY nome, criado_em");
         $st->execute([$empresaId]);
         $funcionarios = $st->fetchAll();
         foreach ($funcionarios as &$f) {
             $f['A'] = (int)$f['A']; $f['C'] = (int)$f['C']; $f['P'] = (int)$f['P']; $f['E'] = (int)$f['E'];
             $f['link'] = $f['tem_rel'] ? ('../api/api.php?action=relatorio&token=' . $f['token']) : '';
+            if (e_admin()) $f['id'] = (int)$f['id']; else unset($f['id']);   // o id só serve às ações do administrador
             unset($f['token'], $f['tem_rel']);
         }
         unset($f);
+
+        /* registros excluídos desta empresa: só o administrador vê, para poder restaurar */
+        $excluidos = [];
+        if (e_admin() && migr_segmentos()) {
+            $st = db()->prepare('SELECT id, criado_em AS data, nome, funcao, predominante, excluido_em FROM ipa_respostas
+                                 WHERE empresa_id = ? AND excluido_em IS NOT NULL ORDER BY excluido_em DESC');
+            $st->execute([$empresaId]);
+            $excluidos = $st->fetchAll();
+            foreach ($excluidos as &$x) { $x['id'] = (int)$x['id']; }
+            unset($x);
+        }
 
         $st = db()->prepare('SELECT avaliado, COUNT(*) AS n FROM ipa_360 WHERE empresa_id = ? GROUP BY avaliado');
         $st->execute([$empresaId]);
@@ -384,7 +504,7 @@ try {
                 'SELECT p.quadro, p.estilo, SUM(p.peso) AS n
                  FROM ipa_respostas_palavras p
                  JOIN ipa_respostas r ON r.id = p.resposta_id
-                 WHERE r.empresa_id = ?
+                 WHERE r.empresa_id = ?' . ativos('r') . '
                  GROUP BY p.quadro, p.estilo');
             $st->execute([$empresaId]);
             foreach ($st->fetchAll() as $m) $momentos[(int)$m['quadro']][$m['estilo']] = (int)$m['n'];
@@ -394,6 +514,7 @@ try {
              'empresa' => ['id' => (int)$empresa['id'], 'nome' => $empresa['nome'],
                            'codigo' => e_admin() ? $empresa['codigo'] : null],
              'funcionarios' => $funcionarios,
+             'excluidos' => $excluidos,
              'avaliacoes360' => $av360,
              'momentos' => $momentos,
              'csrf' => csrf_token()]);
@@ -420,7 +541,7 @@ try {
         $st = db()->prepare(
             "SELECT id, criado_em, funcao, predominante, regra,
                     score_a AS A, score_c AS C, score_p AS P, score_e AS E
-             FROM ipa_respostas WHERE empresa_id = ? AND nome = ?
+             FROM ipa_respostas WHERE empresa_id = ? AND nome = ?" . ativos() . "
              ORDER BY criado_em DESC LIMIT 1");
         $st->execute([$empresaId, $nome]);
         $auto = $st->fetch();
@@ -455,10 +576,12 @@ try {
         $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
         if ($empresaId <= 0) out(['ok' => false, 'code' => 'empresa_invalida']);
         $dir = __DIR__ . '/arquivos/empresa-' . $empresaId;
+        $ocultos = arquivos_ocultos($empresaId);
         $rows = [];
         if (is_dir($dir)) {
             foreach (scandir($dir, SCANDIR_SORT_DESCENDING) as $f) {
                 if (!preg_match('/^[A-Za-z0-9._-]+\.html$/', $f)) continue;
+                if (preg_match('/-([a-f0-9]{8})\.html$/', $f, $mm) && isset($ocultos[$mm[1]])) continue;
                 $rows[] = ['nome' => $f,
                            'tamanho_kb' => (int)round(filesize($dir . '/' . $f) / 1024),
                            'data' => gmdate('Y-m-d H:i', filemtime($dir . '/' . $f))];
@@ -476,6 +599,9 @@ try {
         }
         $caminho = __DIR__ . '/arquivos/empresa-' . $empresaId . '/' . $nome;
         if (!is_file($caminho)) out(['ok' => false, 'code' => 'not_found'], 404);
+        if (preg_match('/-([a-f0-9]{8})\.html$/', $nome, $mm) && isset(arquivos_ocultos($empresaId)[$mm[1]])) {
+            out(['ok' => false, 'code' => 'not_found'], 404);
+        }
         header('Content-Type: text/html; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $nome . '"');
         header('X-Content-Type-Options: nosniff');
@@ -505,12 +631,12 @@ try {
         if ($action === 'func_list') {
             try {
                 $st = db()->prepare(
-                    "SELECT f.id, f.criado_em, f.nome, f.email, f.funcao, f.area_atuacao, f.segmento, f.obs, f.codigo, f.ativo,
-                            (SELECT r.criado_em FROM ipa_respostas r WHERE r.funcionario_id = f.id ORDER BY r.criado_em DESC LIMIT 1) AS respondido_em,
-                            (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''
+                    "SELECT f.id, f.criado_em, f.nome, f.email, f.funcao, f.area_atuacao, f.segmento, f.obs, f.codigo, f.ativo," . (migr_segmentos() ? ' f.segmento_id,' : '') . "
+                            (SELECT r.criado_em FROM ipa_respostas r WHERE r.funcionario_id = f.id" . ativos('r') . " ORDER BY r.criado_em DESC LIMIT 1) AS respondido_em,
+                            (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''" . ativos('r') . "
                               ORDER BY r.criado_em DESC LIMIT 1) AS token_rel,
-                            (SELECT r.rel_email_em FROM ipa_respostas r WHERE r.funcionario_id = f.id ORDER BY r.criado_em DESC LIMIT 1) AS rel_email_em
-                     FROM ipa_funcionarios f WHERE f.empresa_id = ? ORDER BY f.nome");
+                            (SELECT r.rel_email_em FROM ipa_respostas r WHERE r.funcionario_id = f.id" . ativos('r') . " ORDER BY r.criado_em DESC LIMIT 1) AS rel_email_em
+                     FROM ipa_funcionarios f WHERE f.empresa_id = ?" . ativos('f') . " ORDER BY f.nome");
                 $st->execute([$empresaId]);
                 $rows = $st->fetchAll();
                 $st = db()->prepare('SELECT rel_envio FROM ipa_empresas WHERE id = ?');
@@ -519,11 +645,28 @@ try {
             } catch (Throwable $e) { out($migracao); }
             foreach ($rows as &$r2) {
                 $r2['id'] = (int)$r2['id']; $r2['ativo'] = (int)$r2['ativo'];
+                $r2['segmento_id'] = (int)($r2['segmento_id'] ?? 0);
                 $r2['link_rel'] = $r2['token_rel'] ? ('../api/api.php?action=relatorio&token=' . $r2['token_rel']) : '';
                 unset($r2['token_rel']);
             }
             unset($r2);
-            out(['ok' => true, 'empresa' => $emp['nome'], 'rel_envio' => $relEnvio, 'rows' => $rows]);
+            /* catálogo definido pelo administrador + segmento da empresa (pré-seleção do cadastro) */
+            $segmentos = []; $segEmpresa = 0; $excluidos = [];
+            if (migr_segmentos()) {
+                $segmentos = catalogo_segmentos(false);
+                $st = db()->prepare('SELECT segmento_id FROM ipa_empresas WHERE id = ?');
+                $st->execute([$empresaId]);
+                $segEmpresa = (int)$st->fetchColumn();
+                if (e_admin()) {
+                    $st = db()->prepare('SELECT id, nome, email, funcao, excluido_em FROM ipa_funcionarios WHERE empresa_id = ? AND excluido_em IS NOT NULL ORDER BY excluido_em DESC');
+                    $st->execute([$empresaId]);
+                    $excluidos = $st->fetchAll();
+                    foreach ($excluidos as &$x) { $x['id'] = (int)$x['id']; }
+                    unset($x);
+                }
+            }
+            out(['ok' => true, 'empresa' => $emp['nome'], 'rel_envio' => $relEnvio, 'rows' => $rows,
+                 'segmentos' => $segmentos, 'segmento_empresa' => $segEmpresa, 'excluidos' => $excluidos]);
         }
 
         exigir_csrf($data);
@@ -535,6 +678,13 @@ try {
             $area = limpar($data['area'] ?? '');
             $segmento = limpar($data['segmento'] ?? '');
             $obs = mb_substr(trim((string)($data['obs'] ?? '')), 0, 500);
+            /* segmento vindo da lista do administrador: grava o vínculo e o nome */
+            $segId = null;
+            if (migr_segmentos() && !empty($data['segmento_id'])) {
+                $st = db()->prepare('SELECT id, nome FROM ipa_segmentos WHERE id = ? AND excluido_em IS NULL');
+                $st->execute([(int)$data['segmento_id']]);
+                if ($sg = $st->fetch()) { $segId = (int)$sg['id']; $segmento = (string)$sg['nome']; }
+            }
             if (mb_strlen($nome) < 2 || $funcao === '' || $area === '' || $segmento === '') {
                 out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'Preencha nome, cargo/função, área de atuação e segmento.']);
             }
@@ -543,11 +693,64 @@ try {
             try {
                 $st = db()->prepare('INSERT INTO ipa_funcionarios (empresa_id, nome, email, funcao, area_atuacao, segmento, obs, codigo) VALUES (?,?,?,?,?,?,?,?)');
                 $st->execute([$empresaId, $nome, $email, $funcao, $area, $segmento, $obs, $codigo]);
+                if ($segId) db()->prepare('UPDATE ipa_funcionarios SET segmento_id = ? WHERE codigo = ?')->execute([$segId, $codigo]);
             } catch (PDOException $e) {
                 if ($e->getCode() === '23000') out(['ok' => false, 'code' => 'email_repetido', 'dica' => 'Já existe um funcionário com este e-mail nesta empresa.']);
                 out($migracao);
             }
             out(['ok' => true, 'id' => (int)db()->lastInsertId(), 'codigo' => $codigo]);
+        }
+
+        if ($action === 'func_update') {
+            exigir_admin();
+            $nome = limpar($data['nome'] ?? '');
+            $email = mb_strtolower(trim((string)($data['email'] ?? '')));
+            $funcao = limpar($data['funcao'] ?? '');
+            $area = limpar($data['area'] ?? '');
+            $segmento = limpar($data['segmento'] ?? '');
+            $obs = mb_substr(trim((string)($data['obs'] ?? '')), 0, 500);
+            $segId = null;
+            if (migr_segmentos() && !empty($data['segmento_id'])) {
+                $st = db()->prepare('SELECT id, nome FROM ipa_segmentos WHERE id = ? AND excluido_em IS NULL');
+                $st->execute([(int)$data['segmento_id']]);
+                if ($sg = $st->fetch()) { $segId = (int)$sg['id']; $segmento = (string)$sg['nome']; }
+            }
+            if (mb_strlen($nome) < 2 || $funcao === '' || $area === '' || $segmento === '') {
+                out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'Preencha nome, cargo/função, área de atuação e segmento.']);
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) out(['ok' => false, 'code' => 'email_invalido', 'dica' => 'E-mail inválido.']);
+            try {
+                $st = db()->prepare('UPDATE ipa_funcionarios SET nome = ?, email = ?, funcao = ?, area_atuacao = ?, segmento = ?, obs = ?' .
+                                    (migr_segmentos() ? ', segmento_id = ?' : '') . ' WHERE id = ? AND empresa_id = ?');
+                $p = [$nome, $email, $funcao, $area, $segmento, $obs];
+                if (migr_segmentos()) $p[] = $segId;
+                $p[] = (int)($data['id'] ?? 0); $p[] = $empresaId;
+                $st->execute($p);
+            } catch (PDOException $e) {
+                out(['ok' => false, 'code' => 'email_repetido', 'dica' => 'Já existe um funcionário com este e-mail nesta empresa.']);
+            }
+            out(['ok' => true]);
+        }
+
+        /* excluir/restaurar funcionário: os registros de IPA dele acompanham */
+        if ($action === 'func_excluir' || $action === 'func_restaurar') {
+            exigir_admin(); $exigirMigr();
+            $id = (int)($data['id'] ?? 0);
+            $st = db()->prepare('SELECT excluido_em FROM ipa_funcionarios WHERE id = ? AND empresa_id = ?');
+            $st->execute([$id, $empresaId]);
+            $atual = $st->fetch();
+            if (!$atual) out(['ok' => false, 'code' => 'nao_encontrado']);
+            db()->beginTransaction();
+            if ($action === 'func_excluir' && empty($atual['excluido_em'])) {
+                $agora = gmdate('Y-m-d H:i:s');
+                db()->prepare('UPDATE ipa_funcionarios SET excluido_em = ? WHERE id = ?')->execute([$agora, $id]);
+                db()->prepare('UPDATE ipa_respostas SET excluido_em = ? WHERE funcionario_id = ? AND excluido_em IS NULL')->execute([$agora, $id]);
+            } elseif ($action === 'func_restaurar' && !empty($atual['excluido_em'])) {
+                db()->prepare('UPDATE ipa_respostas SET excluido_em = NULL WHERE funcionario_id = ? AND excluido_em = ?')->execute([$id, $atual['excluido_em']]);
+                db()->prepare('UPDATE ipa_funcionarios SET excluido_em = NULL WHERE id = ?')->execute([$id]);
+            }
+            db()->commit();
+            out(['ok' => true]);
         }
 
         if ($action === 'func_toggle') {
@@ -561,7 +764,7 @@ try {
             $tipo = (string)($data['tipo'] ?? '');
             $base = "SELECT f.nome, f.email, f.codigo, f.area_atuacao, f.segmento, e.nome AS organizacao
                      FROM ipa_funcionarios f JOIN ipa_empresas e ON e.id = f.empresa_id
-                     WHERE f.empresa_id = ? AND f.ativo = 1";
+                     WHERE f.empresa_id = ? AND f.ativo = 1" . ativos('f');
             $params = [$empresaId];
             if ($tipo === 'individual') { $base .= ' AND f.id = ?'; $params[] = (int)($data['id'] ?? 0); }
             elseif ($tipo === 'area') { $base .= ' AND f.area_atuacao = ?'; $params[] = limpar($data['valor'] ?? ''); }
@@ -579,10 +782,10 @@ try {
         if ($action === 'func_relatorio') {
             $st = db()->prepare(
                 "SELECT f.nome, f.email, f.area_atuacao, f.segmento, e.nome AS organizacao,
-                        (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''
+                        (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''" . ativos('r') . "
                           ORDER BY r.criado_em DESC LIMIT 1) AS token_rel
                  FROM ipa_funcionarios f JOIN ipa_empresas e ON e.id = f.empresa_id
-                 WHERE f.id = ? AND f.empresa_id = ? LIMIT 1");
+                 WHERE f.id = ? AND f.empresa_id = ?" . ativos('f') . " LIMIT 1");
             $st->execute([(int)($data['id'] ?? 0), $empresaId]);
             $f2 = $st->fetch();
             if (!$f2) out(['ok' => false, 'code' => 'nao_encontrado']);
@@ -607,6 +810,103 @@ try {
             } catch (Throwable $e) { out($migracao); }
             out(['ok' => true, 'rel_envio' => $v]);
         }
+    }
+
+    /* ===== REGISTROS DE IPA: o administrador pode corrigir a identificação
+       (nome e função) e excluir/restaurar. As respostas e as pontuações nunca
+       são alteradas. ===== */
+    if ($action === 'resposta_update') {
+        exigir_admin(); exigir_csrf($data);
+        $nome = limpar($data['nome'] ?? '');
+        $funcao = limpar($data['funcao'] ?? '');
+        if (mb_strlen($nome) < 2 || $funcao === '') out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'Informe o nome e a função.']);
+        $st = db()->prepare('UPDATE ipa_respostas SET nome = ?, funcao = ? WHERE id = ?');
+        $st->execute([$nome, $funcao, (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
+    }
+    if ($action === 'resposta_excluir' || $action === 'resposta_restaurar') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $st = db()->prepare('UPDATE ipa_respostas SET excluido_em = ? WHERE id = ?');
+        $st->execute([$action === 'resposta_excluir' ? gmdate('Y-m-d H:i:s') : null, (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
+    }
+
+    /* ===== SEGMENTOS E FUNÇÕES (catálogo do administrador) ===== */
+    if ($action === 'segmento_list') {
+        exigir_admin(); $exigirMigr();
+        out(['ok' => true, 'rows' => catalogo_segmentos(false), 'excluidos' => catalogo_segmentos(true)]);
+    }
+    if ($action === 'segmento_salvar') {            // cria (sem id) ou renomeia (com id)
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $nome = limpar($data['nome'] ?? '');
+        $id = (int)($data['id'] ?? 0);
+        if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'nome_invalido', 'dica' => 'Informe o nome do segmento.']);
+        try {
+            if ($id > 0) {
+                db()->prepare('UPDATE ipa_segmentos SET nome = ? WHERE id = ?')->execute([$nome, $id]);
+                /* o nome também fica gravado no cadastro dos funcionários: acompanha a troca */
+                db()->prepare('UPDATE ipa_funcionarios SET segmento = ? WHERE segmento_id = ?')->execute([$nome, $id]);
+            } else {
+                db()->prepare('INSERT INTO ipa_segmentos (nome) VALUES (?)')->execute([$nome]);
+                $id = (int)db()->lastInsertId();
+            }
+        } catch (PDOException $e) {
+            out(['ok' => false, 'code' => 'nome_repetido', 'dica' => 'Já existe um segmento com este nome (confira também os excluídos).']);
+        }
+        out(['ok' => true, 'id' => $id]);
+    }
+    if ($action === 'segmento_excluir' || $action === 'segmento_restaurar') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $st = db()->prepare('UPDATE ipa_segmentos SET excluido_em = ? WHERE id = ?');
+        $st->execute([$action === 'segmento_excluir' ? gmdate('Y-m-d H:i:s') : null, (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
+    }
+    if ($action === 'funcao_salvar') {              // cria (sem id) ou renomeia (com id)
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $nome = limpar($data['nome'] ?? '');
+        $id = (int)($data['id'] ?? 0);
+        $segId = $segmentoValido($data['segmento_id'] ?? 0);
+        if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'nome_invalido', 'dica' => 'Informe o nome da função.']);
+        try {
+            if ($id > 0) {
+                db()->prepare('UPDATE ipa_segmento_funcoes SET nome = ? WHERE id = ?')->execute([$nome, $id]);
+            } else {
+                if (!$segId) out(['ok' => false, 'code' => 'segmento_invalido']);
+                $st = db()->prepare('SELECT id FROM ipa_segmento_funcoes WHERE segmento_id = ? AND nome = ?');
+                $st->execute([$segId, $nome]);
+                if ($jaTem = $st->fetchColumn()) {       // já existia (talvez excluída): volta a valer
+                    db()->prepare('UPDATE ipa_segmento_funcoes SET excluido_em = NULL WHERE id = ?')->execute([(int)$jaTem]);
+                } else {
+                    db()->prepare('INSERT INTO ipa_segmento_funcoes (segmento_id, nome) VALUES (?, ?)')->execute([$segId, $nome]);
+                }
+            }
+        } catch (PDOException $e) {
+            out(['ok' => false, 'code' => 'nome_repetido', 'dica' => 'Já existe uma função com este nome neste segmento.']);
+        }
+        out(['ok' => true]);
+    }
+    if ($action === 'funcao_excluir') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        db()->prepare('UPDATE ipa_segmento_funcoes SET excluido_em = ? WHERE id = ?')->execute([gmdate('Y-m-d H:i:s'), (int)($data['id'] ?? 0)]);
+        out(['ok' => true]);
+    }
+
+    /* ===== CONFIGURAÇÕES GERAIS: tempo de espera para um novo preenchimento ===== */
+    if ($action === 'config_get') {
+        exigir_admin();
+        $e = espera_config();
+        out(['ok' => true, 'espera_valor' => $e['valor'], 'espera_unidade' => $e['unidade'], 'migracao_segmentos' => migr_segmentos()]);
+    }
+    if ($action === 'config_set') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $valor = (int)($data['espera_valor'] ?? -1);
+        $unidade = (string)($data['espera_unidade'] ?? '');
+        if ($valor < 0 || $valor > 999 || !isset(ESPERA_UNIDADES[$unidade])) {
+            out(['ok' => false, 'code' => 'valor_invalido', 'dica' => 'Informe um número de 0 a 999 e a unidade (dias, semanas, meses ou anos).']);
+        }
+        cfg_set('espera_valor', (string)$valor);
+        cfg_set('espera_unidade', $unidade);
+        out(['ok' => true, 'texto' => espera_config()['texto']]);
     }
 
     out(['ok' => false, 'code' => 'acao_desconhecida']);
