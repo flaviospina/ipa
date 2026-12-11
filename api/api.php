@@ -228,6 +228,9 @@ try {
             }
             $st['ia'] = (defined('IA_SIMULADA') && IA_SIMULADA) ? 'SIMULADA'
                       : ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? (defined('IA_MODELO') ? IA_MODELO : 'gemini-3.8-flash') : 'SEM CHAVE (relatório sai sem a análise personalizada)');
+            /* documentos que a IA consulta: síntese + 4 estilos + mudança comportamental */
+            $refs = glob(__DIR__ . '/referencia/*.md') ?: [];
+            $st['ia_referencias'] = count($refs) === 6 ? '6 documentos' : (count($refs) . ' de 6 documentos - reenvie a pasta api/referencia/');
             $st['email'] = (defined('EMAIL_SIMULADO') && EMAIL_SIMULADO) ? 'SIMULADO'
                          : ((defined('N8N_WEBHOOK_URL') && N8N_WEBHOOK_URL !== '') ? 'n8n configurado' : 'NAO CONFIGURADO (N8N_WEBHOOK_URL)');
             out($st);
