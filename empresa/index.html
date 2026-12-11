@@ -65,6 +65,19 @@
         td { border-bottom:1px solid var(--line); padding:9px; }
         .sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:baseline; }
         .tbl-scroll { overflow-x:auto; }
+        /* abas + cadastro de funcionários */
+        .abas { display:flex; gap:8px; margin:0 0 20px; flex-wrap:wrap; }
+        .aba { font:inherit; font-weight:700; font-size:13.5px; border:1.5px solid var(--line); background:var(--card); color:var(--ink-2); border-radius:999px; padding:9px 18px; cursor:pointer; }
+        .aba.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+        select, textarea { width:100%; font:inherit; padding:11px 13px; border:1.5px solid var(--line); border-radius:10px; outline:none; background:#fff; }
+        select:focus, textarea:focus { border-color:var(--accent); }
+        .row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+        .row > div { flex:1; min-width:170px; }
+        .tag { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:800; }
+        .tag-on { background:#e7f6ef; color:var(--ok); } .tag-off { background:#fdeceb; color:var(--danger); }
+        .tag-pend { background:#fff4d6; color:#8a6400; }
+        .opcao { display:flex; gap:10px; align-items:flex-start; font-weight:600; margin:0 0 10px; cursor:pointer; }
+        .opcao input { width:auto; margin-top:3px; }
         a.rel { color:var(--accent); font-weight:700; }
         .sec-note { background:var(--accent-soft); border-radius:10px; padding:12px 16px; font-size:13px; margin-top:14px; }
         .lgpd { font-size:12px; color:var(--ink-3); margin-top:18px; }
@@ -127,6 +140,13 @@
         <h1 id="d-empresa">—</h1>
         <p class="muted" style="margin-bottom:18px">Indicadores do IPA dos profissionais da sua organização. Clique em um indicador para filtrar a lista; cada linha tem o link direto para o relatório individual.</p>
 
+        <div class="abas no-print">
+            <button class="aba on" id="aba-ind" onclick="Emp.aba('ind')">📊 Indicadores e relatórios</button>
+            <button class="aba" id="aba-func" onclick="Emp.aba('func')">👥 Funcionários e convites</button>
+        </div>
+
+        <!-- ABA: INDICADORES E RELATÓRIOS -->
+        <div id="sec-ind">
         <div class="kpis" id="kpis"></div>
 
         <div class="card">
@@ -153,6 +173,74 @@
                 <thead><tr><th>Arquivo</th><th>Data (UTC)</th><th>Tamanho</th><th></th></tr></thead>
                 <tbody id="tb-arq"><tr><td colspan="4" class="muted">Carregando…</td></tr></tbody>
             </table>
+        </div>
+        </div>
+
+        <!-- ABA: FUNCIONÁRIOS E CONVITES -->
+        <div id="sec-func" class="hidden">
+            <div class="card">
+                <h2>👥 Cadastrar funcionário</h2>
+                <p class="muted" style="margin:0 0 6px">Cada funcionário cadastrado recebe um <strong>código exclusivo</strong>: o link pessoal abre o IPA já identificado, sem que ele precise digitar os dados.</p>
+                <form onsubmit="Emp.criarFuncionario(event)">
+                    <div class="row">
+                        <div style="flex:2"><label for="fc-nome">Nome completo</label><input id="fc-nome" required maxlength="200"></div>
+                        <div style="flex:2"><label for="fc-email">E-mail</label><input id="fc-email" type="email" required maxlength="190"></div>
+                    </div>
+                    <div class="row">
+                        <div><label for="fc-funcao">Cargo / função</label><input id="fc-funcao" required maxlength="120"></div>
+                        <div><label for="fc-area">Área de atuação</label><input id="fc-area" required maxlength="120" placeholder="ex.: Comercial, Suporte"></div>
+                        <div><label for="fc-seg">Segmento</label><input id="fc-seg" required maxlength="120" placeholder="ex.: Varejo, Saúde"></div>
+                    </div>
+                    <label for="fc-obs">Observações (opcional)</label>
+                    <textarea id="fc-obs" rows="2" maxlength="500"></textarea>
+                    <div style="margin-top:16px"><button class="btn" type="submit">Cadastrar e gerar código exclusivo</button></div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>📧 Enviar convites por e-mail</h2>
+                <div class="row">
+                    <div>
+                        <label for="env-tipo">Enviar para</label>
+                        <select id="env-tipo" onchange="Emp.mudaTipoEnvio()">
+                            <option value="todos">Todos os funcionários ativos</option>
+                            <option value="area">Uma área de atuação</option>
+                            <option value="segmento">Um segmento</option>
+                        </select>
+                    </div>
+                    <div id="env-valor-box" class="hidden">
+                        <label for="env-valor" id="env-valor-label">Área</label>
+                        <select id="env-valor"></select>
+                    </div>
+                    <div style="flex:0"><button class="btn" onclick="Emp.enviarConvites()">Enviar e-mails</button></div>
+                </div>
+                <p class="muted" style="margin:10px 0 0">Cada funcionário recebe o próprio link exclusivo. O envio individual fica na lista abaixo, linha a linha.</p>
+            </div>
+
+            <div class="card">
+                <h2>📬 Entrega do relatório completo</h2>
+                <p class="muted" style="margin:0 0 10px">O <strong>relatório resumido</strong> é sempre gerado na hora, na tela do funcionário. Aqui você define como o <strong>relatório completo</strong> chega até ele:</p>
+                <label class="opcao">
+                    <input type="radio" name="cfg-rel" value="auto" onchange="Emp.salvarEntrega()">
+                    <span><strong>Automaticamente, por e-mail, ao final do preenchimento</strong><br>
+                    <span class="muted" style="font-weight:400">Assim que o funcionário conclui o IPA, o sistema envia o relatório completo para o e-mail dele, sem você precisar fazer nada.</span></span>
+                </label>
+                <label class="opcao" style="margin:0">
+                    <input type="radio" name="cfg-rel" value="gestor" onchange="Emp.salvarEntrega()" checked>
+                    <span><strong>Somente quando eu enviar</strong><br>
+                    <span class="muted" style="font-weight:400">O relatório completo fica arquivado e você decide o momento do envio, pelo botão "📧 Relatório" na lista abaixo.</span></span>
+                </label>
+                <p class="muted" id="cfg-rel-status" style="margin:10px 0 0;font-size:12px"></p>
+            </div>
+
+            <div class="card tbl-scroll">
+                <h2>Funcionários cadastrados</h2>
+                <table>
+                    <thead><tr><th>Nome</th><th>E-mail</th><th>Cargo</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
+                    <tbody id="tb-cad"><tr><td colspan="7" class="muted">Carregando…</td></tr></tbody>
+                </table>
+                <p class="lgpd">Tratamento de dados conforme a LGPD: cadastre apenas os dados necessários ao programa de desenvolvimento e não repasse os links pessoais a terceiros.</p>
+            </div>
         </div>
     </div>
 
@@ -185,7 +273,9 @@
     };
     const Emp = {
         dados: null, filtro: null,
+        csrf: '', cad: [],
         async post(body) {
+            if (this.csrf) body.csrf = this.csrf;
             const r = await fetch(API, { method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
             return r.json();
@@ -193,6 +283,7 @@
         esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); },
         async init() {
             const s = await this.post({ action: 'ping' }).catch(() => null);
+            if (s && s.ok && s.csrf) this.csrf = s.csrf;
             if (s && s.ok && s.gestor) this.entrar(s.gestor);
         },
         async login(ev) {
@@ -206,6 +297,7 @@
                     html: r.code === 'muitas_tentativas' ? 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' : 'E-mail ou senha inválidos.' });
             }
             document.getElementById('in-senha').value = '';
+            if (r.csrf) this.csrf = r.csrf;
             this.entrar(r.gestor);
         },
         async sair() { await this.post({ action: 'logout' }); location.reload(); },
@@ -220,6 +312,137 @@
             document.getElementById('d-empresa').textContent = r.empresa.nome;
             this.render();
             this.carregarArquivos();
+            this.carregarFuncionarios();
+        },
+
+        /* ===================== FUNCIONÁRIOS E CONVITES ===================== */
+        aba(qual) {
+            document.getElementById('sec-ind').classList.toggle('hidden', qual !== 'ind');
+            document.getElementById('sec-func').classList.toggle('hidden', qual !== 'func');
+            document.getElementById('aba-ind').classList.toggle('on', qual === 'ind');
+            document.getElementById('aba-func').classList.toggle('on', qual === 'func');
+        },
+        linkPessoal(codigo) { return new URL('../webapp/index.html?f=' + codigo, location.href).href; },
+        async carregarFuncionarios() {
+            const tb = document.getElementById('tb-cad');
+            const r = await this.post({ action: 'func_list' }).catch(() => null);
+            if (!r || !r.ok) {
+                tb.innerHTML = `<tr><td colspan="7" class="muted">${this.esc((r && r.dica) || 'Não foi possível carregar os funcionários.')}</td></tr>`;
+                return;
+            }
+            this.cad = r.rows;
+            const el = document.querySelector(`input[name="cfg-rel"][value="${r.rel_envio}"]`);
+            if (el) el.checked = true;
+            tb.innerHTML = r.rows.length ? r.rows.map(f => `<tr>
+                <td><strong>${this.esc(f.nome)}</strong></td>
+                <td>${this.esc(f.email)}</td>
+                <td>${this.esc(f.funcao)}</td>
+                <td>${this.esc(f.area_atuacao)}</td>
+                <td>${this.esc(f.segmento)}</td>
+                <td>${f.respondido_em
+                    ? `<span class="tag tag-on">Respondido ${this.esc(String(f.respondido_em).slice(0, 10))}</span>` +
+                      (f.link_rel ? `<br><a class="rel" href="${f.link_rel}" target="_blank" rel="noopener" style="font-size:12px">Ver relatório →</a>
+                       &nbsp;<a class="rel" href="${f.link_rel}&pdf=1" target="_blank" rel="noopener" style="font-size:12px">Baixar PDF ⤓</a>` : '') +
+                      (f.rel_email_em ? `<br><span class="muted" style="font-size:11.5px">Relatório enviado por e-mail</span>` : '')
+                    : (f.ativo ? '<span class="tag tag-pend">Pendente</span>' : '<span class="tag tag-off">Inativo</span>')}</td>
+                <td style="white-space:nowrap">
+                    <button class="btn btn-ghost btn-sm" onclick="Emp.copiarLink(${f.id})">Copiar link</button>
+                    <button class="btn btn-ghost btn-sm" onclick="Emp.conviteIndividual(${f.id})">📧 Convite</button>
+                    ${f.link_rel ? `<button class="btn btn-ghost btn-sm" onclick="Emp.enviarRelatorio(${f.id})">📧 Relatório</button>` : ''}
+                    <button class="btn btn-ghost btn-sm" onclick="Emp.toggleFuncionario(${f.id}, ${f.ativo ? 0 : 1})">${f.ativo ? 'Desativar' : 'Reativar'}</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="7" class="muted">Nenhum funcionário cadastrado ainda.</td></tr>';
+            const ativos = r.rows.filter(f => f.ativo);
+            this.areas = [...new Set(ativos.map(f => f.area_atuacao))].sort();
+            this.segmentos = [...new Set(ativos.map(f => f.segmento))].sort();
+            this.mudaTipoEnvio();
+        },
+        mudaTipoEnvio() {
+            const tipo = document.getElementById('env-tipo').value;
+            const box = document.getElementById('env-valor-box');
+            if (tipo === 'todos') { box.classList.add('hidden'); return; }
+            box.classList.remove('hidden');
+            document.getElementById('env-valor-label').textContent = tipo === 'area' ? 'Área de atuação' : 'Segmento';
+            const lista = tipo === 'area' ? (this.areas || []) : (this.segmentos || []);
+            document.getElementById('env-valor').innerHTML = lista.map(v => `<option>${this.esc(v)}</option>`).join('') || '<option value="">(nenhum)</option>';
+        },
+        async criarFuncionario(ev) {
+            ev.preventDefault();
+            const r = await this.post({ action: 'func_create',
+                nome: document.getElementById('fc-nome').value,
+                email: document.getElementById('fc-email').value,
+                funcao: document.getElementById('fc-funcao').value,
+                area: document.getElementById('fc-area').value,
+                segmento: document.getElementById('fc-seg').value,
+                obs: document.getElementById('fc-obs').value }).catch(() => null);
+            if (!r || !r.ok) return Msg.fire({ icon: 'error', titulo: 'Não foi possível cadastrar',
+                html: this.esc((r && r.dica) || 'Confira os dados e tente novamente.') });
+            await Msg.fire({ icon: 'success', titulo: 'Funcionário cadastrado!',
+                html: 'Código exclusivo gerado. Link pessoal:<br><br><span style="font-family:monospace;font-size:12px;background:#f6f7f9;padding:6px 10px;border-radius:8px;display:inline-block;word-break:break-all">' +
+                      this.esc(this.linkPessoal(r.codigo)) + '</span><br><br>Use "📧 Convite" na lista para enviar o link por e-mail.' });
+            ['fc-nome', 'fc-email', 'fc-funcao', 'fc-obs'].forEach(i => { document.getElementById(i).value = ''; });
+            this.carregarFuncionarios();
+        },
+        async copiarLink(id) {
+            const f = this.cad.find(x => x.id === id);
+            if (!f) return;
+            try { await navigator.clipboard.writeText(this.linkPessoal(f.codigo)); Msg.toast('Link copiado!'); }
+            catch (e) { Msg.fire({ icon: 'info', titulo: 'Copie o link', html: this.esc(this.linkPessoal(f.codigo)) }); }
+        },
+        async toggleFuncionario(id, ativo) {
+            await this.post({ action: 'func_toggle', id, ativo });
+            this.carregarFuncionarios();
+        },
+        async conviteIndividual(id) {
+            const f = this.cad.find(x => x.id === id);
+            if (!f) return;
+            const c = await Msg.fire({ icon: 'question', titulo: 'Enviar convite?',
+                html: `O convite com o link exclusivo será enviado para:<br><strong>${this.esc(f.nome)}</strong> &lt;${this.esc(f.email)}&gt;`,
+                confirmText: 'Enviar', cancelText: 'Cancelar' });
+            if (c !== 'confirm') return;
+            this.resultadoEnvio(await this.post({ action: 'func_convite', tipo: 'individual', id }).catch(() => null));
+        },
+        async enviarConvites() {
+            const tipo = document.getElementById('env-tipo').value;
+            const valor = tipo === 'todos' ? '' : document.getElementById('env-valor').value;
+            if (tipo !== 'todos' && !valor) return Msg.fire({ icon: 'info', titulo: 'Escolha o filtro', html: 'Selecione a área ou o segmento.' });
+            const alvo = tipo === 'todos' ? 'todos os funcionários ativos'
+                : (tipo === 'area' ? 'a área "' + valor + '"' : 'o segmento "' + valor + '"');
+            const c = await Msg.fire({ icon: 'question', titulo: 'Enviar convites?',
+                html: `Os convites (cada um com o seu link exclusivo) serão enviados para <strong>${this.esc(alvo)}</strong>.`,
+                confirmText: 'Enviar', cancelText: 'Cancelar' });
+            if (c !== 'confirm') return;
+            this.resultadoEnvio(await this.post({ action: 'func_convite', tipo, valor }).catch(() => null));
+        },
+        async enviarRelatorio(id) {
+            const f = this.cad.find(x => x.id === id);
+            if (!f) return;
+            const c = await Msg.fire({ icon: 'question', titulo: 'Enviar o relatório completo?',
+                html: `O relatório completo (com o link e o download em PDF) será enviado para:<br><strong>${this.esc(f.nome)}</strong> &lt;${this.esc(f.email)}&gt;`,
+                confirmText: 'Enviar', cancelText: 'Cancelar' });
+            if (c !== 'confirm') return;
+            this.resultadoEnvio(await this.post({ action: 'func_relatorio', id }).catch(() => null));
+            this.carregarFuncionarios();
+        },
+        resultadoEnvio(r) {
+            if (!r || !r.ok) return Msg.fire({ icon: 'error', titulo: 'Envio não realizado',
+                html: this.esc((r && (r.dica || ('Código: ' + (r.code || 'erro')))) || 'Falha de conexão com o servidor.') });
+            Msg.fire({ icon: 'success', titulo: r.simulado ? 'Envio simulado (teste)' : 'E-mails entregues para envio!',
+                html: `<strong>${r.enviados}</strong> e-mail(s) na fila de envio${r.simulado ? ' (nenhum e-mail real foi disparado)' : ''}.` });
+        },
+        async salvarEntrega() {
+            const v = (document.querySelector('input[name="cfg-rel"]:checked') || {}).value;
+            if (!v) return;
+            const st = document.getElementById('cfg-rel-status');
+            const r = await this.post({ action: 'entrega_set', rel_envio: v }).catch(() => null);
+            if (r && r.ok) {
+                st.textContent = '✓ Preferência salva: ' + (v === 'auto'
+                    ? 'o funcionário recebe o relatório completo por e-mail ao concluir.'
+                    : 'o envio do relatório completo é feito por você, quando quiser.');
+            } else {
+                st.textContent = '⚠ ' + ((r && r.dica) || 'Não foi possível salvar a preferência.');
+                this.carregarFuncionarios();
+            }
         },
         async carregarArquivos() {
             const tb = document.getElementById('tb-arq');

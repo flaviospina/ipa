@@ -205,7 +205,7 @@ const App = {
             return;
         }
 
-        document.getElementById('report').innerHTML = Engine.renderRelatorio(this.state.dados, r);
+        document.getElementById('report').innerHTML = this.telaProgresso('Registrando as suas respostas…');
         this.goTo('report');
         localStorage.removeItem(IPA_CONFIG.STORAGE_KEY);
         this.sync(r);
@@ -216,63 +216,276 @@ const App = {
         const id = 'ipa-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
         const payload = Engine.montarPayload(this.state.dados, this.state.selecoes, r, this.state.consent, id);
         if (this.empresaCodigo) payload.empresa = this.empresaCodigo;
+        if (this.funcionarioCodigo) payload.funcionario = this.funcionarioCodigo;
 
         ind.className = 'sync-indicator pending';
-        ind.textContent = 'Registrando respostas e gerando análise personalizada…';
+        ind.textContent = 'Registrando respostas…';
 
         const out = await this.send(payload);
-        if (!out || out.ok !== true) {
+        if (out && out.code === 'preenchimento_recente') {
+            ind.className = 'sync-indicator err';
+            ind.textContent = 'Preenchimento não registrado — intervalo mínimo de 6 meses.';
+            document.getElementById('report').innerHTML = `<div class="card card-narrow center" style="margin:40px auto">
+                <div style="font-size:46px">🗓️</div><h2>Preenchimento recente</h2>
+                <p class="muted">${(out.dica || '').replace(/[<>]/g, '')}</p></div>`;
+            Msg.fire({ icon: 'warning', titulo: 'Preenchimento recente',
+                html: (out.dica || 'Um novo preenchimento só é possível após 6 meses.').replace(/[<>]/g, ''),
+                confirmText: 'Entendi' });
+            return;
+        }
+        if (!out || (out.ok !== true && out.code !== 'duplicate_ignored')) {
+            // Sem confirmação do servidor: o resultado é mostrado mesmo assim (o
+            // cálculo é feito aqui) e o envio fica na fila, reenviado sozinho.
             this.enqueue(payload);
             const motivo = this.explicarFalha(out);
             ind.className = 'sync-indicator err';
             ind.textContent = motivo + ' Suas respostas ficaram salvas neste navegador e serão reenviadas automaticamente.';
+            this.ultimoId = id;
+            this.ultimoR = r;
+            this.entrega = 'gestor';
+            this.iaTextos = null;
+            this.montarCompleto();
+            this.mostrarRelatorioParcial(r);
             Msg.fire({ icon: 'warning', titulo: 'Envio pendente',
-                html: motivo + '<br><br><strong>Suas respostas não se perderam:</strong> ficaram salvas neste navegador e serão reenviadas automaticamente. Você já pode baixar o relatório em PDF.',
-                confirmText: '📄 Baixar em PDF', denyText: 'Ver relatório no site' })
-                .then(e => { if (e === 'confirm') this.baixarPDF(); });
+                html: motivo + '<br><br><strong>Suas respostas não se perderam:</strong> ficaram salvas neste navegador e serão reenviadas automaticamente. O seu relatório resumido já está na tela.',
+                confirmText: '📄 Resumido (PDF)', cancelText: 'Ver no site' })
+                .then(e => { if (e === 'confirm') this.baixarResumido(); });
             return;
         }
+        // Tudo NA HORA: o resumido aparece na tela e o relatório completo
+        // (mesmo modelo da produção + anexo dos 4 estilos) já é montado e
+        // arquivado. A IA acrescenta a análise personalizada em segundo plano.
+        this.ultimoId = id;
+        this.ultimoR = r;
+        this.entrega = (out && out.entrega === 'auto') ? 'auto' : 'gestor';
+        this.iaTextos = null;
+        this.montarCompleto();
+        this.mostrarRelatorioParcial(r);
+        this.arquivarCompleto(id, true); // notificar=1: e-mail automático, se o gestor configurou
+        this.dialogoFinal(r, false);
+        this.gerarIA(id, r);
+    },
 
-        // enriquece o relatório com a análise da IA, se disponível
-        let reportHtml = document.getElementById('report').innerHTML;
-        if (out.ia) {
-            reportHtml = Engine.renderRelatorio(this.state.dados, r, out.ia);
-            document.getElementById('report').innerHTML = reportHtml;
+    /* COMPLETO = modelo do relatório individual da produção + anexo dos 4
+       estilos. Quando a IA responde, os blocos de análise personalizada
+       entram no mesmo modelo. */
+    montarCompleto() {
+        const ia = this.iaTextos || {};
+        const junta = (...t) => t.filter(Boolean).join('\n\n');
+        const mapa = {
+            interpretacao: junta(ia.f4_predominante, ia.f4_secundario),
+            momentos: junta(ia.f5_momentos, ia.f5_grafico),
+            talentos: ia.f6_talentos || '',
+            desenvolvimento: ia.f6_desenvolver || '',
+            recomendacoes: ia.f7_recomendacoes || '',
+            conclusao: ia.conclusao || ''
+        };
+        this.completoHtml = Engine.renderRelatorio(this.state.dados, this.ultimoR, mapa) + Engine.anexoEstilos();
+        if (this.vista === 'completo') {
+            const area = document.getElementById('rel-area');
+            if (area) area.innerHTML = this.completoHtml;
         }
+    },
 
-        ind.textContent = out.ia
-            ? '✓ Análise personalizada incluída · arquivando relatório…'
-            : '✓ Respostas registradas · arquivando relatório…';
-
-        // passo 2: arquiva o relatório final (com IA, se houver) no banco de dados
-        const standalone = await Engine.relatorioStandalone(reportHtml, this.state.dados);
+    /* arquiva o completo no servidor (o link do gestor/e-mail sempre serve a
+       versão mais recente). notificar=true: o servidor dispara o e-mail
+       automático ao funcionário, se o gestor tiver configurado assim. */
+    async arquivarCompleto(id, notificar) {
+        const ind = document.getElementById('sync-indicator');
+        const standalone = await Engine.relatorioStandalone(this.completoHtml, this.state.dados);
         const arch = { schema: IPA_CONFIG.SCHEMA_VERSION, action: 'relatorio', id,
-                       nome: this.state.dados.nome, relatorio: standalone, website: '' };
+                       nome: this.state.dados.nome, relatorio: standalone,
+                       notificar: notificar ? 1 : 0, website: '' };
         const out2 = await this.send(arch);
         if (out2 && out2.ok === true) {
             ind.className = 'sync-indicator ok';
-            ind.textContent = out.ia
-                ? '✓ Respostas registradas, análise personalizada incluída e relatório arquivado'
-                : '✓ Respostas registradas e relatório arquivado';
+            ind.textContent = out2.email_auto === 'enviado'
+                ? '✓ Relatório arquivado · completo enviado por e-mail'
+                : '✓ Relatório pronto e arquivado';
         } else {
             this.enqueue(arch);
             ind.className = 'sync-indicator ok';
-            ind.textContent = '✓ Respostas registradas (o arquivamento do relatório será reenviado automaticamente)';
+            ind.textContent = '✓ Relatório pronto (o arquivamento será reenviado automaticamente)';
         }
-        this.dialogoFinal(r, !!out.ia);
+        return out2;
+    },
+
+    /* renderiza o RELATÓRIO RESUMIDO (1 página) na hora + banner de progresso
+       do relatório completo, que a IA escreve em segundo plano */
+    mostrarRelatorioParcial(r) {
+        const rep = document.getElementById('report');
+        rep.innerHTML = `<div id="ia-banner" class="ia-banner">${this.bannerEscrevendo()}</div>` +
+            `<div id="rel-area">${Engine.renderResumo(this.state.dados, r, { entrega: this.entrega })}</div>`;
+        this.vista = 'resumo';
+        window.scrollTo({ top: 0 });
+    },
+
+    /* o funcionário só acessa o COMPLETO na tela quando o gestor configurou a
+       entrega automática; em "somente quando eu enviar" ele vê apenas o
+       resumido (o completo é montado e arquivado em silêncio para o gestor) */
+    podeCompleto() { return this.entrega === 'auto'; },
+
+    bannerEscrevendo() {
+        if (!this.podeCompleto()) {
+            return `<div class="ia-banner-in">
+                <div class="ia-banner-txt" id="ia-banner-status">
+                    <strong>✅ Seu relatório resumido está pronto!</strong>
+                    <span class="muted">O relatório completo será enviado pelo gestor, por e-mail, no momento definido por ele.</span>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="App.baixarResumido()">📄 Resumido (PDF)</button>
+            </div>`;
+        }
+        return `<div class="ia-banner-in">
+            <div class="ia-banner-txt" id="ia-banner-status">
+                <strong>✅ Relatório pronto! O resumido está abaixo e o completo será enviado para o seu e-mail.</strong>
+                <span class="muted">Você também pode baixar o completo aqui. A IA está acrescentando a análise personalizada — ela entra sozinha, sem você precisar fazer nada.</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="App.baixarResumido()">📄 Resumido (PDF)</button>
+            <button class="btn btn-primary btn-sm" onclick="App.baixarCompleto()">📄 Completo (PDF)</button>
+            <button class="btn btn-ghost btn-sm" id="btn-vista" onclick="App.alternarVista()">Ver completo</button>
+        </div>`;
+    },
+
+    bannerStatus(html) {
+        if (!this.podeCompleto()) return; // sem menção ao completo/IA na tela do funcionário
+        const el = document.getElementById('ia-banner-status');
+        if (el) el.innerHTML = html;
+    },
+
+    bannerSet(html) {
+        let b = document.getElementById('ia-banner');
+        if (!b) {
+            if (this.ultimoR) { this.mostrarRelatorioParcial(this.ultimoR); b = document.getElementById('ia-banner'); }
+            else return;
+        }
+        b.innerHTML = html;
+    },
+
+    telaProgresso(msg) {
+        return `<div class="card card-narrow center" style="margin:40px auto">
+            <div class="spinner" aria-hidden="true"></div>
+            <h2>Escrevendo o seu relatório…</h2>
+            <p class="muted" id="ia-status">${msg}</p>
+            <p style="font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0" id="ia-cronometro">00:00</p>
+            <p class="muted" id="ia-etapa" style="min-height:20px">Preparando…</p>
+            <p class="muted" style="font-size:12.5px">A IA está redigindo um relatório <strong>único e personalizado</strong> para você,
+            com base na metodologia ACP. O processo costuma levar de 1 a 3 minutos —
+            <strong>não feche esta página</strong>: suas respostas já estão salvas e o relatório chega sozinho.</p></div>`;
+    },
+
+    /* cronômetro + etapas rotativas enquanto a IA escreve */
+    iniciarCronometro() {
+        this.pararCronometro();
+        const t0 = Date.now();
+        const etapas = [
+            '📖 A IA está lendo a metodologia ACP e as suas pontuações…',
+            '🧭 Interpretando o seu estilo predominante…',
+            '⏱️ Analisando os três momentos do atendimento…',
+            '💪 Descrevendo os seus talentos comportamentais…',
+            '🌱 Elaborando os focos de desenvolvimento…',
+            '📝 Escrevendo as recomendações e o plano de ação…',
+            '🔎 Revisando o texto final do relatório…'
+        ];
+        this.cronometroIA = setInterval(() => {
+            const s = Math.floor((Date.now() - t0) / 1000);
+            const mm = String(Math.floor(s / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            const elC = document.getElementById('ia-cronometro');
+            if (elC) elC.textContent = mm + ':' + ss;
+            const elE = document.getElementById('ia-etapa');
+            if (elE) elE.textContent = etapas[Math.min(Math.floor(s / 18), etapas.length - 1)];
+        }, 1000);
+    },
+    pararCronometro() {
+        if (this.cronometroIA) { clearInterval(this.cronometroIA); this.cronometroIA = null; }
+    },
+
+    telaErro(titulo, texto) {
+        return `<div class="card card-narrow center" style="margin:40px auto">
+            <div style="font-size:46px">⚠️</div>
+            <h2>${titulo}</h2>
+            <p class="muted">${texto}</p>
+            <button class="btn btn-primary" onclick="App.tentarIA()">Tentar novamente</button></div>`;
+    },
+
+    /* enriquecimento pela IA (análise personalizada no modelo da produção).
+       O relatório completo já existe — aqui só acrescentamos os blocos. */
+    async gerarIA(id, r) {
+        this.ultimoId = id;
+        this.ultimoR = r;
+        const out = await this.send({ schema: IPA_CONFIG.SCHEMA_VERSION, action: 'ia', id, website: '' });
+        if (!out || out.ok !== true || !out.ia) {
+            const reTentavel = !out || out.code === 'ia_ocupada' || out.code === 'ia_sem_conexao';
+            if (reTentavel && (this.autoTentativas = (this.autoTentativas || 0) + 1) <= 6) {
+                const segundos = (!out || out.code === 'ia_sem_conexao') ? 15 : 20 + 10 * this.autoTentativas;
+                this.bannerStatus(`<strong>✅ Relatório pronto! O resumido está abaixo e o completo já pode ser baixado.</strong>
+                    <span class="muted">A análise personalizada da IA será acrescentada em instantes (nova tentativa em <strong id="ia-contagem">${segundos}</strong> s)…</span>`);
+                let restante = segundos;
+                this.contagemIA = setInterval(() => {
+                    restante--;
+                    const el = document.getElementById('ia-contagem');
+                    if (el) el.textContent = restante;
+                    if (restante <= 0) { clearInterval(this.contagemIA); this.tentarIA(); }
+                }, 1000);
+                return;
+            }
+            this.bannerStatus(`<strong>✅ Relatório completo disponível.</strong>
+                <span class="muted">A análise personalizada da IA não pôde ser incluída agora — o relatório já está completo mesmo assim, e o gestor poderá reenviá-lo depois.</span>`);
+            return;
+        }
+        this.autoTentativas = 0;
+        this.iaTextos = out.ia;
+        this.montarCompleto();
+        this.arquivarCompleto(id, false); // re-arquiva a versão enriquecida (sem novo e-mail)
+        this.bannerStatus(`<strong>✦ Análise personalizada da IA incluída no relatório completo!</strong>
+            <span class="muted">Baixe o PDF novamente ou toque em "Ver completo" para ler a análise.</span>`);
+    },
+
+    /* ---------- PDF direto (nome modelo) e alternância resumo/completo ---------- */
+    nomePDF(tipo) {
+        return PdfGen.nome([this.state.dados.org, this.state.dados.nome, PdfGen.dataBR(), tipo]);
+    },
+    baixarResumido() {
+        if (!this.ultimoR) return;
+        PdfGen.baixarComAviso(Engine.renderResumo(this.state.dados, this.ultimoR, { entrega: this.entrega }),
+            this.nomePDF('Resumido'), { ajustarPagina: true });
+    },
+    baixarCompleto() {
+        if (!this.completoHtml || !this.podeCompleto()) return;
+        PdfGen.baixarComAviso(this.completoHtml, this.nomePDF('Completo'),
+            { rodape: 'Relatório IPA - ' + this.state.dados.nome });
+    },
+    baixarPDFAtual() {
+        if (!this.ultimoR) return window.print();
+        if (this.vista === 'completo' && this.completoHtml && this.podeCompleto()) this.baixarCompleto();
+        else this.baixarResumido();
+    },
+    alternarVista() {
+        const area = document.getElementById('rel-area');
+        if (!area || !this.ultimoR || !this.podeCompleto()) return;
+        if (this.vista !== 'completo' && this.completoHtml) {
+            area.innerHTML = this.completoHtml;
+            this.vista = 'completo';
+        } else {
+            area.innerHTML = Engine.renderResumo(this.state.dados, this.ultimoR, { entrega: this.entrega });
+            this.vista = 'resumo';
+        }
+        const b = document.getElementById('btn-vista');
+        if (b) b.textContent = this.vista === 'completo' ? 'Ver resumido' : 'Ver completo';
+        window.scrollTo({ top: 0 });
+    },
+
+    tentarIA() {
+        if (this.contagemIA) { clearInterval(this.contagemIA); this.contagemIA = null; }
+        if (!this.ultimoId || !this.ultimoR) { location.reload(); return; }
+        this.bannerStatus(`<strong>✅ Relatório pronto!</strong>
+            <span class="muted">Consultando a IA para a análise personalizada…</span>`);
+        this.gerarIA(this.ultimoId, this.ultimoR);
     },
 
     /* Impressão segura do relatório: espera o modal fechar por completo e
        remove qualquer resíduo do SweetAlert no <body> (classes/estilos que
        travam a altura da página e fazem o navegador imprimir SÓ a capa). */
-    /* PDF direto (cores e gráficos preservados), nome modelo:
-       "Organização-Nome-dd-mm-aaaa HHhMM-Completo.pdf" */
-    baixarPDF() {
-        const d = this.state.dados || {};
-        PdfGen.baixarComAviso(document.getElementById('report'),
-            PdfGen.nome([d.org, d.nome, PdfGen.dataBR(), 'Completo']));
-    },
-
     imprimirRelatorio() {
         const limpar = () => {
             document.querySelectorAll('.swal2-container, .msgv-overlay').forEach(el => el.remove());
@@ -288,21 +501,34 @@ const App = {
         }, 350);
     },
 
-    /* janela de conclusão: baixar o PDF dali mesmo ou ver no site */
+    /* janela de conclusão: o que é oferecido segue a orientação do gestor */
     async dialogoFinal(r, comIA) {
         const pred = r.ranking[0];
+        const base = `Suas respostas foram registradas com sucesso.<br>
+                   Seu estilo predominante é
+                   <strong style="color:${pred.cor}">${pred.nome}</strong>
+                   (${pred.pontos} pontos · ${pred.pct.toFixed(1)}%).`;
+        if (!this.podeCompleto()) {
+            const e = await Msg.fire({
+                icon: 'success',
+                titulo: 'Diagnóstico concluído!',
+                html: base + '<br>O seu relatório resumido já está na tela. O relatório completo será enviado pelo gestor, por e-mail, no momento definido por ele.',
+                confirmText: '📄 Resumido (PDF)',
+                cancelText: 'Ver no site'
+            });
+            if (e === 'confirm') this.baixarResumido();
+            return;
+        }
         const escolha = await Msg.fire({
             icon: 'success',
             titulo: 'Diagnóstico concluído!',
-            html: `Suas respostas foram registradas com sucesso.<br>
-                   Seu estilo predominante é
-                   <strong style="color:${pred.cor}">${pred.nome}</strong>
-                   (${pred.pontos} pontos · ${pred.pct.toFixed(1)}%).` +
-                  (comIA ? '<br>O relatório inclui a análise personalizada do consultor IA.' : ''),
-            confirmText: '📄 Baixar em PDF',
-            denyText: 'Ver relatório no site'
+            html: base + '<br>O relatório completo será enviado para o seu e-mail e também já pode ser baixado aqui.',
+            confirmText: '📄 Resumido (PDF)',
+            denyText: '📄 Completo (PDF)',
+            cancelText: 'Ver no site'
         });
-        if (escolha === 'confirm') this.baixarPDF();
+        if (escolha === 'confirm') this.baixarResumido();
+        else if (escolha === 'deny') this.baixarCompleto();
     },
 
     async send(payload) {
@@ -397,6 +623,41 @@ const App = {
         location.reload();
     },
 
+    /* ACESSO AO IPA — duas chaves convivem:
+       • ?f=CODIGO  link PESSOAL do funcionário cadastrado pela empresa: a
+         identificação vem pronta e travada, e a empresa é a do cadastro;
+       • ?e=CODIGO  link ABERTO da empresa: a pessoa informa nome e função.
+       Sem nenhuma chave válida o sistema fica bloqueado. */
+    async carregarAcesso() {
+        const q = new URLSearchParams(location.search);
+        const codF = (q.get('f') || '').trim();
+        if (codF && codF.length >= 16) return this.carregarFuncionario(codF);
+        return this.carregarEmpresa();
+    },
+
+    async carregarFuncionario(cod) {
+        try {
+            const r = await fetch(IPA_CONFIG.ENDPOINT + '?action=funcionario&c=' + encodeURIComponent(cod));
+            const j = await r.json();
+            if (!j || j.ok !== true) { this.avisoSemEmpresa(true, true); return; }
+            this.funcionarioCodigo = cod;
+            const campos = { 'f-nome': j.nome, 'f-funcao': j.funcao, 'f-org': j.organizacao };
+            Object.keys(campos).forEach(idc => {
+                const el = document.getElementById(idc);
+                el.value = campos[idc];
+                el.readOnly = true;
+                el.setAttribute('aria-readonly', 'true');
+                el.style.background = 'var(--surface)';
+            });
+            const f = document.getElementById('f-org');
+            const dica = document.createElement('p');
+            dica.className = 'muted';
+            dica.style.cssText = 'font-size:12.5px;margin:-6px 0 10px';
+            dica.textContent = '👤 Identificação preenchida pelo cadastro da sua empresa — basta avançar.';
+            f.parentElement.appendChild(dica);
+        } catch (e) { this.avisoSemEmpresa(true, true); /* sem confirmação do servidor, o acesso não é liberado */ }
+    },
+
     /* Link da empresa (?e=CODIGO): busca o nome pelo código opaco, preenche e
        TRAVA o campo Organização — o funcionário só digita nome e função.
        Sem código (ou com código inválido), emite o aviso orientando a usar o
@@ -423,7 +684,13 @@ const App = {
         } catch (e) { this.avisoSemEmpresa(true); /* sem confirmação do servidor, o acesso não é liberado */ }
     },
 
-    avisoSemEmpresa(codigoInvalido) {
+    avisoSemEmpresa(codigoInvalido, linkPessoal) {
+        if (linkPessoal) {
+            Msg.fire({ icon: 'warning', titulo: 'Link pessoal inválido',
+                html: 'O link utilizado <strong>não foi reconhecido</strong> — ele pode ter sido copiado incompleto ou o seu cadastro pode estar inativo.<br><br>Solicite um novo link ao responsável da sua empresa.',
+                confirmText: 'Entendi' }).then(() => this.bloquearSistema());
+            return;
+        }
         Msg.fire({
             icon: 'warning',
             titulo: codigoInvalido ? 'Código da empresa inválido' : 'Acesso sem o código da empresa',
@@ -467,7 +734,7 @@ const App = {
         this.flushQueue();
         this.restore();
         this.updateProgress();
-        this.carregarEmpresa();
+        this.carregarAcesso();
     }
 };
 

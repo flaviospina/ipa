@@ -7,8 +7,10 @@
    POST (JSON):
      (sem action)        -> registra um diagnóstico IPA
      action=relatorio    -> arquiva o HTML do relatório (por cliente_id)
+     action=ia           -> gera (ou devolve do cache) a análise personalizada da IA
      action=360          -> registra uma avaliação externa IPA 360°
    GET:
+     action=funcionario&c= -> identificação do funcionário pelo link pessoal
      action=list&key=      -> lista diagnósticos (Painel)
      action=list360&key=   -> lista avaliações 360° (Painel)
      action=relatorio&token= -> devolve o HTML do relatório arquivado
@@ -37,10 +39,13 @@ if (!is_file(__DIR__ . '/config.php')) {
     exit;
 }
 require __DIR__ . '/config.php';
+require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
+require __DIR__ . '/lib-ia.php';        // análise personalizada (Gemini)
 
-const VERSAO = 4;
+const VERSAO = 5;
 const RATE_LIMIT_PER_MIN = 10;
 const MAX_RELATORIO_BYTES = 900000;
+const MESES_REPETICAO = 6;              // regra Zuvela: funcionário cadastrado só repete o IPA após 6 meses
 
 const EXPECTED = [
     1 => ['Q1_ABERTO','Q1_ACOLHEDOR','Q1_ATENCIOSO','Q1_CLARO','Q1_EXPLICITO','Q1_ENFATICO_C','Q1_CONCENTRADO','Q1_FORMAL','Q1_IMPESSOAL','Q1_FLEXIVEL','Q1_INTERESSADO','Q1_CORDIAL_E'],
@@ -173,75 +178,21 @@ function rate_limited(string $ip): bool {
     }
 }
 
-/* ---------- IA opcional (Gemini) — nunca bloqueia o diagnóstico ---------- */
-function gerar_analise_ia(array $d, array $respostas, array $scores): ?array {
-    if (!defined('GEMINI_API_KEY') || GEMINI_API_KEY === '') return null;
+/* resolve o código exclusivo do funcionário (?f= da URL, campo "funcionario"
+   do payload): devolve o cadastro com a empresa, ou null. Só vale para
+   funcionário ativo de empresa ativa. */
+function resolver_funcionario($codigo): ?array {
+    $cod = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$codigo);
+    if (strlen($cod) < 16) return null;
     try {
-        $nomes = ['A' => 'Centrado na Atenção', 'C' => 'Centrado na Comunicação', 'P' => 'Centrado no Procedimento', 'E' => 'Equilibrado'];
-        $ord = $scores; arsort($ord);
-        $vals = array_values($ord);
-        $difs = [$vals[0] - $vals[1], $vals[1] - $vals[2], $vals[2] - $vals[3]];
-        $listaScores = [];
-        foreach ($ord as $k => $v) $listaScores[] = $nomes[$k] . ' = ' . $v;
-
-        $palavras = [];
-        foreach (EXPECTED as $q => $ids) {
-            foreach ($ids as $i => $id) {
-                $st = $i < 3 ? 'Atenção' : ($i < 6 ? 'Comunicação' : ($i < 9 ? 'Procedimento' : 'Equilibrado'));
-                $mom = $q === 1 ? 'Início' : ($q === 2 ? 'Durante' : 'Término');
-                $palavras[] = ['p' => implode(' ', array_slice(explode('_', $id), 1)), 'st' => $st, 'm' => $mom, 'n' => (int)$respostas[$id]];
-            }
-        }
-        $fmt = function ($x) { return $x['p'] . ' (' . $x['st'] . ', ' . $x['m'] . ', nota ' . $x['n'] . ')'; };
-        $altas = implode('; ', array_map($fmt, array_filter($palavras, function ($x) { return $x['n'] >= 9; }))) ?: 'nenhuma';
-        $baixas = implode('; ', array_map($fmt, array_filter($palavras, function ($x) { return $x['n'] <= 2; }))) ?: 'nenhuma';
-
-        $prompt =
-            'Você é um Consultor Sênior de Desenvolvimento Humano, especialista em atendimento ao cliente e mestre na Abordagem ACP (Atenção, Comunicação e Procedimento — metodologia Zuvela). ' .
-            'Premissas: Atenção atende à necessidade de AUTOESTIMA do cliente; Comunicação, à de SEGURANÇA; Procedimento, à de TRATAMENTO JUSTO. Momentos: Início (rapport), Durante (execução técnica com escuta ativa) e Término (clareza e polidez). O Estilo Equilibrado é a referência; o caminho é a versatilidade (flexibilidade + adaptação). ' .
-            'LÓGICA DE DESENVOLVIMENTO (Campo de Forças de Kurt Lewin): notas 9-11 são práticas supervalorizadas cuja intensidade deve ser MODERADA quando a situação pedir outra variável; notas 0-2 são práticas negligenciadas que devem ser FORTALECIDAS até a faixa de equilíbrio (4-6). Nunca recomende "praticar mais" uma palavra cujo excesso seria nocivo — recomende buscar o equilíbrio, reduzindo forças restritivas e ativando forças impulsoras. ' .
-            'REGRAS: tom encorajador e técnico; notas baixas são "pontos a desenvolver", nunca falhas; não misture conceitos dos estilos; português do Brasil, dirigindo-se ao profissional como "você". ' .
-            'DADOS: Nome: ' . limpar($d['nome']) . '. Função: ' . limpar($d['funcao']) . '. Organização: ' . limpar($d['organizacao']) . '. ' .
-            'Pontuações (total 198): ' . implode('; ', $listaScores) . '. Diferenças consecutivas: ' . implode(', ', $difs) . '. ' .
-            'Notas altas (9-11): ' . $altas . '. Notas baixas (0-2): ' . $baixas . '. ' .
-            'Gere um JSON com EXATAMENTE estas chaves (texto corrido, parágrafos separados por \n\n, sem markdown): ' .
-            '"interpretacao" (dinâmica entre estilo predominante e secundário e impacto do critério de flexibilidade no dia a dia, 3 parágrafos), ' .
-            '"momentos" (conduta provável no Início, Durante e Término com base nas notas, 3 parágrafos), ' .
-            '"talentos" (como as notas altas se manifestam como forças observáveis — e onde o excesso delas pode atrapalhar, 2 parágrafos), ' .
-            '"desenvolvimento" (o que as notas baixas revelam, ligando cada palavra à necessidade do cliente, 2 parágrafos), ' .
-            '"recomendacoes" (3 a 5 ações práticas usando a lógica do equilíbrio/Campo de Forças: o que moderar e o que fortalecer, um parágrafo por ação), ' .
-            '"conclusao" (síntese motivadora, 1 parágrafo).';
-
-        $body = json_encode([
-            'contents' => [['parts' => [['text' => $prompt]]]],
-            'generationConfig' => ['temperature' => 0.7, 'maxOutputTokens' => 4096, 'responseMimeType' => 'application/json'],
-        ], JSON_UNESCAPED_UNICODE);
-
-        $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' . GEMINI_API_KEY);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-            CURLOPT_POSTFIELDS => $body,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 40,
-        ]);
-        $res = curl_exec($ch);
-        $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        if ($res === false || $http !== 200) return null;
-        $j = json_decode($res, true);
-        $texto = $j['candidates'][0]['content']['parts'][0]['text'] ?? null;
-        if (!$texto) return null;
-        $ia = json_decode($texto, true);
-        if (!is_array($ia)) return null;
-        $seguro = [];
-        foreach (['interpretacao', 'momentos', 'talentos', 'desenvolvimento', 'recomendacoes', 'conclusao'] as $k) {
-            if (isset($ia[$k]) && is_string($ia[$k]) && trim($ia[$k]) !== '') $seguro[$k] = trim($ia[$k]);
-        }
-        return $seguro ?: null;
-    } catch (Throwable $e) {
-        return null;
-    }
+        $st = db()->prepare(
+            'SELECT f.id, f.nome, f.funcao, f.empresa_id, e.nome AS organizacao
+             FROM ipa_funcionarios f JOIN ipa_empresas e ON e.id = f.empresa_id
+             WHERE f.codigo = ? AND f.ativo = 1 AND e.ativo = 1 LIMIT 1');
+        $st->execute([$cod]);
+        $f = $st->fetch();
+        return $f ?: null;
+    } catch (Throwable $x) { return null; }
 }
 
 /* ============================ ROTEAMENTO ============================ */
@@ -259,17 +210,26 @@ try {
             try {
                 db();
                 $st['banco'] = true;
-                foreach (['ipa_respostas', 'ipa_respostas_palavras', 'ipa_360', 'ipa_360_palavras', 'ipa_empresas', 'ipa_gestores', 'ipa_admins', 'ipa_login_log'] as $t) {
+                foreach (['ipa_respostas', 'ipa_respostas_palavras', 'ipa_360', 'ipa_360_palavras', 'ipa_empresas', 'ipa_gestores', 'ipa_admins', 'ipa_login_log', 'ipa_funcionarios'] as $t) {
                     try {
                         $n = (int)db()->query("SELECT COUNT(*) FROM {$t}")->fetchColumn();
                         $st['tabelas'][$t] = $comChave ? $n : 'ok';
                     } catch (Throwable $e) {
-                        $st['tabelas'][$t] = 'AUSENTE - importe o schema.sql no phpMyAdmin';
+                        $st['tabelas'][$t] = $t === 'ipa_funcionarios'
+                            ? 'AUSENTE - importe api/migracao-funcionarios.sql no phpMyAdmin'
+                            : 'AUSENTE - importe o schema.sql no phpMyAdmin';
                     }
                 }
+                /* colunas acrescentadas pela migração de funcionários */
+                try { db()->query('SELECT funcionario_id, ia_json, rel_email_em FROM ipa_respostas LIMIT 1'); db()->query('SELECT rel_envio FROM ipa_empresas LIMIT 1'); $st['migracao_funcionarios'] = 'ok'; }
+                catch (Throwable $e) { $st['migracao_funcionarios'] = 'PENDENTE - importe api/migracao-funcionarios.sql'; }
             } catch (Throwable $e) {
                 $st['dica'] = 'Sem conexão com o banco — confira DB_NAME, DB_USER e DB_PASS no config.php e se o usuário foi associado ao banco no cPanel.';
             }
+            $st['ia'] = (defined('IA_SIMULADA') && IA_SIMULADA) ? 'SIMULADA'
+                      : ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? (defined('IA_MODELO') ? IA_MODELO : 'gemini-3.8-flash') : 'SEM CHAVE (relatório sai sem a análise personalizada)');
+            $st['email'] = (defined('EMAIL_SIMULADO') && EMAIL_SIMULADO) ? 'SIMULADO'
+                         : ((defined('N8N_WEBHOOK_URL') && N8N_WEBHOOK_URL !== '') ? 'n8n configurado' : 'NAO CONFIGURADO (N8N_WEBHOOK_URL)');
             out($st);
         }
 
@@ -284,10 +244,10 @@ try {
             /* injeta o gerador de PDF direto (cores e gráficos preservados):
                botão flutuante "Baixar PDF" + download automático com &pdf=1 */
             $auto = !empty($_GET['pdf']) ? 'true' : 'false';
-            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=12">'
+            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=13">'
                  . '<script src="../webapp/js/vendor/jspdf.umd.min.js"></script>'
                  . '<script src="../webapp/js/vendor/html2canvas.min.js"></script>'
-                 . '<script src="../webapp/js/pdf.js?v=12"></script>'
+                 . '<script src="../webapp/js/pdf.js?v=13"></script>'
                  . '<button class="no-pdf" id="btn-pdf-dl" style="position:fixed;right:22px;bottom:22px;z-index:9999;'
                  . 'font:700 14px Inter,system-ui,sans-serif;background:#1e3a8a;color:#fff;border:0;border-radius:999px;'
                  . 'padding:13px 22px;cursor:pointer;box-shadow:0 14px 34px -12px rgba(22,33,58,.6)">⬇️ Baixar PDF</button>'
@@ -297,7 +257,7 @@ try {
                  . 'return PdfGen.nome([org,nome,PdfGen.dataBR(),"Completo"]);}'
                  . 'function baixar(){var capa=document.querySelector(".rp-cover");'
                  . 'var alvo=capa?capa.parentElement:document.body;'
-                 . 'PdfGen.baixarComAviso(alvo,nomeRel());}'
+                 . 'PdfGen.baixarComAviso(alvo,nomeRel(),{rodape:"Relatório IPA - "+((document.querySelector(".rp-nome")||{}).textContent||"")});}'
                  . 'document.getElementById("btn-pdf-dl").addEventListener("click",baixar);'
                  . 'if(' . $auto . '){window.addEventListener("load",function(){setTimeout(baixar,600);});}'
                  . '})();</script>';
@@ -323,6 +283,14 @@ try {
             $nome = $st->fetchColumn();
             if (!$nome) out(['ok' => false, 'code' => 'not_found']);
             out(['ok' => true, 'nome' => $nome]);
+        }
+
+        /* funcionário pelo código exclusivo do link pessoal (?f=): devolve a
+           identificação cadastrada pelo responsável da empresa */
+        if ($action === 'funcionario') {
+            $f = resolver_funcionario($_GET['c'] ?? '');
+            if (!$f) out(['ok' => false, 'code' => 'not_found']);
+            out(['ok' => true, 'nome' => $f['nome'], 'funcao' => $f['funcao'], 'organizacao' => $f['organizacao']]);
         }
 
         /* nomes da equipe para o seletor do IPA 360° — protegido pelo código
@@ -388,7 +356,58 @@ try {
         if ($okArch) {
             try { arquivar_em_disco($cid, $html); } catch (Throwable $e) { /* o arquivo em disco é um extra: nunca derruba o arquivamento no banco */ }
         }
-        out(['ok' => $okArch, 'code' => $okArch ? 'archived' : 'not_found']);
+        $resposta = ['ok' => $okArch, 'code' => $okArch ? 'archived' : 'not_found'];
+
+        /* envio AUTOMÁTICO do relatório completo ao funcionário cadastrado, se a
+           empresa dele escolheu essa forma de entrega. Dispara uma única vez. */
+        if ($okArch && !empty($data['notificar'])) {
+            try {
+                $st = db()->prepare(
+                    "SELECT r.token, r.rel_email_em, f.nome, f.email, f.area_atuacao, f.segmento,
+                            f.empresa_id, e.nome AS organizacao
+                     FROM ipa_respostas r
+                     JOIN ipa_funcionarios f ON f.id = r.funcionario_id
+                     JOIN ipa_empresas e ON e.id = f.empresa_id
+                     WHERE r.cliente_id = ? LIMIT 1");
+                $st->execute([$cid]);
+                $rf = $st->fetch();
+                if ($rf && empty($rf['rel_email_em']) && empresa_rel_envio((int)$rf['empresa_id']) === 'auto') {
+                    $envio = n8n_post('relatorio_ipa', 'Seu Relatório IPA completo — Perfil de Atendimento',
+                        [email_relatorio($rf, $rf['token'])], 'automatico', '');
+                    if (!empty($envio['ok'])) {
+                        db()->prepare('UPDATE ipa_respostas SET rel_email_em = ? WHERE cliente_id = ?')
+                            ->execute([gmdate('Y-m-d H:i:s'), $cid]);
+                        $resposta['email_auto'] = !empty($envio['simulado']) ? 'simulado' : 'enviado';
+                    } else {
+                        $resposta['email_auto'] = 'falhou';
+                    }
+                }
+            } catch (Throwable $e) { $resposta['email_auto'] = 'indisponivel'; }
+        }
+        out($resposta);
+    }
+
+    /* ----- análise personalizada da IA (complemento do relatório completo) -----
+       Chamada separada do envio das respostas: o diagnóstico nunca espera a IA.
+       O texto gerado fica em cache no banco e nunca é gerado duas vezes. */
+    if ($action === 'ia') {
+        $cid = limpar($data['id'] ?? '');
+        if ($cid === '') out(['ok' => false, 'code' => 'missing_fields']);
+        $st = db()->prepare('SELECT id, nome, funcao, organizacao, respostas, ia_json FROM ipa_respostas WHERE cliente_id = ? LIMIT 1');
+        $st->execute([$cid]);
+        $row = $st->fetch();
+        if (!$row) out(['ok' => false, 'code' => 'not_found']);
+        if (!empty($row['ia_json'])) {
+            $pronto = json_decode($row['ia_json'], true);
+            if (is_array($pronto)) out(['ok' => true, 'code' => 'ia_cache', 'ia' => $pronto]);
+        }
+        $respostas = json_decode((string)$row['respostas'], true);
+        if (!is_array($respostas)) out(['ok' => false, 'code' => 'respostas_corrompidas']);
+        $r = chamar_ia(prompt_ia(dados_do_respondente($row, $respostas)));
+        if (!$r['ok']) out($r);
+        $up = db()->prepare('UPDATE ipa_respostas SET ia_json = ? WHERE id = ?');
+        $up->execute([json_encode($r['ia'], JSON_UNESCAPED_UNICODE), (int)$row['id']]);
+        out(['ok' => true, 'code' => 'ia_gerada', 'ia' => $r['ia']]);
     }
 
     if (rate_limited($ip)) out(['ok' => false, 'code' => 'rate_limited']);
@@ -430,43 +449,69 @@ try {
     $cid = limpar($data['id'] ?? '');
     $empresa = resolver_empresa($data['empresa'] ?? '');
     if ($empresa) $org = $empresa[1];
+
+    /* link pessoal (?f=): a identificação e a empresa vêm do cadastro feito
+       pelo responsável — o respondente não consegue alterá-las */
+    $funcionarioId = null;
+    if (!empty($data['funcionario'])) {
+        $f = resolver_funcionario($data['funcionario']);
+        if (!$f) out(['ok' => false, 'code' => 'funcionario_invalido']);
+        $funcionarioId = (int)$f['id'];
+        $nome = $f['nome']; $funcao = $f['funcao']; $org = $f['organizacao'];
+        $empresa = [(int)$f['empresa_id'], (string)$f['organizacao']];
+    }
+
     if ($nome === '' || $org === '' || $funcao === '' || $cid === '') out(['ok' => false, 'code' => 'missing_fields']);
     if (empty($data['consentimento'])) out(['ok' => false, 'code' => 'missing_consent']);
     $erro = validar_respostas($data['respostas'] ?? null);
     if ($erro) out(['ok' => false, 'code' => $erro]);
 
+    /* Regra Zuvela: novo preenchimento só após 6 meses — aplicada SOMENTE ao
+       funcionário cadastrado que acessa pelo código exclusivo (quem entra pelo
+       link aberto da empresa não é bloqueado). Reenvio da mesma resposta
+       (fila do navegador) não conta como novo preenchimento. */
+    if ($funcionarioId) {
+        $limite = gmdate('Y-m-d H:i:s', strtotime('-' . MESES_REPETICAO . ' months'));
+        $st = db()->prepare('SELECT criado_em FROM ipa_respostas WHERE funcionario_id = ? AND criado_em > ? AND cliente_id <> ? ORDER BY criado_em DESC LIMIT 1');
+        $st->execute([$funcionarioId, $limite, $cid]);
+        $recente = $st->fetchColumn();
+        if ($recente) {
+            $proxima = gmdate('d/m/Y', strtotime((string)$recente . ' +' . MESES_REPETICAO . ' months'));
+            out(['ok' => false, 'code' => 'preenchimento_recente',
+                 'dica' => 'Você já preencheu o IPA em ' . gmdate('d/m/Y', strtotime((string)$recente)) .
+                           '. Um novo preenchimento será possível a partir de ' . $proxima .
+                           ' — o intervalo de ' . MESES_REPETICAO . ' meses permite verificar a mudança comportamental com base nas recomendações do seu relatório. Casos especiais: fale com o responsável da sua empresa.']);
+        }
+    }
+
     $s = calcular_scores($data['respostas']);
     [$predominante, $regra] = classificar($s);
     $token = bin2hex(random_bytes(16));
 
+    $colunas = ['cliente_id', 'token', 'organizacao', 'nome', 'funcao', 'consentimento', 'respostas',
+                'score_a', 'score_c', 'score_p', 'score_e', 'total', 'predominante', 'regra', 'ip'];
+    $valores = [$cid, $token, $org, $nome, $funcao, limpar($data['consentimento']),
+                json_encode($data['respostas']), $s['A'], $s['C'], $s['P'], $s['E'],
+                array_sum($s), $predominante, $regra, $ip];
+    if ($empresa) { $colunas[] = 'empresa_id'; $valores[] = $empresa[0]; }
+    if ($funcionarioId) { $colunas[] = 'funcionario_id'; $valores[] = $funcionarioId; }
+
     db()->beginTransaction();
-    if ($empresa) {
-        $st = db()->prepare(
-            'INSERT INTO ipa_respostas (cliente_id, token, organizacao, nome, funcao, consentimento, respostas,
-                                        score_a, score_c, score_p, score_e, total, predominante, regra, ip, empresa_id)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-        $st->execute([$cid, $token, $org, $nome, $funcao, limpar($data['consentimento']),
-                      json_encode($data['respostas']), $s['A'], $s['C'], $s['P'], $s['E'],
-                      array_sum($s), $predominante, $regra, $ip, $empresa[0]]);
-    } else {
-        $st = db()->prepare(
-            'INSERT INTO ipa_respostas (cliente_id, token, organizacao, nome, funcao, consentimento, respostas,
-                                        score_a, score_c, score_p, score_e, total, predominante, regra, ip)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-        $st->execute([$cid, $token, $org, $nome, $funcao, limpar($data['consentimento']),
-                      json_encode($data['respostas']), $s['A'], $s['C'], $s['P'], $s['E'],
-                      array_sum($s), $predominante, $regra, $ip]);
-    }
+    $st = db()->prepare('INSERT INTO ipa_respostas (' . implode(', ', $colunas) . ') VALUES (' .
+                        implode(',', array_fill(0, count($colunas), '?')) . ')');
+    $st->execute($valores);
     gravar_palavras('ipa_respostas_palavras', 'resposta_id', (int)db()->lastInsertId(), $data['respostas']);
     db()->commit();
 
-    $ia = gerar_analise_ia($data, $data['respostas'], $s);
-    out(['ok' => true, 'code' => 'saved', 'ia' => $ia]);
+    /* forma de entrega do relatório completo: 'auto' só vale para funcionário
+       cadastrado (é dele o e-mail de destino) de empresa que escolheu assim */
+    $entrega = ($funcionarioId && empresa_rel_envio($empresa[0]) === 'auto') ? 'auto' : 'gestor';
+    out(['ok' => true, 'code' => 'saved', 'entrega' => $entrega]);
 
 } catch (PDOException $e) {
     try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable $x) {}
     /* 23000 = violação de chave única (reenvio da fila com o mesmo cliente_id) */
-    if ($e->getCode() === '23000') out(['ok' => true, 'code' => 'duplicate_ignored', 'ia' => null]);
+    if ($e->getCode() === '23000') out(['ok' => true, 'code' => 'duplicate_ignored']);
     out(['ok' => false, 'code' => 'db_error']);
 } catch (Throwable $e) {
     try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable $x) {}

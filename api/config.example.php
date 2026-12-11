@@ -23,3 +23,25 @@ const ADMIN_KEY = 'TROQUE-POR-OUTRA-CHAVE-LONGA-E-ALEATORIA';
    Obtenha grátis em https://aistudio.google.com/apikey e cole aqui.
    Deixe '' (vazio) para desativar — o relatório funciona normalmente sem. */
 const GEMINI_API_KEY = '';
+
+/* Modelo da IA (opcional). Se o Google descontinuar este modelo, o sistema
+   tenta sozinho os substitutos mais recentes. */
+const IA_MODELO = 'gemini-3.8-flash';
+
+/* ---------- E-mails (convites e relatório completo) via n8n ----------
+   Cole aqui a URL de produção do nó Webhook (método POST) do seu fluxo n8n.
+   Deixe '' para manter o envio de e-mails desativado. */
+const N8N_WEBHOOK_URL = '';
+
+/* Opcional: token conferido pelo n8n no cabeçalho X-Ipa-Token. */
+const N8N_TOKEN = '';
+
+/* Opcional: endereço público da pasta do sistema, usado nos links dos
+   e-mails (ex.: 'https://seudominio.com.br/pasta-do-ipa'). Deixe '' para
+   o sistema deduzir sozinho pelo endereço acessado. */
+const BASE_URL = '';
+
+/* Somente para testes: true gera textos fictícios sem chamar a IA /
+   conta os envios sem chamar o n8n. Em uso real, deixe os dois false. */
+const IA_SIMULADA = false;
+const EMAIL_SIMULADO = false;

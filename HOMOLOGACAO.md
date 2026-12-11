@@ -25,8 +25,16 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
    `DB_PASS`, se criou outro usuário). As chaves podem ficar iguais.
 5. **Relatórios arquivados.** Copie a pasta `api/arquivos/` da produção para
    `ipa-hml/api/arquivos/` (relatórios em HTML separados por empresa).
-6. **Conferir.** Abra `ipa-hml/api/api.php?action=status`: deve mostrar o banco
-   conectado e as 8 tabelas.
+6. **Recursos novos (só na homologação).** No phpMyAdmin, no banco **da
+   homologação**, importe `api/migracao-funcionarios.sql`. Ela só acrescenta:
+   a tabela `ipa_funcionarios`, três colunas em `ipa_respostas` e uma em
+   `ipa_empresas`. Nada do que veio da produção é apagado ou alterado.
+7. **Conferir.** Abra `ipa-hml/api/api.php?action=status`: deve mostrar o banco
+   conectado, as 9 tabelas e `migracao_funcionarios: ok`. A mesma tela informa
+   se a IA e o envio de e-mails estão configurados.
+
+Sem o passo 6 o sistema continua funcionando exatamente como a produção; a aba
+"Funcionários e convites" apenas avisa que a migração ainda não foi importada.
 
 Os códigos das empresas e as contas de acesso são os mesmos da produção, porque
 vieram junto com os dados: os links `webapp/index.html?e=CODIGO` funcionam na
@@ -37,3 +45,26 @@ pasta nova, e o que for preenchido nela grava só no banco da homologação.
 - A cópia contém **dados reais de pessoas** (LGPD): mantenha a pasta com a mesma
   proteção da produção e não divulgue o endereço.
 - Para atualizar a homologação com dados mais recentes, repita os passos 2 e 5.
+
+## O que a homologação tem a mais que a produção
+
+Recursos trazidos da homologação antiga (pasta `homologacao/`), agora dentro do
+sistema de produção:
+
+- **Área da Empresa → aba "Funcionários e convites":** cadastro de funcionários
+  com código exclusivo (link pessoal `webapp/index.html?f=CODIGO`), convites por
+  e-mail (todos, por área, por segmento ou individual), envio do relatório
+  completo e escolha da forma de entrega (automática ou pelo responsável).
+- **Duas chaves de acesso ao IPA:** o link aberto da empresa (`?e=`) e o link
+  pessoal do funcionário (`?f=`). Só o link pessoal aplica a regra dos 6 meses.
+- **Relatório Resumido** de uma página na tela final e **Relatório Completo**
+  com anexo dos 4 estilos; PDF direto em fluxo contínuo.
+- **Análise personalizada da IA** em chamada separada (não atrasa o envio das
+  respostas), com textos de referência em `api/referencia/`.
+- **Login independente por pasta:** produção e homologação no mesmo domínio não
+  compartilham sessão.
+
+Configurações opcionais no `api/config.php` (veja `api/config.example.php`):
+`GEMINI_API_KEY` e `IA_MODELO` (análise da IA), `N8N_WEBHOOK_URL`, `N8N_TOKEN`
+e `BASE_URL` (e-mails). Sem elas, o relatório sai sem a análise da IA e os
+botões de e-mail avisam que o envio não está configurado.

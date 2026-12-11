@@ -81,7 +81,7 @@ function pieChart(ranking, total) {
         if (s.pct >= 8) {
             const mid = (a0 + a1) / 2, rm = (r1 + r0) / 2;
             labels += `<text x="${(cx + rm * Math.cos(rad(mid))).toFixed(1)}" y="${(cy + rm * Math.sin(rad(mid))).toFixed(1)}"
-                text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="#ffffff">${s.pct.toFixed(0)}%</text>`;
+                text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#ffffff">${s.pct.toFixed(1)}%</text>`;
         }
     });
     const legenda = ranking.map(s => `
@@ -303,12 +303,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
         calculado momento a momento: pontos acima da faixa indicam estilos que se destacam de forma estatisticamente
         relevante naquele momento; pontos abaixo dela, estilos que ficam em segundo plano.</p>
         <ul>${trajetorias}</ul>
-        <p>O ponto mais alto de todo o percurso é <strong>${esc(pico.s.curto)}</strong> ${nomesQ[pico.q]}, com
-        ${pico.v} pontos; o mais baixo é <strong>${esc(vale.s.curto)}</strong> ${nomesQ[vale.q]}, com ${vale.v} pontos.
-        O estilo que mais muda de intensidade entre os momentos é <strong>${esc(maisVolatil.curto)}</strong>
-        (amplitude de ${maisVolatil.amp} pontos) — sinal de que o seu uso depende fortemente da etapa do atendimento.
-        O mais constante é <strong>${esc(maisEstavel.curto)}</strong> (amplitude de ${maisEstavel.amp} pontos),
-        presente de forma parecida do início ao fim.</p>
+        ${leituraPercurso(r)}
         <p>${Math.max(...sdsM) - Math.min(...sdsM) < 0.05
             ? `Quanto ao desvio padrão: ele é praticamente o mesmo nos três momentos (${fmt1(sdsM[0])} pontos), ou
         seja, o grau de concentração das suas preferências em um estilo dominante se mantém constante do início ao
@@ -494,7 +489,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=12');
+        const res = await fetch('css/app.css?v=13');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
@@ -526,4 +521,222 @@ Engine.montarPayload = function (dados, answers, r, consent, id) {
         enviadoEm: new Date().toISOString(),
         website: ''                   // honeypot — deve chegar vazio
     };
+};
+
+/* ============================================================
+   SÍNTESES DESCRITIVAS DOS 4 ESTILOS (Zuvela, 23/mar/26) —
+   anexo de consulta ao final do relatório Completo.
+   ============================================================ */
+const SINTESES_ESTILOS = {
+    A: {
+        titulo: 'Estilo Centrado na Atenção',
+        intro: 'O Estilo Atenção é caracterizado por focar nas posturas e gestos que demonstram um comportamento atencioso para com o cliente.',
+        blocos: [
+            ['Foco na Relação', 'A atenção se exprime através de comportamentos não verbais, como a maneira de olhar, a postura de ouvir, os gestos de acolhimento e a postura corporal geral. É o ato consciente que determina a disposição de "voltar-se para" o cliente.'],
+            ['Conexão Emocional', 'Esta variável tem conexão direta com as necessidades de autoestima do cliente e com os aspectos mais sutis do comportamento — as simpatias e antipatias. O profissional utiliza o afeto, o carinho e a simpatia para criar um acolhimento empático e manter o cliente calmo e interessado.'],
+            ['Comportamento Evidente', 'Os gestos e falas são os comportamentos mais evidentes, indicadores da atenção despendida. O profissional demonstra uma propensão a ser Atencioso, Acolhedor e Cuidadoso, o que desperta um sentimento de simpatia no cliente e favorece a aproximação e o relacionamento.']
+        ],
+        excesso: 'Embora a Atenção seja vital, o excesso ou exagero em ser agradável indica uma preocupação em controlar ou eliminar todas as angústias do cliente. Uma alta preferência, quando desacompanhada das outras variáveis, pode levar a um atendimento que é caloroso, mas inseguro ou até mesmo ineficaz.',
+        falta: 'Da mesma forma, a falta ou ausência de atenção gera um impacto muito negativo no cliente, uma vez que afeta diretamente a sua autoestima. Essa indiferença pode ocasionar reações de indignação e até mesmo de confronto verbal acalorado.'
+    },
+    C: {
+        titulo: 'Estilo Centrado na Comunicação',
+        intro: 'O Estilo Centrado na Comunicação é caracterizado por priorizar o diálogo como instrumento essencial para construir entendimento entre profissional e cliente.',
+        blocos: [
+            ['Foco no Diálogo', 'A comunicação é compreendida como o processo que torna conscientes dúvidas, necessidades, orientações e expectativas. Falar, ouvir e se fazer entender são ações centrais que permitem ao profissional conduzir o atendimento de forma clara, objetiva e segura. O diálogo funciona como o eixo que organiza a interação e orienta as decisões.'],
+            ['Escuta Ativa como Base da Relação', 'O "ato de ouvir" é considerado mais determinante que o ato de falar. A escuta ativa permite captar nuances, interpretar corretamente as demandas e responder de maneira adequada. Esse comportamento favorece relações mais humanizadas e fortalece a confiança do cliente no processo de atendimento.'],
+            ['Clareza e Troca de Informações', 'O profissional que adota esse estilo busca eliminar ruídos e interferências, garantindo que a troca de informações seja fluida. Estar atento ao ambiente, ao uso de dispositivos e à expressão verbal do cliente são elementos fundamentais. A clareza e a veracidade das informações passadas ao cliente são outros elementos-chave. A comunicação é utilizada como lente para interpretar o cliente e ajustar o atendimento às suas necessidades.']
+        ],
+        excesso: 'O excesso de comunicação pode transformar o atendimento em algo prolixo, disperso ou cansativo. Falar demais, explicar em excesso ou insistir em detalhes irrelevantes pode gerar confusão, perda de foco e até impaciência no cliente. Quando não equilibrado com outros estilos, o atendimento pode se tornar verborrágico e pouco efetivo.',
+        falta: 'A falta de comunicação compromete diretamente o entendimento e a segurança do cliente. Silêncios prolongados, respostas vagas ou ausência de explicações podem gerar insegurança, interpretações equivocadas e retrabalho. A insuficiência de diálogo tende a criar distanciamento e prejudicar a qualidade da relação.'
+    },
+    P: {
+        titulo: 'Estilo Centrado no Procedimento',
+        intro: 'O Estilo Centrado no Procedimento é caracterizado pela valorização do cumprimento rigoroso de protocolos técnicos e administrativos como base para garantir qualidade, segurança e padronização no atendimento.',
+        blocos: [
+            ['Foco no Método e na Execução Correta', 'O procedimento é entendido como o modo adequado de agir, seguindo técnicas, métodos e trâmites estabelecidos pelas normas da profissão e da própria empresa prestadora dos serviços. O profissional acredita que dominar processos, regras e padrões é essencial para assegurar um atendimento consistente e confiável.'],
+            ['Validação Técnica e Organizacional', 'Os procedimentos técnicos são estruturados e validados por critérios científico-profissionais, enquanto os administrativos refletem diretrizes estratégicas das organizações. Ambos orientam a prática e garantem que o serviço seja entregue de forma uniforme, seja no atendimento presencial ou digital.'],
+            ['Padronização como Referência para Decisões', 'O profissional que adota esse estilo utiliza e segue os protocolos padrões estabelecidos como principal referência para interpretar situações e tomar decisões.']
+        ],
+        excesso: 'O excesso de foco no procedimento pode tornar o atendimento rígido, inflexível ou distante. A preocupação exagerada com normas pode levar à perda de sensibilidade diante das necessidades individuais do cliente, gerando sensação de frieza, burocracia ou falta de acolhimento.',
+        falta: 'A ausência de preparação com os procedimentos compromete a qualidade e a segurança do atendimento. Sem seguir métodos claros, o profissional pode cometer erros, gerar inconsistências, descumprir normas institucionais e transmitir insegurança ao cliente. A falta de padronização tende a prejudicar a confiabilidade do serviço.'
+    },
+    E: {
+        titulo: 'Estilo Equilibrado',
+        intro: 'O Estilo Equilibrado caracteriza-se pela capacidade de integrar, de forma simultânea e dinâmica, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento. Esse equilíbrio é resultado de um processo contínuo de aprendizado, construído pela experiência, pela formação técnica e pela reflexão sobre as experiências com o atendimento de clientes e os feedbacks recebidos.',
+        blocos: [
+            ['Integração Harmônica das Três Dimensões', 'O profissional ajusta sua postura conforme as necessidades do cliente, combinando acolhimento, clareza comunicativa e execução técnica adequada. Atenção, Comunicação e Procedimento não competem entre si; ao contrário, são utilizadas de maneira complementar para garantir um atendimento completo e humanizado.'],
+            ['Sensibilidade às Necessidades Individuais', 'Esse estilo se destaca pela capacidade de perceber as reações emocionais do cliente e adaptar o atendimento em tempo real. Uma de suas características é a flexibilidade. O profissional reduz ansiedades, transmite segurança e oferece informações acessíveis, sem perder de vista a importância de seguir corretamente os protocolos.'],
+            ['Foco na Qualidade Percebida pelo Cliente', 'O atendimento equilibrado reconhece que o cliente avalia o serviço não apenas pelo resultado técnico, mas pela forma como suas necessidades são compreendidas e atendidas. O profissional mantém o aspecto humano da interação enquanto cumpre os trâmites técnicos e administrativos necessários com precisão e eficiência.']
+        ],
+        excesso: 'Quando o equilíbrio é buscado de forma artificial ou mecânica, o atendimento pode se tornar indeciso ou pouco autêntico. O esforço exagerado para "agradar em todas as frentes" pode gerar perda de foco, inconsistência nas decisões ou dificuldade em priorizar o que é mais importante em cada situação.',
+        falta: 'A ausência de equilíbrio leva à predominância excessiva de uma das variáveis, comprometendo a experiência do cliente. Sem integrar Atenção, Comunicação e Procedimento, o atendimento pode se tornar frio, confuso ou tecnicamente falho. A falta de harmonia entre as dimensões reduz a qualidade percebida e enfraquece a relação com o cliente.'
+    }
+};
+
+/* Anexo de consulta: síntese descritiva de cada um dos 4 estilos */
+Engine.anexoEstilos = function () {
+    const corpo = ['A', 'C', 'P', 'E'].map(k => {
+        const s = SINTESES_ESTILOS[k], cor = ACP.STYLES[k].cor;
+        return `<div class="rp-anexo-estilo">
+            <h3 style="color:${cor}"><span class="chart-swatch" style="background:${cor}"></span> ${esc(s.titulo)}</h3>
+            <div class="rp-prose"><p>${esc(s.intro)}</p></div>
+            ${s.blocos.map(([t, p]) => `<div class="rp-prose"><p><strong>${esc(t)}:</strong> ${esc(p)}</p></div>`).join('')}
+            <div class="rp-prose"><p><strong>⚠ Risco do excesso:</strong> ${esc(s.excesso)}</p>
+            <p><strong>⚠ Risco da falta:</strong> ${esc(s.falta)}</p></div>
+        </div>`;
+    }).join('');
+    return `<section class="rp-section"><h2>Anexo · Síntese dos 4 Estilos — para consulta</h2>
+        <div class="rp-prose"><p>Guarde este anexo como referência: ele descreve a essência de cada estilo da
+        Abordagem ACP, as características predominantes e os alertas de excesso e de falta de cada variável.</p></div>
+        ${corpo}</section>`;
+};
+
+/* Leitura do percurso dos estilos nos três momentos, calculada com os pontos
+   da pessoa: ponto mais alto, mais baixo, estilo que mais varia e o mais
+   constante. Usada no relatório completo e no resumido. */
+function leituraPercurso(r) {
+    const nomesQ = { 1: 'no início do atendimento', 2: 'durante o atendimento', 3: 'no término do atendimento' };
+    const series = ['A', 'C', 'P', 'E'].map(k => {
+        const vals = [1, 2, 3].map(q => r.porMomento[q][k]);
+        return { curto: ACP.STYLES[k].curto, vals, amp: Math.max(...vals) - Math.min(...vals) };
+    });
+    let pico = { v: -1 }, vale = { v: 999 };
+    series.forEach(s => s.vals.forEach((v, i) => {
+        if (v > pico.v) pico = { v, s, q: i + 1 };
+        if (v < vale.v) vale = { v, s, q: i + 1 };
+    }));
+    const maisVolatil = [...series].sort((a, b) => b.amp - a.amp)[0];
+    const maisEstavel = [...series].sort((a, b) => a.amp - b.amp)[0];
+    const extremos = `O ponto mais alto de todo o percurso é <strong>${esc(pico.s.curto)}</strong> ${nomesQ[pico.q]}, com
+        ${pico.v} pontos; o mais baixo é <strong>${esc(vale.s.curto)}</strong> ${nomesQ[vale.q]}, com ${vale.v} pontos.`;
+    // perfil sem variação relevante entre os momentos: não há "estilo que mais muda"
+    if (maisVolatil.amp <= 2) {
+        return `<p>${extremos} As intensidades praticamente não variam entre os momentos (amplitude máxima de
+        ${maisVolatil.amp} ${maisVolatil.amp === 1 ? 'ponto' : 'pontos'}) — o uso dos estilos tende a ser constante do início ao fim.</p>`;
+    }
+    return `<p>${extremos}
+        O estilo que mais muda de intensidade entre os momentos é <strong>${esc(maisVolatil.curto)}</strong>
+        (amplitude de ${maisVolatil.amp} pontos) — sinal de que o seu uso depende fortemente da etapa do atendimento.
+        O mais constante é <strong>${esc(maisEstavel.curto)}</strong> (amplitude de ${maisEstavel.amp} ${maisEstavel.amp === 1 ? 'ponto' : 'pontos'}),
+        presente de forma parecida do início ao fim.</p>`;
+}
+
+/* Textos PADRONIZADOS do relatório resumido (Zuvela/Milreu, 28/nov/26), por
+   estilo predominante: "def" abre o relatório ao lado do cartão do estilo;
+   "compl" vem logo após a tabela de pontuação e o gráfico de rosca. */
+const RESUMO_ESTILOS = {
+    A: {
+        def: 'O Estilo Centrado na Atenção valoriza os comportamentos não verbais que demonstram acolhimento, cuidado e presença do cliente, mediante o olhar, a postura, os gestos e a forma de falar.',
+        compl: 'A atenção envolve tanto ações conscientes quanto aspectos sutis, como simpatias e antipatias, que influenciam emoções e são percebidas mesmo sem intenção. Esses elementos são comuns nas relações interpessoais e afetam a qualidade das interações. No atendimento, a atenção é essencial para despertar interesse, criar conexão e estabelecer o rapport, facilitando um relacionamento produtivo.'
+    },
+    C: {
+        def: 'O Estilo Centrado na Comunicação valoriza a importância do diálogo como meio fundamental para gerar entendimento entre profissional e cliente.',
+        compl: 'A comunicação é vista como o processo que torna consciente dúvidas, necessidades, orientações e expectativas, permitindo que o atendimento ocorra de forma clara e segura. No atendimento, a escuta ativa torna-se diferencial de qualidade e favorece as relações interpessoais mais humanizadas. O profissional prioriza o diálogo como eixo central do atendimento.'
+    },
+    P: {
+        def: 'O Estilo Centrado no Procedimento valoriza a execução correta dos protocolos técnicos e administrativos como elemento central do atendimento.',
+        compl: 'O profissional acredita que precisa dominar conhecimentos, métodos e habilidades definidos pelas normas e padrões para garantir qualidade e segurança. Procedimento é entendido como o modo adequado de agir, seguindo técnicas, métodos e trâmites estabelecidos. O profissional prioriza seguir rigorosamente os protocolos como referência principal para suas decisões.'
+    },
+    E: {
+        def: 'O Estilo Equilibrado valoriza a capacidade de integrar, de forma dinâmica e simultânea, as três variáveis essenciais do atendimento: Atenção, Comunicação e Procedimento.',
+        compl: 'Esse equilíbrio resulta de um processo contínuo de aprendizado. No dia a dia, o profissional que adota esse estilo demonstra sensibilidade às necessidades individuais de cada cliente, ajustando sua postura para oferecer acolhimento, informações claras e execução técnica adequada. Esse estilo favorece a construção de relacionamentos positivos, abertos e equilibrados.'
+    }
+};
+
+/* ============================================================
+   RELATÓRIO RESUMIDO (1 página, estilo dashboard) — gerado logo
+   após o preenchimento. Só as informações mais importantes e os
+   gráficos; inclui Flexível / Não flexível; NADA de desenvolvimento.
+   ============================================================ */
+Engine.renderResumo = function (dados, r, opts) {
+    const pred = r.ranking[0];
+    const agora = new Date();
+    const dataFmt = agora.toLocaleDateString('pt-BR') + ' ' +
+        agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const flexivel = r.regra !== 'FORTE_APEGO';
+    const nomeRegra = { FORTE_APEGO: 'Forte apego ao estilo predominante', FLEXIVEL: 'Perfil flexível',
+                        EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado modelo' }[r.regra] || '';
+
+    /* tabela "Pontuação por estilo" (ordem decrescente — o ranking) */
+    const tabela = r.ranking.map((s, i2) => `<tr class="${i2 === 0 ? 'hl' : ''}">
+        <td><span class="chart-label"><span class="chart-swatch" style="background:${s.cor}"></span>${esc(s.curto)}</span></td>
+        <td class="num">${s.pontos}</td><td class="num">${s.pct.toFixed(1)}%</td>
+        <td class="num">${i2 === 0 ? '—' : '−' + r.difs[i2 - 1]}</td></tr>`).join('');
+
+    /* "Estilos em cada momento" — MESMA ORDEM da tabela de pontuação */
+    const matrizLinhas = r.ranking.map(s => {
+        const k = s.key;
+        const vals = [1, 2, 3].map(q => r.porMomento[q][k]);
+        return `<tr><td><span class="chart-label"><span class="chart-swatch" style="background:${s.cor}"></span>${esc(s.curto)}</span></td>
+            ${vals.map((v, i2) => `<td class="num${v === Math.max(...['A','C','P','E'].map(x => r.porMomento[i2+1][x])) ? ' hl-cell' : ''}">${v}</td>`).join('')}
+            <td class="num tot-col">${r.totais[k]}</td></tr>`;
+    }).join('');
+
+    /* rodapé conforme a orientação do gestor (cartão "Entrega do relatório completo") */
+    const entregaTxt = (opts && opts.entrega === 'auto')
+        ? 'será enviado automaticamente para o seu e-mail em instantes.'
+        : 'será enviado pelo gestor, por e-mail, no momento definido por ele.';
+
+    /* descrições do sistema: estilo predominante + flexibilidade */
+    const textoEstilo = RESUMO_ESTILOS[pred.key] || { def: '', compl: '' };
+    const descEstilo = textoEstilo.def;
+
+    return `<div class="rz-page">
+        <div class="rz-top">
+            <div class="rz-top-c">
+                <h2>Relatório Resumido · Perfil de Atendimento</h2>
+                <div class="rz-head-sub">Abordagem ACP · Indicador do Perfil de Atendimento</div>
+                <div class="rz-empresa">${esc(dados.org)}</div>
+            </div>
+            <div class="rz-data">${dataFmt}</div>
+        </div>
+        <div class="rz-ident">
+            <div>${esc(dados.nome)}</div>
+            <div>${esc(dados.funcao || '')}</div>
+        </div>
+        <!-- três linhas alinhadas, como no modelo: texto/tabela à esquerda, destaque à direita -->
+        <div class="rz-row">
+            <p class="rz-desc rz-desc-estilo">${esc(descEstilo)}</p>
+            <div class="rz-hero" style="background:${pred.cor}">
+                <div class="h-label">Estilo predominante</div>
+                <div class="h-name">${esc(ACP.PERFIS[pred.key].titulo)}</div>
+                <div class="h-pts">${pred.pontos} pontos · ${pred.pct.toFixed(1)}% de ${r.total}</div>
+            </div>
+        </div>
+        <div class="rz-row">
+            <div>
+                <h4>Pontuação por estilo</h4>
+                <table class="rp-table rp-table-sm">
+                    <thead><tr><th>Estilo</th><th class="num">Pontos</th><th class="num">%</th><th class="num">Dif.</th></tr></thead>
+                    <tbody>${tabela}</tbody></table>
+            </div>
+            <div class="rz-pie">${pieChart(r.ranking, r.total)}</div>
+        </div>
+        <p class="rz-texto">${esc(textoEstilo.compl)}</p>
+        <div class="rz-row">
+            <p class="rz-desc">${r.diagnostico}</p>
+            <div class="rz-flex ${flexivel ? 'rz-flex-sim' : 'rz-flex-nao'}">
+                <div class="rz-flex-badge">${flexivel ? 'FLEXÍVEL' : 'NÃO FLEXÍVEL'}</div>
+                <div class="rz-flex-nome">${esc(nomeRegra)}</div>
+                <div class="rz-flex-det">Diferença 1º → 2º estilo: <strong>${r.difs[0]} pontos</strong> (critério: 15)</div>
+            </div>
+        </div>
+        <h3 class="rz-mid">Distribuição das suas preferências em cada momento do atendimento</h3>
+        <div class="rz-grid">
+            <div class="rz-col">
+                <h4 class="rz-tit-centro">Estilos em cada momento</h4>
+                <table class="rp-table rp-table-sm rp-matrix">
+                    <thead><tr><th>Estilo</th><th class="num">Q1</th><th class="num">Q2</th><th class="num">Q3</th><th class="num">Total</th></tr></thead>
+                    <tbody>${matrizLinhas}</tbody></table>
+            </div>
+            <div class="rz-col">
+                <h4 class="rz-tit-centro">Trajetória nos momentos</h4>
+                <div class="rz-line">${lineChartMomentos(r.porMomento)}</div>
+            </div>
+        </div>
+        <div class="rz-texto rz-percurso">${leituraPercurso(r)}</div>
+        <p class="rz-nota">Este é o resumo do seu IPA. O <strong>relatório completo e personalizado</strong>,
+        com a análise detalhada do seu perfil e o anexo de consulta dos 4 estilos, ${entregaTxt}</p>
+    </div>`;
 };

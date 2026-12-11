@@ -36,6 +36,7 @@ if (!is_file(__DIR__ . '/config.php')) {
     exit;
 }
 require __DIR__ . '/config.php';
+require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 
 const SESSAO_MINUTOS = 30;
 const LOGIN_MAX_FALHAS = 5;
@@ -482,6 +483,130 @@ try {
         header('Cache-Control: no-store');
         readfile($caminho);
         exit;
+    }
+
+    /* =====================================================================
+       FUNCIONÁRIOS DA EMPRESA — cadastro com código exclusivo (link pessoal
+       ?f=), convites e relatório completo por e-mail (via n8n) e forma de
+       entrega do relatório. O responsável só enxerga a própria empresa; o
+       administrador informa empresa_id.
+       ===================================================================== */
+    if (strpos($action, 'func_') === 0 || strpos($action, 'entrega_') === 0) {
+        exigir_login();
+        $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
+        if ($empresaId <= 0) out(['ok' => false, 'code' => 'empresa_invalida']);
+        $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE id = ? LIMIT 1');
+        $st->execute([$empresaId]);
+        $emp = $st->fetch();
+        if (!$emp) out(['ok' => false, 'code' => 'empresa_invalida']);
+        $migracao = ['ok' => false, 'code' => 'migracao_pendente',
+                     'dica' => 'Importe o arquivo api/migracao-funcionarios.sql no phpMyAdmin para ativar o cadastro de funcionários.'];
+
+        if ($action === 'func_list') {
+            try {
+                $st = db()->prepare(
+                    "SELECT f.id, f.criado_em, f.nome, f.email, f.funcao, f.area_atuacao, f.segmento, f.obs, f.codigo, f.ativo,
+                            (SELECT r.criado_em FROM ipa_respostas r WHERE r.funcionario_id = f.id ORDER BY r.criado_em DESC LIMIT 1) AS respondido_em,
+                            (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''
+                              ORDER BY r.criado_em DESC LIMIT 1) AS token_rel,
+                            (SELECT r.rel_email_em FROM ipa_respostas r WHERE r.funcionario_id = f.id ORDER BY r.criado_em DESC LIMIT 1) AS rel_email_em
+                     FROM ipa_funcionarios f WHERE f.empresa_id = ? ORDER BY f.nome");
+                $st->execute([$empresaId]);
+                $rows = $st->fetchAll();
+                $st = db()->prepare('SELECT rel_envio FROM ipa_empresas WHERE id = ?');
+                $st->execute([$empresaId]);
+                $relEnvio = $st->fetchColumn() === 'auto' ? 'auto' : 'gestor';
+            } catch (Throwable $e) { out($migracao); }
+            foreach ($rows as &$r2) {
+                $r2['id'] = (int)$r2['id']; $r2['ativo'] = (int)$r2['ativo'];
+                $r2['link_rel'] = $r2['token_rel'] ? ('../api/api.php?action=relatorio&token=' . $r2['token_rel']) : '';
+                unset($r2['token_rel']);
+            }
+            unset($r2);
+            out(['ok' => true, 'empresa' => $emp['nome'], 'rel_envio' => $relEnvio, 'rows' => $rows]);
+        }
+
+        exigir_csrf($data);
+
+        if ($action === 'func_create') {
+            $nome = limpar($data['nome'] ?? '');
+            $email = mb_strtolower(trim((string)($data['email'] ?? '')));
+            $funcao = limpar($data['funcao'] ?? '');
+            $area = limpar($data['area'] ?? '');
+            $segmento = limpar($data['segmento'] ?? '');
+            $obs = mb_substr(trim((string)($data['obs'] ?? '')), 0, 500);
+            if (mb_strlen($nome) < 2 || $funcao === '' || $area === '' || $segmento === '') {
+                out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'Preencha nome, cargo/função, área de atuação e segmento.']);
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) out(['ok' => false, 'code' => 'email_invalido', 'dica' => 'E-mail inválido.']);
+            $codigo = codigo_opaco();
+            try {
+                $st = db()->prepare('INSERT INTO ipa_funcionarios (empresa_id, nome, email, funcao, area_atuacao, segmento, obs, codigo) VALUES (?,?,?,?,?,?,?,?)');
+                $st->execute([$empresaId, $nome, $email, $funcao, $area, $segmento, $obs, $codigo]);
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') out(['ok' => false, 'code' => 'email_repetido', 'dica' => 'Já existe um funcionário com este e-mail nesta empresa.']);
+                out($migracao);
+            }
+            out(['ok' => true, 'id' => (int)db()->lastInsertId(), 'codigo' => $codigo]);
+        }
+
+        if ($action === 'func_toggle') {
+            $st = db()->prepare('UPDATE ipa_funcionarios SET ativo = ? WHERE id = ? AND empresa_id = ?');
+            $st->execute([(int)!empty($data['ativo']), (int)($data['id'] ?? 0), $empresaId]);
+            out(['ok' => true]);
+        }
+
+        /* convites com o link pessoal: individual, por área, por segmento ou todos */
+        if ($action === 'func_convite') {
+            $tipo = (string)($data['tipo'] ?? '');
+            $base = "SELECT f.nome, f.email, f.codigo, f.area_atuacao, f.segmento, e.nome AS organizacao
+                     FROM ipa_funcionarios f JOIN ipa_empresas e ON e.id = f.empresa_id
+                     WHERE f.empresa_id = ? AND f.ativo = 1";
+            $params = [$empresaId];
+            if ($tipo === 'individual') { $base .= ' AND f.id = ?'; $params[] = (int)($data['id'] ?? 0); }
+            elseif ($tipo === 'area') { $base .= ' AND f.area_atuacao = ?'; $params[] = limpar($data['valor'] ?? ''); }
+            elseif ($tipo === 'segmento') { $base .= ' AND f.segmento = ?'; $params[] = limpar($data['valor'] ?? ''); }
+            elseif ($tipo !== 'todos') out(['ok' => false, 'code' => 'tipo_invalido']);
+            $st = db()->prepare($base);
+            $st->execute($params);
+            $destinos = $st->fetchAll();
+            if (!$destinos) out(['ok' => false, 'code' => 'sem_destinatarios', 'dica' => 'Nenhum funcionário ativo encontrado para esse filtro.']);
+            n8n_disparar('convite_ipa', 'Convite: seu diagnóstico IPA — Perfil de Atendimento',
+                array_map('email_convite', $destinos), $tipo, limpar($data['valor'] ?? ''));
+        }
+
+        /* relatório completo por e-mail, enviado pelo responsável quando decidir */
+        if ($action === 'func_relatorio') {
+            $st = db()->prepare(
+                "SELECT f.nome, f.email, f.area_atuacao, f.segmento, e.nome AS organizacao,
+                        (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''
+                          ORDER BY r.criado_em DESC LIMIT 1) AS token_rel
+                 FROM ipa_funcionarios f JOIN ipa_empresas e ON e.id = f.empresa_id
+                 WHERE f.id = ? AND f.empresa_id = ? LIMIT 1");
+            $st->execute([(int)($data['id'] ?? 0), $empresaId]);
+            $f2 = $st->fetch();
+            if (!$f2) out(['ok' => false, 'code' => 'nao_encontrado']);
+            if (empty($f2['token_rel'])) out(['ok' => false, 'code' => 'sem_relatorio',
+                'dica' => 'O relatório completo deste funcionário ainda não foi arquivado — ele precisa concluir o preenchimento do IPA.']);
+            $envio = n8n_post('relatorio_ipa', 'Seu Relatório IPA completo — Perfil de Atendimento',
+                [email_relatorio($f2, $f2['token_rel'])], 'individual', '');
+            if (!empty($envio['ok'])) {
+                db()->prepare('UPDATE ipa_respostas SET rel_email_em = ? WHERE token = ?')
+                    ->execute([gmdate('Y-m-d H:i:s'), $f2['token_rel']]);
+            }
+            out($envio);
+        }
+
+        /* forma de entrega do relatório completo desta empresa */
+        if ($action === 'entrega_set') {
+            $v = (string)($data['rel_envio'] ?? '');
+            if (!in_array($v, ['auto', 'gestor'], true)) out(['ok' => false, 'code' => 'valor_invalido']);
+            try {
+                $st = db()->prepare('UPDATE ipa_empresas SET rel_envio = ? WHERE id = ?');
+                $st->execute([$v, $empresaId]);
+            } catch (Throwable $e) { out($migracao); }
+            out(['ok' => true, 'rel_envio' => $v]);
+        }
     }
 
     out(['ok' => false, 'code' => 'acao_desconhecida']);
