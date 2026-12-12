@@ -715,7 +715,7 @@ const App = {
     aplicarTextos(t) {
         ACP.aplicarTextos(t);
         document.querySelectorAll('[data-instrumento]').forEach(el => { el.textContent = ACP.INSTRUMENTO; });
-        document.title = 'IPA — ' + ACP.INSTRUMENTO + ' | VIPEDia';
+        document.title = 'IPA — ' + ACP.INSTRUMENTO + ' | ACPE';
     },
 
     /* Palavras do segmento da empresa, cadastradas pela Administração: chegam

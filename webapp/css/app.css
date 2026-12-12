@@ -42,6 +42,7 @@ body {
 .topbar { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .topbar-inner { max-width: 1100px; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.logo-acpe { height: 26px; width: auto; display: block; flex-shrink: 0; }
 .brand-mark { background: var(--brand); color: #fff; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
 .brand-name { letter-spacing: .02em; color: var(--brand); text-transform: uppercase; font-weight: 800; }
 .brand-sep { color: var(--ink-3); }

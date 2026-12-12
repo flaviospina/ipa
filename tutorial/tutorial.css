@@ -6,6 +6,7 @@
 body { margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--surface); color:var(--ink); font-size:15px; line-height:1.65; }
 .top { background:var(--card); border-bottom:1px solid var(--line); padding:0 22px; height:58px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
 .brand { display:flex; align-items:center; gap:9px; font-weight:800; }
+.logo-acpe { height:26px; width:auto; display:block; flex-shrink:0; }
 .mark { background:var(--brand); color:#fff; width:30px; height:30px; border-radius:8px; display:grid; place-items:center; font-weight:800; }
 .voltar { font-weight:700; color:var(--accent); text-decoration:none; border:1.5px solid var(--line); border-radius:999px; padding:8px 18px; }
 .voltar:hover { background:var(--accent-soft); }

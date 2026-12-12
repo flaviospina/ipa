@@ -86,7 +86,7 @@ ACP.FASE1 = [
     'Os Estilos de Atendimento representam diferentes formas do profissional se relacionar com seus clientes, sejam eles externos ou internos, geralmente para conduzir processos de diferentes modalidades de prestação de serviços.',
     'O Estilo é uma preferência pessoal! Cada profissional tem uma preferência por um determinado Estilo. O Estilo de uma pessoa não é fácil de definir, mas muito fácil de perceber. Ele é formado por um conjunto de atributos que a pessoa apresenta e repete com frequência nos diferentes ambientes em que atua. A maior parte desses atributos são de natureza psicológica e fazem parte do que podemos chamar de sua personalidade.',
     'O estilo não vem estampado na face das pessoas, e você não nasce com ele! Na realidade, os estilos são conhecidos por inferências que fazemos a partir dos comportamentos praticados, principalmente através dos gestos e das falas. Em geral, são necessários vários contatos para que formemos uma imagem deste estilo — e esta imagem pode ser diferente para diferentes pessoas que observam os comportamentos.',
-    'Com a identificação do estilo, o profissional pode reconhecer suas preferências, ampliar sua consciência e aprimorar sua atuação para oferecer um atendimento mais completo, eficaz e humanizado, apurado pela pontuação em cada um dos estilos, decorrente de suas escolhas no preenchimento do IPA — Indicador da Preferência de Atendimento.'
+    'Com a identificação do estilo, o profissional pode reconhecer suas preferências, ampliar sua consciência e aprimorar sua atuação para oferecer um atendimento mais completo, eficaz e humanizado, apurado pela pontuação em cada um dos estilos, decorrente de suas escolhas no preenchimento do IPA — Indicador do Perfil de Atendimento.'
 ];
 
 ACP.FASE2 = [
@@ -419,7 +419,7 @@ ACP.aplicarMatriz = function (m) {
    coloca cada valor no lugar; o que não veio volta ao original.
    Os valores são texto simples: quem exibe é que escapa o HTML.
    ============================================================ */
-ACP.INSTRUMENTO = 'Indicador da Preferência de Atendimento';
+ACP.INSTRUMENTO = 'Indicador do Perfil de Atendimento';
 ACP.CLASSIFICACOES = {
     FORTE_APEGO: 'Forte apego ao estilo predominante', FLEXIVEL: 'Perfil flexível',
     EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado modelo'

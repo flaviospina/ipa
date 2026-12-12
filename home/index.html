@@ -3,28 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="VIPEDia — Escala humanizada na educação digital. IA segura, governança rigorosa de dados e a Abordagem ACP para o desenvolvimento de equipes de atendimento.">
-    <title>VIPEDia — Escala Humanizada & Governança de Dados</title>
-
-    <!-- Compartilhamento em redes sociais (WhatsApp, Telegram, LinkedIn, Facebook, X)
-         Se o site estiver em outro endereço, troque a base https://itthrive.com.br/vipedia nas URLs abaixo. -->
+    <title>ACPE | O equilíbrio que o cliente sente</title>
+    <meta name="description" content="Método ACPE de atendimento: Atenção, Comunicação e Procedimento em equilíbrio. Conheça o IPA, Indicador do Perfil de Atendimento.">
+    <meta name="theme-color" content="#171A21">
+    <!-- Marca ACPE: ícones (arquivos na pasta "marca", na raiz do sistema) -->
+    <link rel="icon" href="../marca/favicon.ico" sizes="48x48">
+    <link rel="icon" href="../marca/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../marca/favicon-32x32.png" type="image/png" sizes="32x32">
+    <link rel="icon" href="../marca/favicon-16x16.png" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="../marca/apple-touch-icon.png" sizes="180x180">
+    <link rel="manifest" href="../marca/site.webmanifest">
+    <!-- Compartilhamento (WhatsApp, LinkedIn, Facebook, X). As redes exigem endereço completo:
+         se o site mudar de endereço, troque a base https://itthrive.com.br/vipedia nas linhas abaixo. -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="VIPEDia">
     <meta property="og:locale" content="pt_BR">
-    <meta property="og:title" content="VIPEDia — Escala humanizada na educação digital">
-    <meta property="og:description" content="IA segura e governança rigorosa de dados para potencializar a evolução cognitiva, emocional e moral de equipes e indivíduos. High Tech · High Touch.">
+    <meta property="og:site_name" content="ACPE">
     <meta property="og:url" content="https://itthrive.com.br/vipedia/home/">
-    <meta property="og:image" content="https://itthrive.com.br/vipedia/home/og-home.png">
+    <meta property="og:title" content="ACPE | O equilíbrio que o cliente sente">
+    <meta property="og:description" content="Método de atendimento e diagnóstico IPA para equipes: Atenção, Comunicação e Procedimento em equilíbrio.">
+    <meta property="og:image" content="https://itthrive.com.br/vipedia/marca/og-image.jpg">
+    <meta property="og:image:secure_url" content="https://itthrive.com.br/vipedia/marca/og-image.jpg">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="VIPEDia — Escala humanizada na educação digital · High Tech, High Touch">
+    <meta property="og:image:alt" content="Logo ACPE com o slogan O equilíbrio que o cliente sente">
+    <meta property="og:image" content="https://itthrive.com.br/vipedia/marca/og-image-quadrada.jpg">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="600">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="VIPEDia — Escala humanizada na educação digital">
-    <meta name="twitter:description" content="IA segura e governança rigorosa de dados para o desenvolvimento de equipes e indivíduos. High Tech · High Touch.">
-    <meta name="twitter:image" content="https://itthrive.com.br/vipedia/home/og-home.png">
-
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="twitter:title" content="ACPE | O equilíbrio que o cliente sente">
+    <meta name="twitter:description" content="Método de atendimento e diagnóstico IPA para equipes: Atenção, Comunicação e Procedimento em equilíbrio.">
+    <meta name="twitter:image" content="https://itthrive.com.br/vipedia/marca/og-image.jpg">
+    <meta name="twitter:image:alt" content="Logo ACPE com o slogan O equilíbrio que o cliente sente">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -47,6 +57,7 @@
         nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
         .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
         .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; text-decoration: none; color: var(--brand); }
+        .logo-acpe { height: 30px; width: auto; display: block; flex-shrink: 0; }
         .brand-mark { background: var(--brand); color: #fff; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; }
         .brand-name { text-transform: uppercase; letter-spacing: .03em; font-size: 18px; }
         .nav-links { display: flex; gap: 26px; align-items: center; }
@@ -188,7 +199,7 @@
     <nav>
         <div class="wrap nav-inner">
             <a class="brand" href="#inicio">
-                <span class="brand-mark">V</span><span class="brand-name">VIPEDia</span>
+                <img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="112" height="30">
             </a>
             <button class="nav-toggle" aria-label="Abrir menu" onclick="document.getElementById('nav-links').classList.toggle('open')">
                 <span></span><span></span><span></span>
@@ -302,7 +313,7 @@
             </div>
             <div class="acp-grid">
                 <div class="acp-copy">
-                    <p>O <strong>IPA — Indicador da Preferência de Atendimento</strong> revela como o profissional
+                    <p>O <strong>IPA — Indicador do Perfil de Atendimento</strong> revela como o profissional
                        equilibra Atenção, Comunicação e Procedimento nos momentos críticos do atendimento ao
                        cliente — Início, Durante e Término — e gera, na hora, um relatório individual completo
                        de desenvolvimento em 8 fases.</p>
@@ -343,7 +354,7 @@
         <div class="wrap">
             <div class="foot-grid">
                 <div>
-                    <a class="brand" href="#inicio"><span class="brand-mark">V</span><span class="brand-name">VIPEDia</span></a>
+                    <a class="brand" href="#inicio"><img class="logo-acpe" src="../marca/logo-acpe-fundo-escuro.png" alt="ACPE" width="112" height="30"></a>
                     <p>Escala humanizada focada na evolução cognitiva, emocional e moral através da educação digital.</p>
                 </div>
                 <div>

@@ -4,27 +4,37 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <title>Área da Empresa | IPA — VIPEDia</title>
-
-    <!-- Compartilhamento em redes sociais (WhatsApp, Telegram, LinkedIn)
-         Se o site estiver em outro endereço, troque a base https://itthrive.com.br/vipedia nas URLs abaixo. -->
+    <title>Área da Empresa | ACPE</title>
+    <meta name="theme-color" content="#171A21">
+    <!-- Marca ACPE: ícones (arquivos na pasta "marca", na raiz do sistema) -->
+    <link rel="icon" href="../marca/favicon.ico" sizes="48x48">
+    <link rel="icon" href="../marca/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../marca/favicon-32x32.png" type="image/png" sizes="32x32">
+    <link rel="icon" href="../marca/favicon-16x16.png" type="image/png" sizes="16x16">
+    <link rel="apple-touch-icon" href="../marca/apple-touch-icon.png" sizes="180x180">
+    <link rel="manifest" href="../marca/site.webmanifest">
+    <!-- Compartilhamento (WhatsApp, LinkedIn, Facebook, X). As redes exigem endereço completo:
+         se o site mudar de endereço, troque a base https://itthrive.com.br/vipedia nas linhas abaixo. -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="VIPEDia">
     <meta property="og:locale" content="pt_BR">
-    <meta property="og:title" content="Área da Empresa — Indicadores IPA">
-    <meta property="og:description" content="Acesso restrito aos responsáveis: indicadores de atendimento da equipe por estilo e flexibilidade, avaliações 360° e relatórios individuais.">
+    <meta property="og:site_name" content="ACPE">
     <meta property="og:url" content="https://itthrive.com.br/vipedia/empresa/">
-    <meta property="og:image" content="https://itthrive.com.br/vipedia/empresa/og-empresa.png">
+    <meta property="og:title" content="Área da Empresa | ACPE">
+    <meta property="og:description" content="Acesso restrito aos responsáveis: indicadores de atendimento da equipe, avaliações 360° e relatórios individuais do IPA.">
+    <meta property="og:image" content="https://itthrive.com.br/vipedia/marca/og-image.jpg">
+    <meta property="og:image:secure_url" content="https://itthrive.com.br/vipedia/marca/og-image.jpg">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Área da Empresa — indicadores de atendimento da equipe (IPA · Abordagem ACP)">
+    <meta property="og:image:alt" content="Logo ACPE com o slogan O equilíbrio que o cliente sente">
+    <meta property="og:image" content="https://itthrive.com.br/vipedia/marca/og-image-quadrada.jpg">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="600">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Área da Empresa — Indicadores IPA">
-    <meta name="twitter:description" content="Indicadores de atendimento da equipe, avaliações 360° e relatórios individuais. Acesso restrito.">
-    <meta name="twitter:image" content="https://itthrive.com.br/vipedia/empresa/og-empresa.png">
-
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="twitter:title" content="Área da Empresa | ACPE">
+    <meta name="twitter:description" content="Acesso restrito aos responsáveis: indicadores de atendimento da equipe, avaliações 360° e relatórios individuais do IPA.">
+    <meta name="twitter:image" content="https://itthrive.com.br/vipedia/marca/og-image.jpg">
+    <meta name="twitter:image:alt" content="Logo ACPE com o slogan O equilíbrio que o cliente sente">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -36,6 +46,7 @@
         body { margin:0; font-family:'Inter',system-ui,sans-serif; background:var(--surface); color:var(--ink); font-size:14.5px; }
         .top { background:var(--card); border-bottom:1px solid var(--line); padding:0 22px; height:58px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
         .brand { display:flex; align-items:center; gap:9px; font-weight:800; }
+        .logo-acpe { height:26px; width:auto; display:block; flex-shrink:0; }
         .mark { background:var(--brand); color:#fff; width:30px; height:30px; border-radius:8px; display:grid; place-items:center; font-weight:800; }
         .wrap { max-width:1100px; margin:0 auto; padding:26px 20px 60px; }
         .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:22px; }
@@ -111,7 +122,7 @@
 </head>
 <body>
     <div class="top">
-        <div class="brand"><span class="mark">V</span> VIPEDia · <span style="color:var(--ink-3)">Área da Empresa — IPA</span></div>
+        <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span style="color:var(--ink-3)">· Área da Empresa — IPA</span></div>
         <div>
             <a class="btn btn-ghost btn-sm" href="../tutorial/empresa.html" style="text-decoration:none;margin-right:8px">📖 Tutorial</a>
             <span id="quem" class="muted"></span>
@@ -288,7 +299,7 @@
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
     <script src="../webapp/js/pdf.js?v=15"></script>
-    <script src="../webapp/js/estudo.js?v=17"></script>
+    <script src="../webapp/js/estudo.js?v=18"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa

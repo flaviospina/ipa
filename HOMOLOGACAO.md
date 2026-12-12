@@ -2,7 +2,9 @@
 
 Este branch nasceu em 11/12/2026 como **retrato exato do código de produção**
 (pastas `admin/`, `api/`, `empresa/`, `home/`, `painel/`, `tutorial/` e
-`webapp/` na raiz). Tudo o que for alterado aqui é testado na homologação antes
+`webapp/` na raiz). A pasta `marca/` (logos, ícones e imagens de
+compartilhamento da marca ACPE) foi acrescentada na homologação e precisa ser
+enviada junto com as outras. Tudo o que for alterado aqui é testado na homologação antes
 de ir para a produção.
 
 O código vem do repositório; **os dados ficam no servidor** (banco MySQL e
@@ -187,12 +189,37 @@ Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
   Específico), com os textos de cada palavra nos relatórios. Os diagnósticos
   já respondidos continuam no banco com as palavras antigas e seguem nos
   indicadores pela pontuação gravada.
-- **Nome do instrumento:** "Indicador da Preferência de Atendimento".
+- **Nome do instrumento:** "Indicador do Perfil de Atendimento" (padrão do
+  sistema; a Administração pode trocar na aba "Textos e documentos"). Os
+  relatórios já gerados continuam com o nome que tinham quando foram feitos, e
+  os documentos de referência da IA (`api/referencia/`) ainda citam o nome
+  anterior.
 - **Palavras em ordem aleatória:** nos três momentos do IPA (e no 360°), a
   posição das palavras muda a cada exibição.
 - **Novo nome do quarto estilo:** "Estilo Centrado no Equilíbrio Dinâmico" nas
   telas, nos relatórios e na IA. No banco o valor gravado continua
   `Equilibrado`, para não quebrar os registros que vieram da produção.
+
+- **Marca ACPE (12/dez/2026):**
+  - pasta `marca/` na raiz do sistema, com os ícones (`favicon.*`,
+    `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest`), as
+    imagens de compartilhamento (`og-image.jpg`, `og-image-quadrada.jpg`) e as
+    logos (`logo-acpe.png` para fundo claro, `logo-acpe-fundo-escuro.png` para
+    fundo escuro e para os e-mails);
+  - todas as páginas (home, administração, área da empresa, painel,
+    questionário, 360° e tutoriais) usam esses ícones, mostram a logo ACPE no
+    topo e têm o título e as metatags de compartilhamento da marca. Os demais
+    textos das páginas não mudaram;
+  - as metatags de compartilhamento usam o endereço completo da **produção**
+    (`https://itthrive.com.br/vipedia/...`), porque as redes sociais exigem
+    endereço completo. A miniatura só aparece depois que a pasta `marca/`
+    estiver publicada nesse endereço;
+  - os e-mails de convite e de relatório completo têm visual novo (cabeçalho
+    com a logo, faixa das quatro cores, botão e rodapé), montado em
+    `api/lib-entrega.php`. A logo do e-mail é carregada de
+    `BASE_URL/marca/logo-acpe-fundo-escuro.png`; com as imagens bloqueadas no
+    programa de e-mail, aparece o texto "ACPE". O assunto e o fluxo do n8n não
+    mudaram.
 
 A relação dos documentos que alimentam o sistema e o local de cada informação
 está em `docs/DOCUMENTOS-DO-SISTEMA.md`.

@@ -21,7 +21,7 @@ Este relatório responde a duas perguntas: **quais documentos alimentam o sistem
 | 11 | Sínteses dos estilos revisadas — B2B (09/dez/26) | **Recebido, ainda não aplicado** | — |
 | 12 | Palavras do segmento B2B — núcleo duro e núcleo específico (07/dez/26) | Em uso desde 12/dez/26 | `webapp/js/data.js` e `api/api.php` |
 
-Dos documentos B2B (10 a 12) já estão aplicados: as 36 palavras, os textos de cada palavra, o nome do quarto estilo ("Estilo Centrado no Equilíbrio Dinâmico") e o nome do instrumento ("Indicador da Preferência de Atendimento"). A nova síntese e as novas descrições gerais dos estilos ainda não.
+Dos documentos B2B (10 a 12) já estão aplicados: as 36 palavras, os textos de cada palavra, o nome do quarto estilo ("Estilo Centrado no Equilíbrio Dinâmico") e o nome do instrumento (hoje "Indicador do Perfil de Atendimento", conforme o material da marca ACPE de 12/dez/2026). A nova síntese e as novas descrições gerais dos estilos ainda não.
 
 ## 2. Documentos em uso
 
@@ -138,6 +138,7 @@ As senhas são guardadas somente como código criptográfico (hash), nunca em te
 | Local | O que guarda |
 |---|---|
 | `api/arquivos/empresa-N/` | Cópia em HTML de cada relatório completo, separada por empresa (os sem empresa vão para `api/arquivos/avulsos/`); acesso direto bloqueado |
+| `marca/` | Logos, ícones e imagens de compartilhamento da marca ACPE, usados por todas as páginas e pelos e-mails |
 | `api/config.php` | Dados de acesso ao banco, chaves do administrador e do painel, chave da IA e endereço do n8n. Não vai para o repositório |
 
 ### 4.3 Navegador do respondente
