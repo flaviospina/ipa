@@ -14,9 +14,14 @@
 --     alimentam os relatórios. Já vem com as 36 palavras atuais.
 --   • palavras_nd em ipa_config — quantas palavras do Núcleo
 --     Duro por estilo em cada momento (padrão: 1).
+--   • ipa_conteudos — versões dos documentos de referência da IA
+--     e dos textos fixos do relatório alterados na Administração.
+--     Começa vazia: enquanto nada for publicado, valem os
+--     documentos e os textos originais do sistema.
 --
--- Se você importou este arquivo antes de 12/dez/2026 à noite
--- (quando só havia o registro de atividades), importe de novo.
+-- Se você importou este arquivo antes de 13/dez/2026 (quando
+-- ainda não havia as palavras ou os textos e documentos),
+-- importe de novo: só o que falta será acrescentado.
 --
 -- Ao final aparece uma conferência: todos os itens devem estar "ok".
 -- ============================================================
@@ -381,6 +386,20 @@ VALUES
    'Envolva apenas quem decide ou é diretamente afetado: mais vozes do que o necessário atrasam o fechamento.',
    'Antes de fechar, pergunte quem mais precisa ser envolvido e combine como cada área será informada.');
 
+-- Textos e documentos: cada publicação é uma versão; só uma fica em uso
+-- (ativo = 1) por chave. Sem versão em uso, vale o original do sistema.
+CREATE TABLE IF NOT EXISTS ipa_conteudos (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    criado_em  DATETIME     NOT NULL,                 -- data e hora em UTC
+    tipo       VARCHAR(10)  NOT NULL,                 -- doc (referência da IA) | texto (texto fixo do relatório)
+    chave      VARCHAR(60)  NOT NULL,                 -- ex.: estilo_A | estilo.A.descricao
+    conteudo   MEDIUMTEXT   NOT NULL,
+    arquivo    VARCHAR(190) NULL,                     -- nome do arquivo enviado (documentos)
+    autor      VARCHAR(190) NOT NULL DEFAULT '',
+    ativo      TINYINT(1)   NOT NULL DEFAULT 0,
+    KEY idx_conteudo_chave (tipo, chave, ativo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Conferência final: todos os itens devem aparecer com "ok".
 SELECT 'tabela ipa_atividades (registro de atividades)' AS item,
        IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_atividades') = 1, 'ok', 'FALTA') AS situacao
@@ -388,5 +407,7 @@ UNION ALL SELECT 'tabela ipa_palavras (palavras do instrumento)',
        IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_palavras') = 1, 'ok', 'FALTA')
 UNION ALL SELECT 'palavras em uso (devem ser pelo menos 36)',
        (SELECT CONCAT(COUNT(*), IF(COUNT(*) >= 36, ' - ok', ' - FALTA')) FROM ipa_palavras WHERE excluido_em IS NULL)
+UNION ALL SELECT 'tabela ipa_conteudos (textos e documentos)',
+       IF((SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_conteudos') = 1, 'ok', 'FALTA')
 UNION ALL SELECT 'palavras do Núcleo Duro por estilo em cada momento',
        IFNULL((SELECT valor FROM ipa_config WHERE chave = 'palavras_nd'), 'FALTA');

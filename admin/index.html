@@ -85,6 +85,26 @@
         .pal-vazio td { background:#fffaf0; }
         .pal-sep td { border-top:2px solid var(--line); }
         .modal-caixa.larga { max-width:720px; }
+        .modal-caixa.extra { max-width:940px; }
+        .modal-caixa.extra .modal-acoes { position:sticky; bottom:-22px; background:#fff; margin:14px 0 -22px; padding:12px 0 22px; border-top:1px solid var(--line); }
+        .txt-campo { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+        .txt-campo:first-child { margin-top:6px; padding-top:0; border-top:0; }
+        .txt-campo label { margin-top:0; font-size:13.5px; }
+        .txt-rodape { margin:6px 0 0; font-size:12px; }
+        .txt-rodape a, .lnk { color:var(--accent); font-weight:700; cursor:pointer; text-decoration:none; }
+        .txt-alterado { display:inline-block; margin-left:8px; font-size:10.5px; font-weight:800; border-radius:6px; padding:2px 7px; background:#fff4d6; color:#7a5200; vertical-align:middle; }
+        .doc-alerta { background:#fff4d6; border:1px solid #f3d6ae; color:#5c3d00; border-radius:10px; padding:12px 16px; font-size:13px; margin:12px 0; }
+        .doc-alerta ul { margin:8px 0 8px 18px; padding:0; } .doc-alerta li { margin:4px 0; }
+        .doc-texto { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.5; }
+        .previa { border:1px solid var(--line); border-radius:12px; padding:20px 22px; background:#fff; font-size:14px; line-height:1.6; color:#16213a; }
+        .previa h3 { margin:0 0 10px; font-size:18px; } .previa h4 { margin:0 0 4px; font-size:13.5px; }
+        .previa p { margin:0 0 10px; } .previa ul { margin:6px 0 10px 20px; padding:0; }
+        .previa-caixa { background:#f5f7fb; border-radius:10px; padding:12px 16px; margin:10px 0; } .previa-caixa p { margin:0; }
+        .previa-faixa { background:#1e3a8a; color:#fff; border-radius:10px; padding:14px 18px; font-weight:700; margin-bottom:12px; }
+        .previa-nota { font-size:11.5px; color:var(--ink-3); text-transform:uppercase; letter-spacing:.5px; font-weight:800; margin:16px 0 6px; }
+        .previa-chip { display:inline-block; background:var(--accent-soft); color:var(--brand); font-weight:800; border-radius:999px; padding:6px 14px; margin:0 6px 6px 0; font-size:13px; }
+        .ver-item { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:10px; }
+        .ver-item .ver-txt { white-space:pre-wrap; font-size:13px; margin:8px 0 0; }
         .aviso-migr { background:#fff4d6; border:1px solid #f3d6ae; color:#7a5200; border-radius:10px; padding:12px 16px; font-size:13px; margin-bottom:18px; }
         .tab { font:inherit; font-weight:700; padding:9px 18px; border-radius:999px; border:1.5px solid var(--line); background:#fff; cursor:pointer; }
         .tab.on { background:var(--brand); border-color:var(--brand); color:#fff; }
@@ -184,6 +204,7 @@
             <button class="tab" id="tab-rel" onclick="Admin.aba('rel')">Relatórios por empresa</button>
             <button class="tab" id="tab-seg" onclick="Admin.aba('seg')">Segmentos e funções</button>
             <button class="tab" id="tab-pal" onclick="Admin.aba('pal')">Palavras</button>
+            <button class="tab" id="tab-txt" onclick="Admin.aba('txt')">Textos e documentos</button>
             <button class="tab" id="tab-cfg" onclick="Admin.aba('cfg')">Configurações</button>
             <button class="tab" id="tab-adm" onclick="Admin.aba('adm')">Administradores</button>
             <button class="tab" id="tab-log" onclick="Admin.aba('log')">Registro de atividades</button>
@@ -352,6 +373,33 @@
             </div>
         </div>
 
+        <!-- TEXTOS E DOCUMENTOS -->
+        <div id="aba-txt" class="hidden">
+            <div class="aviso-migr hidden" id="aviso-txt"></div>
+            <div class="card tbl-scroll">
+                <h2>Documentos de referência da IA</h2>
+                <p class="muted">São os textos que a IA consulta para escrever a análise personalizada do relatório completo. A <strong>síntese</strong> e a <strong>mudança comportamental</strong> entram em todas as análises; o documento de cada <strong>estilo</strong> entra quando aquele é o estilo predominante da pessoa. Para corrigir um documento, envie o arquivo novo (Word .docx, ou texto .txt/.md): você confere o texto antes de publicar, e ele passa a valer para as <strong>próximas</strong> análises — os relatórios já gerados não mudam. Toda versão fica guardada e pode voltar a ser usada.</p>
+                <table style="margin-top:12px"><thead><tr><th>Documento</th><th>Versão em uso</th><th style="white-space:nowrap">Tamanho</th><th></th></tr></thead>
+                <tbody id="tb-docs"><tr><td colspan="4" class="muted">Carregando…</td></tr></tbody></table>
+                <input type="file" id="doc-arquivo" accept=".docx,.txt,.md" class="hidden" onchange="Admin.arquivoEscolhido(this)">
+                <p class="muted" style="margin:12px 0 0">As regras de redação da IA — tom condicional, o positivo antes do negativo e nunca citar as palavras do instrumento — são fixas e continuam valendo com qualquer documento. Os documentos não devem conter informação interna (clientes, valores, condições comerciais): tudo o que estiver neles é enviado à IA.</p>
+            </div>
+            <div class="card">
+                <h2>Textos fixos do relatório</h2>
+                <p class="muted">Textos que aparecem iguais para todos: as descrições dos estilos, os nomes das classificações, o objetivo e a ênfase de cada momento e o nome do instrumento. Valem para os <strong>próximos</strong> relatórios; os já arquivados não mudam. O cálculo e a classificação de cada pessoa não são alterados aqui — só os textos.</p>
+                <div class="row" style="margin-top:6px">
+                    <div style="flex:1;min-width:260px"><label for="txt-grupo">O que você quer alterar</label>
+                        <select id="txt-grupo" onchange="Admin.renderTextos()"></select></div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                        <button class="btn btn-ghost" type="button" onclick="Admin.previaTextos()">Pré-visualizar</button>
+                        <button class="btn" type="button" id="txt-salvar" onclick="Admin.salvarTextos()">Salvar alterações</button>
+                    </div>
+                </div>
+                <p class="muted" id="txt-status" style="margin:12px 0 0"></p>
+                <div id="txt-campos" style="margin-top:14px"></div>
+            </div>
+        </div>
+
         <!-- REGISTRO DE ATIVIDADES (somente leitura) -->
         <div id="aba-log" class="hidden">
             <div class="aviso-migr hidden" id="aviso-log"></div>
@@ -412,7 +460,8 @@
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
     <script src="../webapp/js/pdf.js?v=15"></script>
-    <script src="../webapp/js/estudo.js?v=16"></script>
+    <script src="../webapp/js/data.js?v=17"></script>
+    <script src="../webapp/js/estudo.js?v=17"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php?area=admin';   // sessão própria da Administração
@@ -437,6 +486,7 @@
             document.getElementById('tela-admin').classList.remove('hidden');
             document.getElementById('btn-sair').classList.remove('hidden');
             if (nome) document.getElementById('quem-adm').textContent = '👤 ' + nome + ' · ';
+            this.carregarTextosEmUso();
             this.carregarEmpresas(); this.carregarGestores(); this.carregarAdmins();
             this.carregarSegmentos(); this.carregarConfig();
         },
@@ -1010,14 +1060,300 @@
             document.getElementById('in-key').value = ''; document.getElementById('in-senha').value = '';
             this.mostrar(r.nome);
         },
+        /* ===================== TEXTOS E DOCUMENTOS =====================
+           Documentos de referência da IA (envio com conferência, histórico e
+           volta ao original) e textos fixos do relatório (com pré-visualização).
+           Os originais dos textos fixos vêm de webapp/js/data.js (ACP.TEXTOS). */
+        TXT_GRUPOS: [['geral', 'Nome do instrumento e nomes das classificações'], ['momentos', 'Momentos do atendimento'],
+                     ['estiloA', 'Estilo Centrado na Atenção'], ['estiloC', 'Estilo Centrado na Comunicação'],
+                     ['estiloP', 'Estilo Centrado no Procedimento'], ['estiloE', 'Estilo Centrado no Equilíbrio Dinâmico']],
+        txtRascunho: {},
+        num(n) { return Number(n || 0).toLocaleString('pt-BR'); },
+        /* painel genérico: devolve a chave do botão clicado (ou null). opts.antes(k, fundo) pode segurar o fechamento devolvendo false */
+        painel(titulo, html, botoes, opts) {
+            opts = opts || {};
+            return new Promise(resolve => {
+                const fundo = document.createElement('div');
+                fundo.className = 'modal-fundo';
+                fundo.innerHTML = `<div class="modal-caixa larga${opts.extra ? ' extra' : ''}" role="dialog" aria-modal="true">
+                    <h2>${this.esc(titulo)}</h2>${html}
+                    <div class="modal-acoes">${botoes.map(b => `<button type="button" class="${b.cls || 'btn btn-ghost'}" data-k="${b.k}">${this.esc(b.t)}</button>`).join('')}</div></div>`;
+                document.body.appendChild(fundo);
+                const fechar = v => { fundo.remove(); resolve(v); };
+                fundo.fechar = fechar;
+                fundo.querySelectorAll('.modal-acoes [data-k]').forEach(b => { b.onclick = async () => {
+                    b.disabled = true;
+                    const segue = opts.antes ? await opts.antes(b.dataset.k, fundo) : true;
+                    b.disabled = false;
+                    if (segue !== false) fechar(b.dataset.k);
+                }; });
+                fundo.addEventListener('mousedown', ev => { if (ev.target === fundo && !opts.fixo) fechar(null); });
+            });
+        },
+        baixarTexto(nome, texto) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([texto], { type: 'text/markdown;charset=utf-8' }));
+            a.download = nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ._-]/g, ' ').replace(/\s+/g, ' ').trim() + '.md';
+            document.body.appendChild(a); a.click(); a.remove();
+        },
+        /* textos em uso: carregados ao entrar, para as listas e a visão coletiva usarem os nomes atuais */
+        async carregarTextosEmUso() {
+            const r = await this.post({ action: 'textos' }).catch(() => null);
+            const t = (r && r.ok && r.textos) || {};
+            ACP.aplicarTextos(t);
+            EstudoColetivo.textos = t;
+        },
+        async carregarTextos() {
+            const aviso = document.getElementById('aviso-txt');
+            const r = await this.post({ action: 'doc_list' }).catch(() => null);
+            if (!r || !r.ok) {
+                const pend = r && r.code === 'migracao_pendente';
+                aviso.classList.toggle('hidden', !pend);
+                if (pend) aviso.textContent = 'Os textos e documentos ainda não podem ser alterados por aqui: importe de novo o arquivo api/migracao-administracao.sql no phpMyAdmin. Enquanto isso valem os documentos e os textos originais do sistema.';
+                document.getElementById('tb-docs').innerHTML = `<tr><td colspan="4" class="muted">${pend ? 'Aguardando a migração.' : 'Não foi possível consultar. Entre novamente.'}</td></tr>`;
+                document.getElementById('txt-campos').innerHTML = '';
+                this.txt = null;
+                return;
+            }
+            aviso.classList.add('hidden');
+            this.docs = r.docs; this.leitorWord = !!r.leitor_word;
+            document.getElementById('tb-docs').innerHTML = r.docs.map(d => `<tr>
+                <td><strong>${this.esc(d.nome)}</strong><br><span class="muted">${this.esc(d.uso)}</span></td>
+                <td>${d.publicado
+                    ? `<span class="tag tag-on">Atualizado</span> ${this.esc(d.quando)}${d.autor ? ' · ' + this.esc(d.autor) : ''}${d.arquivo ? `<br><span class="muted">arquivo: ${this.esc(d.arquivo)}</span>` : ''}`
+                    : '<span class="muted">Original do sistema</span>'}</td>
+                <td style="white-space:nowrap">${this.num(d.caracteres)} caracteres</td>
+                <td style="white-space:nowrap;text-align:right">
+                    <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.verDoc('${d.chave}')">Ver</button>
+                    <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.enviarDoc('${d.chave}')">Enviar novo</button>
+                    <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.historicoDoc('${d.chave}')">Histórico</button>
+                </td></tr>`).join('');
+            const t = await this.post({ action: 'texto_list' }).catch(() => null);
+            this.txt = { textos: (t && t.ok && t.textos) || {}, info: (t && t.ok && t.info) || {} };
+            ACP.aplicarTextos(this.txt.textos);
+            EstudoColetivo.textos = this.txt.textos;
+            const sel = document.getElementById('txt-grupo');
+            if (!sel.options.length) sel.innerHTML = this.TXT_GRUPOS.map(([v, n]) => `<option value="${v}">${this.esc(n)}</option>`).join('');
+            this.renderTextos();
+        },
+
+        /* ---------- documentos da IA ---------- */
+        async verDoc(chave, id) {
+            const body = { action: 'doc_ver', chave };
+            if (id !== undefined) body.id = id;
+            const r = await this.post(body).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível abrir o documento');
+            await this.painel(r.nome, `<p class="muted" style="margin:0 0 10px">${this.esc(r.origem)} · ${this.num(r.conteudo.length)} caracteres. Para corrigir, baixe o texto, ajuste no Word ou em um editor de texto e use "Enviar novo".</p>
+                <textarea class="doc-texto" rows="22" readonly>${this.esc(r.conteudo)}</textarea>`,
+                [{ k: 'baixar', t: 'Baixar texto ⤓' }, { k: 'fechar', t: 'Fechar', cls: 'btn' }],
+                { extra: true, antes: k => { if (k === 'baixar') { this.baixarTexto('IPA-referencia-' + r.nome, r.conteudo); return false; } } });
+        },
+        enviarDoc(chave) {
+            this.docAlvo = chave;
+            const inp = document.getElementById('doc-arquivo');
+            inp.value = '';
+            inp.click();
+        },
+        async arquivoEscolhido(inp) {
+            const f = inp.files && inp.files[0];
+            if (!f || !this.docAlvo) return;
+            if (f.size > 4000000) return this.falha({ dica: 'O arquivo é grande demais (limite de 4 MB). Envie só o texto, sem imagens.' }, 'Não foi possível ler o arquivo');
+            if (/\.docx$/i.test(f.name) && !this.leitorWord) return this.falha({ dica: 'Este servidor não consegue abrir arquivos do Word. No Word, use "Salvar como" → "Texto sem formatação (.txt)" e envie o .txt.' }, 'Não foi possível ler o arquivo');
+            const base64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(f); });
+            const r = await this.post({ action: 'doc_ler', csrf: this.csrf, chave: this.docAlvo, nome: f.name, base64 }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível ler o arquivo');
+            this.conferirDoc(this.docAlvo, r);
+        },
+        alertasHtml(alertas) {
+            return `<div class="doc-alerta"><strong>Confira antes de publicar.</strong> Tudo o que está no documento é enviado à IA, então ele não pode conter informação interna (clientes, valores, condições comerciais). Encontramos:
+                <ul>${alertas.map(a => `<li><strong>${this.esc(a.termo)}</strong> (${a.vezes}×): “${this.esc(a.trecho)}”</li>`).join('')}</ul>
+                <label style="display:flex;gap:8px;align-items:center;margin:0;font-size:13px;cursor:pointer"><input type="checkbox" id="doc-ciente" style="width:auto"> Conferi estes trechos: o texto pode ser usado pela IA.</label></div>`;
+        },
+        async conferirDoc(chave, r) {
+            const html = `<p class="muted" style="margin:0 0 10px">Arquivo <strong>${this.esc(r.arquivo)}</strong> · ${this.num(r.caracteres)} caracteres (em uso hoje: ${this.num(r.caracteres_em_uso)}; limite: ${this.num(r.limite)}). Este é o texto que a IA vai consultar — confira se veio completo e, se precisar, ajuste aqui mesmo. Nada muda até você publicar.</p>
+                ${r.caracteres < r.caracteres_em_uso * 0.6 ? `<div class="doc-alerta"><strong>O texto novo é bem menor que o documento em uso</strong> (${this.num(r.caracteres)} contra ${this.num(r.caracteres_em_uso)} caracteres). Confira se o arquivo veio completo: o que não estiver aqui a IA deixa de consultar.</div>` : ''}
+                <div id="doc-alertas">${r.alertas.length ? this.alertasHtml(r.alertas) : ''}</div>
+                <textarea class="doc-texto" id="doc-texto" rows="18">${this.esc(r.texto)}</textarea>`;
+            const k = await this.painel('Conferir antes de publicar — ' + r.nome, html,
+                [{ k: 'cancelar', t: 'Cancelar' }, { k: 'publicar', t: 'Publicar', cls: 'btn' }],
+                { extra: true, fixo: true, antes: async (b, fundo) => {
+                    if (b !== 'publicar') return true;
+                    const ciente = fundo.querySelector('#doc-ciente');
+                    const p = await this.post({ action: 'doc_publicar', csrf: this.csrf, chave, arquivo: r.arquivo,
+                        conteudo: fundo.querySelector('#doc-texto').value, ciente: !!(ciente && ciente.checked) }).catch(() => null);
+                    if (p && p.ok) return true;
+                    if (p && p.code === 'conferir') {
+                        const marcado = ciente && ciente.checked;
+                        fundo.querySelector('#doc-alertas').innerHTML = this.alertasHtml(p.alertas);
+                        if (marcado) fundo.querySelector('#doc-ciente').checked = false;
+                        fundo.querySelector('.modal-caixa').scrollTop = 0;
+                        Msg.toast('Confira os trechos destacados e marque a caixa para publicar.');
+                        return false;
+                    }
+                    this.falha(p, 'Não foi possível publicar');
+                    return false;
+                } });
+            if (k !== 'publicar') return;
+            Msg.toast('Documento publicado. As próximas análises já usam esta versão.');
+            this.carregarTextos();
+        },
+        async historicoDoc(chave) {
+            const r = await this.post({ action: 'doc_historico', chave }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível consultar o histórico');
+            const linhas = r.versoes.map(v => `<tr>
+                <td style="white-space:nowrap">${this.esc(v.quando)}</td><td>${this.esc(v.autor || '—')}</td>
+                <td>${this.esc(v.arquivo || '—')}</td><td style="white-space:nowrap">${this.num(v.caracteres)}</td>
+                <td style="white-space:nowrap;text-align:right">${v.em_uso ? '<span class="tag tag-on">Em uso</span> ' : ''}
+                    <button class="btn btn-ghost btn-sm" type="button" data-ver="${v.id}">Ver</button>
+                    ${v.em_uso ? '' : `<button class="btn btn-ghost btn-sm" type="button" data-usar="${v.id}">Usar esta</button>`}</td></tr>`).join('');
+            const html = `<p class="muted" style="margin:0 0 10px">Cada envio fica guardado. "Usar esta" volta a valer uma versão anterior (ela entra no histórico como a mais recente).</p>
+                <div class="tbl-scroll"><table><thead><tr><th>Publicado em</th><th>Por</th><th>Arquivo</th><th>Caracteres</th><th></th></tr></thead><tbody>
+                ${linhas}
+                <tr><td colspan="3"><strong>Original do sistema</strong></td><td style="white-space:nowrap">${this.num(r.caracteres_original)}</td>
+                    <td style="white-space:nowrap;text-align:right">${r.original_em_uso ? '<span class="tag tag-on">Em uso</span> ' : ''}
+                    <button class="btn btn-ghost btn-sm" type="button" data-ver="0">Ver</button>
+                    ${r.original_em_uso ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-usar="0">Voltar ao original</button>'}</td></tr>
+                </tbody></table></div>`;
+            const p = this.painel('Histórico — ' + r.nome, html, [{ k: 'fechar', t: 'Fechar', cls: 'btn' }], { extra: true });
+            const fundo = document.body.lastElementChild;
+            fundo.querySelectorAll('[data-ver]').forEach(b => { b.onclick = () => this.verDoc(chave, parseInt(b.dataset.ver, 10)); });
+            fundo.querySelectorAll('[data-usar]').forEach(b => { b.onclick = async () => {
+                const id = parseInt(b.dataset.usar, 10);
+                const c = await Msg.fire({ icon: 'question', titulo: id ? 'Voltar a usar esta versão?' : 'Voltar ao documento original?',
+                    html: 'As próximas análises da IA passam a consultar ' + (id ? 'esta versão' : 'o documento original do sistema') + '. A versão em uso hoje continua guardada no histórico.',
+                    confirmText: id ? 'Usar esta versão' : 'Voltar ao original', cancelText: 'Cancelar' });
+                if (c !== 'confirm') return;
+                const x = await this.post({ action: 'doc_restaurar', csrf: this.csrf, chave, id }).catch(() => null);
+                if (!x || !x.ok) return this.falha(x, 'Não foi possível trocar a versão');
+                fundo.fechar('trocou');
+                Msg.toast(id ? 'Versão anterior em uso.' : 'Documento original em uso.');
+                this.carregarTextos();
+            }; });
+            await p;
+        },
+
+        /* ---------- textos fixos do relatório ---------- */
+        txtValor(t) {                    // rascunho ainda não salvo, ou o texto em uso
+            return Object.prototype.hasOwnProperty.call(this.txtRascunho, t.chave) ? this.txtRascunho[t.chave] : t.ler();
+        },
+        txtPendentes() {
+            return ACP.TEXTOS.filter(t => Object.prototype.hasOwnProperty.call(this.txtRascunho, t.chave)
+                && this.txtRascunho[t.chave].trim() !== t.ler().trim());
+        },
+        txtStatus() {
+            const n = this.txtPendentes().length, total = Object.keys((this.txt && this.txt.textos) || {}).length;
+            document.getElementById('txt-status').innerHTML = (n ? `<strong style="color:#7a5200">${n} texto(s) com alteração ainda não salva.</strong> <a class="lnk" onclick="Admin.descartarTextos()">Descartar</a> · ` : '')
+                + (total ? `${total} texto(s) diferente(s) do original do sistema.` : 'Todos os textos estão iguais ao original do sistema.');
+        },
+        renderTextos() {
+            if (!this.txt) return;
+            const g = document.getElementById('txt-grupo').value;
+            document.getElementById('txt-campos').innerHTML = ACP.TEXTOS.filter(t => t.grupo === g).map(t => {
+                const info = this.txt.info[t.chave], v = this.txtValor(t), alterado = Object.prototype.hasOwnProperty.call(this.txt.textos, t.chave);
+                const campo = t.linhas > 1
+                    ? `<textarea id="txt-${t.chave}" data-chave="${t.chave}" rows="${t.linhas}" maxlength="${t.max}" oninput="Admin.txtDigitou(this)">${this.esc(v)}</textarea>`
+                    : `<input id="txt-${t.chave}" data-chave="${t.chave}" maxlength="${t.max}" value="${this.esc(v)}" oninput="Admin.txtDigitou(this)">`;
+                return `<div class="txt-campo">
+                    <label for="txt-${t.chave}">${this.esc(t.rotulo)}${alterado ? '<span class="txt-alterado">ALTERADO</span>' : ''}</label>
+                    ${t.dica ? `<p class="muted" style="margin:-2px 0 6px;font-size:12px">${this.esc(t.dica)}</p>` : ''}
+                    ${campo}
+                    <p class="txt-rodape muted">${alterado ? `Alterado em ${this.esc(info ? info.quando : '')}${info && info.autor ? ' por ' + this.esc(info.autor) : ''}` : 'Texto original do sistema'}
+                        · <a onclick="Admin.originalTexto('${t.chave}')">Voltar ao texto original</a>
+                        · <a onclick="Admin.historicoTexto('${t.chave}')">Histórico</a>
+                        · <span>até ${t.max} caracteres</span></p></div>`;
+            }).join('');
+            this.txtStatus();
+        },
+        txtDigitou(el) { this.txtRascunho[el.dataset.chave] = el.value; this.txtStatus(); },
+        originalTexto(chave) {
+            const t = ACP.TEXTOS.find(x => x.chave === chave), el = document.getElementById('txt-' + chave);
+            if (!t || !el) return;
+            el.value = t.padrao;
+            this.txtRascunho[chave] = t.padrao;
+            this.txtStatus();
+            Msg.toast(t.padrao.trim() === t.ler().trim() ? 'Este já é o texto original.' : 'Texto original recolocado. Clique em "Salvar alterações" para confirmar.');
+        },
+        descartarTextos() { this.txtRascunho = {}; this.renderTextos(); },
+        async salvarTextos() {
+            const pend = this.txtPendentes();
+            if (!pend.length) return Msg.toast('Nenhuma alteração para salvar.');
+            const itens = {};
+            pend.forEach(t => { const v = this.txtRascunho[t.chave].trim(); itens[t.chave] = (v === t.padrao.trim()) ? '' : v; });   // '' = volta ao original
+            const r = await this.post({ action: 'texto_salvar', csrf: this.csrf, itens }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar os textos');
+            this.txtRascunho = {};
+            Msg.toast(`${r.alterados} texto(s) atualizado(s). Valem para os próximos relatórios.`);
+            this.carregarTextos();
+        },
+        async historicoTexto(chave) {
+            const t = ACP.TEXTOS.find(x => x.chave === chave);
+            const r = await this.post({ action: 'texto_historico', chave }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível consultar o histórico');
+            const html = `<p class="muted" style="margin:0 0 4px">Cada alteração salva fica guardada. "Usar esta" volta a valer uma versão anterior.</p>
+                ${r.versoes.map(v => `<div class="ver-item"><strong>${this.esc(v.quando)}</strong>${v.autor ? ' · ' + this.esc(v.autor) : ''}
+                    ${v.em_uso ? ' <span class="tag tag-on">Em uso</span>' : `<button class="btn btn-ghost btn-sm" type="button" data-usar="${v.id}" style="float:right">Usar esta</button>`}
+                    <p class="ver-txt">${this.esc(v.conteudo)}</p></div>`).join('')}
+                <div class="ver-item"><strong>Original do sistema</strong>${r.original_em_uso ? ' <span class="tag tag-on">Em uso</span>' : ''}
+                    <p class="ver-txt">${this.esc(t ? t.padrao : '')}</p></div>`;
+            const p = this.painel('Histórico — ' + r.nome, html, [{ k: 'fechar', t: 'Fechar', cls: 'btn' }]);
+            const fundo = document.body.lastElementChild;
+            fundo.querySelectorAll('[data-usar]').forEach(b => { b.onclick = async () => {
+                const x = await this.post({ action: 'texto_restaurar', csrf: this.csrf, chave, id: parseInt(b.dataset.usar, 10) }).catch(() => null);
+                if (!x || !x.ok) return this.falha(x, 'Não foi possível trocar a versão');
+                delete this.txtRascunho[chave];
+                fundo.fechar('trocou');
+                Msg.toast('Versão anterior em uso.');
+                this.carregarTextos();
+            }; });
+            await p;
+        },
+        /* como os textos do grupo escolhido aparecem no relatório (com o que está na tela, salvo ou não) */
+        previaTextos() {
+            if (!this.txt) return;
+            const g = document.getElementById('txt-grupo').value, e = s => this.esc(s);
+            const v = chave => this.txtValor(ACP.TEXTOS.find(t => t.chave === chave)).trim();
+            const pars = s => s.split(/\n\s*\n/).map(x => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+            let html = '';
+            if (g === 'geral') {
+                const nome = v('instrumento.nome');
+                html = `<div class="previa-nota">Cabeçalho do relatório resumido</div>
+                    <div class="previa-faixa">Relatório Resumido · Perfil de Atendimento<br><span style="font-weight:500;font-size:13px">Abordagem ACP · ${e(nome)}</span></div>
+                    <div class="previa-nota">Tela inicial do questionário e e-mail de convite</div>
+                    <p>O <strong>IPA — ${e(nome)}</strong> identifica os comportamentos preferidos do profissional de atendimento…</p>
+                    <div class="previa-nota">Nomes das classificações (relatório, visão coletiva e listas)</div>
+                    <div>${['FORTE_APEGO', 'FLEXIVEL', 'EQUILIBRADO_NATURAL', 'EQUILIBRADO_MODELO'].map(k => `<span class="previa-chip">${e(v('classificacao.' + k))}</span>`).join('')}</div>`;
+            } else if (g === 'momentos') {
+                const ex = { 1: ['Atenção', 25], 2: ['Procedimento', 24], 3: ['Comunicação', 23] };
+                html = `<div class="previa-nota">Relatório completo · análise dos momentos (os pontos são um exemplo)</div>`
+                    + ACP.QUADROS.map(q => `<p><strong>Q${q.id} — ${e(q.momento)}:</strong> o objetivo deste momento é ${e(v('momento.' + q.id + '.objetivo'))}. ${e(v('momento.' + q.id + '.enfase'))}
+                        Nas suas escolhas, a variável mais valorizada aqui foi <strong>${ex[q.id][0]}</strong> (${ex[q.id][1]} pontos).</p>`).join('');
+            } else {
+                const k = g.slice(-1), st = ACP.STYLES[k], p = ACP.PERFIS[k], c = 'estilo.' + k + '.';
+                html = `<div class="previa-nota">Relatório completo · quando este é o estilo predominante</div>
+                    <h3 style="color:${st.cor}">${e(p.titulo)}</h3>
+                    ${pars(v(c + 'descricao')).map(x => `<p>${e(x)}</p>`).join('')}
+                    <div class="previa-caixa"><h4>Quando o estilo funciona bem</h4><p>${e(v(c + 'adequado'))}</p></div>
+                    <div class="previa-caixa"><h4>Pontos de vigilância</h4><p>${e(v(c + 'inadequado'))}</p></div>
+                    <div class="previa-nota">Plano de desenvolvimento · autopoliciamento</div>
+                    <p><strong>Autopoliciamento do seu estilo predominante (${e(p.titulo)}).</strong> ${e(v(c + 'autopoliciamento'))} Na prática:</p>
+                    <ul>${v(c + 'comoFazer').split('\n').map(x => x.trim()).filter(Boolean).map(x => `<li>${e(x)}</li>`).join('')}</ul>
+                    <div class="previa-nota">Quando este é o estilo secundário (os pontos são um exemplo)</div>
+                    <p>Com 52 pontos (26,3%), o estilo ${e(st.curto)} ${e(v(c + 'comoSecundario'))}</p>`;
+            }
+            const n = this.txtPendentes().length;
+            this.painel('Pré-visualização', `<p class="muted" style="margin:0 0 12px">Assim os textos aparecem para quem recebe o relatório.${n ? ' Inclui as alterações que você ainda não salvou.' : ''}</p><div class="previa">${html}</div>`,
+                [{ k: 'fechar', t: 'Fechar', cls: 'btn' }], { extra: true });
+        },
+
         async sair() { await this.post({ action: 'logout' }); location.reload(); },
         aba(a) {
-            ['emp', 'ges', 'rel', 'seg', 'pal', 'cfg', 'adm', 'log'].forEach(x => {
+            ['emp', 'ges', 'rel', 'seg', 'pal', 'txt', 'cfg', 'adm', 'log'].forEach(x => {
                 document.getElementById('aba-' + x).classList.toggle('hidden', a !== x);
                 document.getElementById('tab-' + x).classList.toggle('on', a === x);
             });
             if (a === 'log') this.carregarLog(1);      // sempre atualizado ao abrir
             if (a === 'pal') this.carregarPalavras();
+            if (a === 'txt') this.carregarTextos();
         },
         alternarModo() {
             const conta = document.getElementById('login-conta');
@@ -1219,6 +1555,10 @@
             const CORES = { 'Atenção': '#d9a400', 'Comunicação': '#e8401a', 'Procedimento': '#2952cc', 'Equilibrado': '#0e9f6e' };
             const PERFIS = { FORTE_APEGO: 'Forte apego ao estilo', FLEXIVEL: 'Perfil flexível',
                              EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado (modelo)' };
+            Object.keys(PERFIS).forEach(k => {      // nomes alterados na aba "Textos e documentos"
+                const v = (EstudoColetivo.textos || {})['classificacao.' + k];
+                PERFIS[k] = this.esc(typeof v === 'string' && v.trim() ? v.trim() : PERFIS[k]);
+            });
             const n360 = {}; (r.avaliacoes360 || []).forEach(a => { n360[a.avaliado] = a.n; });
             titulo.textContent = `Profissionais — ${r.empresa.nome} (${r.funcionarios.length})`;
             tb.innerHTML = r.funcionarios.length ? r.funcionarios.map(x => `<tr>

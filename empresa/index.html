@@ -288,7 +288,7 @@
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
     <script src="../webapp/js/pdf.js?v=15"></script>
-    <script src="../webapp/js/estudo.js?v=16"></script>
+    <script src="../webapp/js/estudo.js?v=17"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa
@@ -341,6 +341,14 @@
             if (!r.ok) return Msg.fire({ icon: 'error', titulo: 'Sessão expirada', html: 'Entre novamente.' }).then(() => location.reload());
             this.dados = r;
             document.getElementById('d-empresa').textContent = r.empresa.nome;
+            /* nomes das classificações alterados pela Administração (aba "Textos e documentos") */
+            const tx = await this.post({ action: 'textos' }).catch(() => null);
+            const textos = (tx && tx.ok && tx.textos) || {};
+            EstudoColetivo.textos = textos;
+            Object.keys(REGras).forEach(k => {
+                const v = textos['classificacao.' + k];
+                if (typeof v === 'string' && v.trim()) REGras[k][0] = this.esc(v.trim());
+            });
             this.render();
             this.renderEstudo();
             this.carregarArquivos();

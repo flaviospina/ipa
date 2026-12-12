@@ -408,3 +408,78 @@ ACP.aplicarMatriz = function (m) {
         return true;
     } catch (e) { return false; }
 };
+
+/* ============================================================
+   Textos fixos que a Administração pode alterar (aba "Textos e
+   documentos"): nome do instrumento, nomes das classificações,
+   objetivo e ênfase de cada momento e os textos dos 4 estilos.
+
+   Os textos deste arquivo são os ORIGINAIS. O servidor envia só
+   o que foi alterado ({ chave: valor }) e ACP.aplicarTextos
+   coloca cada valor no lugar; o que não veio volta ao original.
+   Os valores são texto simples: quem exibe é que escapa o HTML.
+   ============================================================ */
+ACP.INSTRUMENTO = 'Indicador da Preferência de Atendimento';
+ACP.CLASSIFICACOES = {
+    FORTE_APEGO: 'Forte apego ao estilo predominante', FLEXIVEL: 'Perfil flexível',
+    EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado modelo'
+};
+
+ACP.TEXTOS = (function () {
+    const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const paragrafos = v => String(v).split(/\n\s*\n/).map(x => x.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+    const linhas = v => String(v).split('\n').map(x => x.trim()).filter(Boolean);
+    const nomeOriginal = ACP.INSTRUMENTO, fase1Original = ACP.FASE1.slice();
+    const lista = [];
+    const item = (chave, grupo, rotulo, max, nLinhas, ler, gravar, dica) =>
+        lista.push({ chave, grupo, rotulo, max, linhas: nLinhas, ler, gravar, dica: dica || '' });
+
+    item('instrumento.nome', 'geral', 'Nome do instrumento', 80, 1,
+        () => ACP.INSTRUMENTO,
+        v => { ACP.INSTRUMENTO = v; ACP.FASE1 = fase1Original.map(p => p.split(nomeOriginal).join(escHtml(v))); },
+        'Aparece depois da sigla IPA na tela inicial do questionário, no cabeçalho do relatório e no e-mail de convite.');
+    [['FORTE_APEGO', 'diferença de 15 pontos ou mais para o 2º estilo'],
+     ['FLEXIVEL', 'diferença menor que 15 pontos para o 2º estilo'],
+     ['EQUILIBRADO_NATURAL', 'todas as diferenças menores que 15 pontos'],
+     ['EQUILIBRADO_MODELO', 'Equilíbrio Dinâmico em 1º lugar']].forEach(([k, quando]) =>
+        item('classificacao.' + k, 'geral', 'Nome da classificação — ' + quando, 60, 1,
+            () => ACP.CLASSIFICACOES[k], v => { ACP.CLASSIFICACOES[k] = v; },
+            'Aparece no relatório individual, na visão coletiva e nas listas da Administração e da Área da Empresa.'));
+
+    ACP.QUADROS.forEach(q => {
+        item('momento.' + q.id + '.objetivo', 'momentos', q.momento + ' — objetivo do momento', 300, 2,
+            () => q.objetivo, v => { q.objetivo = v; },
+            'Completa a frase "o objetivo deste momento é …". Comece com letra minúscula e não termine com ponto.');
+        item('momento.' + q.id + '.enfase', 'momentos', q.momento + ' — ênfase esperada', 500, 3,
+            () => q.enfaseTexto, v => { q.enfaseTexto = v; },
+            'Frase completa sobre a variável que se sobressai neste momento.');
+    });
+
+    ['A', 'C', 'P', 'E'].forEach(k => {
+        const p = ACP.PERFIS[k], g = 'estilo' + k;
+        item('estilo.' + k + '.descricao', g, 'Descrição do estilo', 3500, 12,
+            () => p.descricao.join('\n\n'), v => { p.descricao = paragrafos(v); },
+            'Separe os parágrafos com uma linha em branco.');
+        item('estilo.' + k + '.adequado', g, 'Quando o estilo funciona bem', 900, 4, () => p.adequado, v => { p.adequado = v; });
+        item('estilo.' + k + '.inadequado', g, 'Pontos de vigilância', 900, 4, () => p.inadequado, v => { p.inadequado = v; });
+        item('estilo.' + k + '.comoSecundario', g, 'Papel como estilo secundário', 500, 3, () => p.comoSecundario, v => { p.comoSecundario = v; },
+            'Completa a frase "Com N pontos, o estilo ' + ACP.STYLES[k].curto + ' …". Comece com letra minúscula.');
+        item('estilo.' + k + '.autopoliciamento', g, 'Autopoliciamento', 500, 3, () => p.autopoliciamento, v => { p.autopoliciamento = v; });
+        item('estilo.' + k + '.comoFazer', g, 'Autopoliciamento na prática', 900, 4,
+            () => p.comoFazer.join('\n'), v => { p.comoFazer = linhas(v); },
+            'Uma ação por linha.');
+    });
+    lista.forEach(t => { t.padrao = t.ler(); });      // guarda o original de cada texto
+    return lista;
+})();
+
+/* Aplica os textos alterados; devolve quantos foram trocados. */
+ACP.aplicarTextos = function (t) {
+    let n = 0;
+    t = (t && typeof t === 'object') ? t : {};
+    ACP.TEXTOS.forEach(x => {
+        const v = typeof t[x.chave] === 'string' ? t[x.chave].trim() : '';
+        try { x.gravar(v !== '' ? v : x.padrao); if (v !== '') n++; } catch (e) { /* um texto com problema não derruba os demais */ }
+    });
+    return n;
+};

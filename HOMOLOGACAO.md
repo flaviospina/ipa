@@ -38,9 +38,10 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
      só o cargo e a exclusão das avaliações 360° serão acrescentados.
    - `api/migracao-administracao.sql`: tabela `ipa_atividades` (registro de
      atividades: quem fez o quê e quando), tabela `ipa_palavras` (as palavras
-     do instrumento, já com as 36 do conjunto padrão) e a configuração
-     `palavras_nd`. **Se você a importou antes de 12/dez/2026 à noite, importe
-     de novo**: só as palavras serão acrescentadas.
+     do instrumento, já com as 36 do conjunto padrão), a configuração
+     `palavras_nd` e a tabela `ipa_conteudos` (versões dos documentos da IA e
+     dos textos fixos do relatório; começa vazia). **Se você a importou antes
+     de 13/dez/2026, importe de novo**: só o que falta será acrescentado.
 
    As três só acrescentam: nada do que veio da produção é apagado ou alterado.
    Podem ser importadas mais de uma vez sem erro, e cada uma termina com uma
@@ -129,8 +130,38 @@ Controles da Administração (em etapas):
     coletiva soma normalmente pessoas que responderam com palavras diferentes.
   - **IA:** o significado cadastrado é o que a IA lê; a palavra em si continua
     sem ser enviada. Toda alteração fica no Registro de atividades.
-- **Próxima etapa (ainda não feita):** envio de documentos dos estilos e editor
-  dos textos fixos do relatório.
+- **Administração → aba "Textos e documentos":** permite corrigir, sem mexer
+  em arquivos do servidor, o que a IA consulta e os textos fixos do relatório.
+  Depende de `api/migracao-administracao.sql` (tabela `ipa_conteudos`); sem
+  ela, valem os originais e a aba avisa que falta a migração.
+  - **Documentos de referência da IA** (síntese da metodologia, um por estilo
+    e mudança comportamental): ver o texto em uso, baixar, enviar um arquivo
+    novo (Word `.docx`, `.txt` ou `.md`), conferir o texto extraído antes de
+    publicar, ver o histórico e voltar a uma versão anterior ou ao original.
+    Os originais continuam em `api/referencia/`; a versão publicada fica no
+    banco e passa a valer para as próximas análises (relatórios já gerados não
+    mudam). A síntese e a mudança comportamental vão em todas as análises; o
+    documento de um estilo vai quando ele é o predominante.
+  - **Proteção contra conteúdo interno:** ao enviar, o sistema procura sinais
+    de informação que não pode ir para a IA (valores em reais, nome de
+    cliente, honorários, comissão, parceria, proposta comercial, desconto,
+    faturamento, CNPJ, "confidencial"/"uso interno") e só publica depois de a
+    pessoa conferir os trechos e confirmar. Também avisa quando o texto novo é
+    bem menor que o atual. É uma ajuda, não substitui a leitura.
+  - **Regras de redação da IA:** tom condicional, o positivo antes do negativo
+    e nunca citar as palavras do instrumento continuam fixos no sistema
+    (`api/lib-ia.php`) — não são alterados pelos documentos.
+  - **Textos fixos do relatório:** nome do instrumento; nomes das 4
+    classificações; objetivo e ênfase de cada momento; e, para cada estilo,
+    descrição, "quando funciona bem", "pontos de vigilância", papel como
+    secundário, autopoliciamento e as ações práticas. Com pré-visualização,
+    histórico por texto e volta ao original. São texto simples (marcação HTML
+    é removida). Valem para os próximos relatórios; os arquivados não mudam.
+  - **O que não é alterado por aqui:** o cálculo, a regra dos 15 pontos, os
+    nomes dos 4 estilos e dos 3 momentos, os títulos do relatório ("Perfil de
+    Atendimento"), a página inicial (home) e os tutoriais.
+  - Toda publicação, alteração e volta de versão fica no Registro de
+    atividades (categoria "Textos e documentos"), sem o conteúdo do documento.
 
 Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
 

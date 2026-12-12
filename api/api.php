@@ -40,6 +40,7 @@ if (!is_file(__DIR__ . '/config.php')) {
 }
 require __DIR__ . '/config.php';
 require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
+require __DIR__ . '/lib-conteudos.php'; // textos fixos e documentos de referência atualizados pela Administração
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-palavras.php';  // palavras do instrumento cadastradas pela Administração
 require __DIR__ . '/lib-ia.php';        // análise personalizada (Gemini)
@@ -258,14 +259,18 @@ try {
             $faltaAdm = [];
             if (!tem_coluna('ipa_atividades', 'id')) $faltaAdm[] = 'registro de atividades';
             if (!pal_disponivel()) $faltaAdm[] = 'palavras do instrumento';
+            if (!cont_disponivel()) $faltaAdm[] = 'textos e documentos';
             $st['migracao_administracao'] = !$faltaAdm ? 'ok'
-                : ((count($faltaAdm) === 2 ? 'PENDENTE - importe' : 'INCOMPLETA - importe de novo') . ' api/migracao-administracao.sql (falta: ' . implode('; ', $faltaAdm) . ')');
+                : ((count($faltaAdm) === 3 ? 'PENDENTE - importe' : 'INCOMPLETA - importe de novo') . ' api/migracao-administracao.sql (falta: ' . implode('; ', $faltaAdm) . ')');
             $st['palavras'] = pal_disponivel() ? ('no banco - Núcleo Duro: ' . (pal_nd() * 12) . ', Núcleo Específico: ' . ((3 - pal_nd()) * 12) . ', total 36')
                                                : 'matriz embutida no sistema (36 palavras)';
             $st['tempo_de_espera'] = espera_config()['texto'];
             /* documentos que a IA consulta: síntese + 4 estilos + mudança comportamental */
             $refs = glob(__DIR__ . '/referencia/*.md') ?: [];
             $st['ia_referencias'] = count($refs) === 6 ? '6 documentos' : (count($refs) . ' de 6 documentos - reenvie a pasta api/referencia/');
+            $pubDocs = count(cont_ativos('doc')); $pubTextos = count(cont_textos());
+            if ($pubDocs)   $st['ia_referencias'] .= ' (' . $pubDocs . ' atualizado(s) pela Administração)';
+            if ($pubTextos) $st['textos_do_relatorio'] = $pubTextos . ' texto(s) alterado(s) pela Administração';
             $st['email'] = (defined('EMAIL_SIMULADO') && EMAIL_SIMULADO) ? 'SIMULADO'
                          : ((defined('N8N_WEBHOOK_URL') && N8N_WEBHOOK_URL !== '') ? 'n8n configurado' : 'NAO CONFIGURADO (N8N_WEBHOOK_URL)');
             out($st);
@@ -322,7 +327,7 @@ try {
             if (!$emp) out(['ok' => false, 'code' => 'not_found']);
             /* matriz = as 36 palavras que valem para o segmento desta empresa
                (null enquanto as palavras não estiverem no banco: vale a embutida) */
-            out(['ok' => true, 'nome' => $emp['nome'], 'matriz' => pal_matriz(pal_segmento_empresa((int)$emp['id']))]);
+            out(['ok' => true, 'nome' => $emp['nome'], 'matriz' => pal_matriz(pal_segmento_empresa((int)$emp['id'])), 'textos' => (object)cont_textos()]);
         }
 
         /* funcionário pelo código exclusivo do link pessoal (?f=): devolve a
@@ -331,7 +336,7 @@ try {
             $f = resolver_funcionario($_GET['c'] ?? '');
             if (!$f) out(['ok' => false, 'code' => 'not_found']);
             out(['ok' => true, 'nome' => $f['nome'], 'funcao' => $f['funcao'], 'organizacao' => $f['organizacao'],
-                 'matriz' => pal_matriz(pal_segmento_empresa((int)$f['empresa_id']))]);
+                 'matriz' => pal_matriz(pal_segmento_empresa((int)$f['empresa_id'])), 'textos' => (object)cont_textos()]);
         }
 
         /* nomes da equipe para o seletor do IPA 360° — protegido pelo código
@@ -346,7 +351,7 @@ try {
             $st = db()->prepare('SELECT DISTINCT nome FROM ipa_respostas WHERE empresa_id = ?' . ativos() . ' ORDER BY nome');
             $st->execute([(int)$emp['id']]);
             out(['ok' => true, 'empresa' => $emp['nome'], 'nomes' => array_column($st->fetchAll(), 'nome'),
-                 'matriz' => pal_matriz(pal_segmento_empresa((int)$emp['id']))]);
+                 'matriz' => pal_matriz(pal_segmento_empresa((int)$emp['id'])), 'textos' => (object)cont_textos()]);
         }
 
         if ($action === 'list' || $action === 'list360') {

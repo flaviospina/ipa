@@ -16,15 +16,16 @@ const IA_ESPERADO = [1 => 'A', 2 => 'P', 3 => 'C'];
 
 /* Contexto ENXUTO para a IA (velocidade): síntese operacional completa +
    Revisão Final apenas do estilo predominante + mudança comportamental.
-   Os documentos integrais seguem em referencia/ para consulta humana. */
+   Os originais ficam em referencia/; a Administração pode publicar versões
+   novas pela aba "Textos e documentos" (lib-conteudos.php). */
 function contexto_ia(string $predKey): string {
-    $mapa = ['A' => '01-estilo-atencao.md', 'C' => '02-estilo-comunicacao.md',
-             'P' => '03-estilo-procedimento.md', 'E' => '04-estilo-equilibrado.md'];
-    $txt = "\n\n===== SÍNTESE DA METODOLOGIA =====\n\n" . (string)@file_get_contents(__DIR__ . '/referencia/00-sintese-metodologia.md');
-    $doc = __DIR__ . '/referencia/' . ($mapa[$predKey] ?? $mapa['A']);
-    if (is_file($doc)) $txt .= "\n\n===== REVISÃO FINAL DO ESTILO PREDOMINANTE =====\n\n" . file_get_contents($doc);
-    $mud = __DIR__ . '/referencia/05-mudanca-comportamental.md';
-    if (is_file($mud)) $txt .= "\n\n===== MUDANÇA COMPORTAMENTAL =====\n\n" . file_get_contents($mud);
+    /* cada documento é o original de referencia/ ou a versão publicada na Administração (cont_doc) */
+    $estilo = in_array($predKey, ['A', 'C', 'P', 'E'], true) ? $predKey : 'A';
+    $txt = "\n\n===== SÍNTESE DA METODOLOGIA =====\n\n" . cont_doc('sintese');
+    $doc = cont_doc('estilo_' . $estilo);
+    if ($doc !== '') $txt .= "\n\n===== REVISÃO FINAL DO ESTILO PREDOMINANTE =====\n\n" . $doc;
+    $mud = cont_doc('mudanca');
+    if ($mud !== '') $txt .= "\n\n===== MUDANÇA COMPORTAMENTAL =====\n\n" . $mud;
     return $txt;
 }
 

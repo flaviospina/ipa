@@ -664,6 +664,7 @@ const App = {
             if (!j || j.ok !== true) { this.avisoSemEmpresa(true, true); return; }
             this.funcionarioCodigo = cod;
             this.aplicarMatriz(j.matriz);
+            this.aplicarTextos(j.textos);
             const campos = { 'f-nome': j.nome, 'f-funcao': j.funcao, 'f-org': j.organizacao };
             Object.keys(campos).forEach(idc => {
                 const el = document.getElementById(idc);
@@ -694,6 +695,7 @@ const App = {
             if (!j || j.ok !== true || !j.nome) { this.avisoSemEmpresa(true); return; }
             this.empresaCodigo = cod;
             this.aplicarMatriz(j.matriz);
+            this.aplicarTextos(j.textos);
             const f = document.getElementById('f-org');
             f.value = j.nome;
             f.readOnly = true;
@@ -706,6 +708,14 @@ const App = {
             dica.textContent = '🏢 Diagnóstico vinculado à sua empresa — preencha apenas o seu nome e a sua função.';
             f.parentElement.appendChild(dica);
         } catch (e) { this.avisoSemEmpresa(true); /* sem confirmação do servidor, o acesso não é liberado */ }
+    },
+
+    /* Textos fixos alterados pela Administração (nome do instrumento, estilos,
+       classificações e momentos): chegam com a confirmação do acesso. */
+    aplicarTextos(t) {
+        ACP.aplicarTextos(t);
+        document.querySelectorAll('[data-instrumento]').forEach(el => { el.textContent = ACP.INSTRUMENTO; });
+        document.title = 'IPA — ' + ACP.INSTRUMENTO + ' | VIPEDia';
     },
 
     /* Palavras do segmento da empresa, cadastradas pela Administração: chegam

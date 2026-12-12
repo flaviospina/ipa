@@ -309,7 +309,7 @@ UNION ALL SELECT 'tempo de espera configurado',
 
 -- ============================================================
 -- CONTROLES DA ADMINISTRAÇÃO (mesmo conteúdo de migracao-administracao.sql)
--- Registro de atividades e palavras do instrumento.
+-- Registro de atividades, palavras do instrumento, textos e documentos.
 -- ============================================================
 CREATE TABLE IF NOT EXISTS ipa_atividades (
     id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -670,3 +670,17 @@ VALUES
    'Alinha todos os envolvidos na decisão',
    'Envolva apenas quem decide ou é diretamente afetado: mais vozes do que o necessário atrasam o fechamento.',
    'Antes de fechar, pergunte quem mais precisa ser envolvido e combine como cada área será informada.');
+
+-- Textos e documentos: cada publicação é uma versão; só uma fica em uso
+-- (ativo = 1) por chave. Sem versão em uso, vale o original do sistema.
+CREATE TABLE IF NOT EXISTS ipa_conteudos (
+    id         INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    criado_em  DATETIME     NOT NULL,                 -- data e hora em UTC
+    tipo       VARCHAR(10)  NOT NULL,                 -- doc (referência da IA) | texto (texto fixo do relatório)
+    chave      VARCHAR(60)  NOT NULL,                 -- ex.: estilo_A | estilo.A.descricao
+    conteudo   MEDIUMTEXT   NOT NULL,
+    arquivo    VARCHAR(190) NULL,                     -- nome do arquivo enviado (documentos)
+    autor      VARCHAR(190) NOT NULL DEFAULT '',
+    ativo      TINYINT(1)   NOT NULL DEFAULT 0,
+    KEY idx_conteudo_chave (tipo, chave, ativo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

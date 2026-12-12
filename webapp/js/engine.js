@@ -269,7 +269,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
     const analiseMomentos = ACP.QUADROS.map(q => {
         const m = r.porMomento[q.id];
         const lider = ['A', 'C', 'P', 'E'].reduce((a, b) => m[a] >= m[b] ? a : b);
-        return `<p><strong>Q${q.id} — ${esc(q.momento)}:</strong> o objetivo deste momento é ${q.objetivo}. ${q.enfaseTexto}
+        return `<p><strong>Q${q.id} — ${esc(q.momento)}:</strong> o objetivo deste momento é ${esc(q.objetivo)}. ${esc(q.enfaseTexto)}
         Nas suas escolhas, a variável mais valorizada aqui foi <strong>${ACP.STYLES[lider].curto}</strong> (${m[lider]} pontos).</p>`;
     }).join('');
 
@@ -655,8 +655,7 @@ Engine.renderResumo = function (dados, r, opts) {
     const dataFmt = agora.toLocaleDateString('pt-BR') + ' ' +
         agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const flexivel = r.regra !== 'FORTE_APEGO';
-    const nomeRegra = { FORTE_APEGO: 'Forte apego ao estilo predominante', FLEXIVEL: 'Perfil flexível',
-                        EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado modelo' }[r.regra] || '';
+    const nomeRegra = ACP.CLASSIFICACOES[r.regra] || '';
 
     /* tabela "Pontuação por estilo" (ordem decrescente — o ranking) */
     const tabela = r.ranking.map((s, i2) => `<tr class="${i2 === 0 ? 'hl' : ''}">
@@ -686,7 +685,7 @@ Engine.renderResumo = function (dados, r, opts) {
         <div class="rz-top">
             <div class="rz-top-c">
                 <h2>Relatório Resumido · Perfil de Atendimento</h2>
-                <div class="rz-head-sub">Abordagem ACP · Indicador da Preferência de Atendimento</div>
+                <div class="rz-head-sub">Abordagem ACP · ${esc(ACP.INSTRUMENTO)}</div>
                 <div class="rz-empresa">${esc(dados.org)}</div>
             </div>
             <div class="rz-data">${dataFmt}</div>

@@ -251,6 +251,7 @@ const App360 = {
             const j = await r.json();
             if (!j || j.ok !== true) { this.avisoSemEmpresa(true); return; }
             this.empresaCodigo = cod;
+            ACP.aplicarTextos(j.textos);                 // textos fixos alterados pela Administração
             /* palavras do segmento da empresa, cadastradas pela Administração */
             if (j.matriz && ACP.aplicarMatriz(j.matriz)) {
                 this.state.selecoes = { 1: [], 2: [], 3: [] };

@@ -37,6 +37,7 @@ if (!is_file(__DIR__ . '/config.php')) {
 }
 require __DIR__ . '/config.php';
 require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
+require __DIR__ . '/lib-conteudos.php'; // textos fixos e documentos de referência atualizados pela Administração
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-atividade.php'; // registro de atividades (quem fez o quê e quando)
 require __DIR__ . '/lib-palavras.php';  // palavras do instrumento (Núcleo Duro e Núcleo Específico)
@@ -1171,9 +1172,194 @@ try {
             unset($r['criado_em']);
         }
         unset($r);
-        $cats = array_values(array_unique(array_map(function ($x) { return $x[0]; }, ATIVIDADES)));
+        $cats = array_values(array_unique(array_merge(array_map(function ($x) { return $x[0]; }, ATIVIDADES), ['Textos e documentos'])));
         sort($cats);
         out(['ok' => true, 'rows' => $rows, 'total' => $total, 'pagina' => $pagina, 'por_pagina' => $porPagina, 'categorias' => $cats]);
+    }
+
+    /* ===== TEXTOS FIXOS ALTERADOS: leitura para as telas (administrador ou responsável logado) ===== */
+    if ($action === 'textos') {
+        if (!e_admin() && empty($_SESSION['gestor_id'])) out(['ok' => false, 'code' => 'nao_autorizado'], 401);
+        out(['ok' => true, 'textos' => (object)cont_textos()]);
+    }
+
+    /* =====================================================================
+       TEXTOS E DOCUMENTOS (somente administrador)
+       doc_*   — documentos de referência que a IA consulta (síntese, um por
+                 estilo e mudança comportamental): ver, enviar novo, histórico
+                 e volta ao original.
+       texto_* — textos fixos do relatório (descrições dos estilos, nomes das
+                 classificações, momentos e nome do instrumento).
+       Cada publicação é uma versão guardada; nada é apagado. O cálculo e as
+       regras editoriais da IA (tom condicional, positivo antes do negativo)
+       não passam por aqui.
+       ===================================================================== */
+    if (strpos($action, 'doc_') === 0 || strpos($action, 'texto_') === 0) {
+        exigir_admin();
+        if (!cont_disponivel()) out(['ok' => false, 'code' => 'migracao_pendente',
+            'dica' => 'Importe de novo o arquivo api/migracao-administracao.sql no phpMyAdmin para ativar os textos e documentos.']);
+        $autor = (string)(ativ_ator()['nome'] ?? '');
+        $quando = function (?string $utc): string {
+            if (!$utc) return '';
+            return (new DateTime($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Sao_Paulo'))->format('d/m/Y H:i');
+        };
+        $mil = function (int $n): string { return number_format($n, 0, ',', '.') . ' caracteres'; };
+        $versao = function (string $tipo, string $chave, int $id): ?array {
+            $st = db()->prepare('SELECT id, criado_em, conteudo, arquivo, autor, ativo FROM ipa_conteudos WHERE id = ? AND tipo = ? AND chave = ?');
+            $st->execute([$id, $tipo, $chave]);
+            return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+        };
+        $historico = function (string $tipo, string $chave, bool $comConteudo) use ($quando): array {
+            $st = db()->prepare('SELECT id, criado_em, conteudo, arquivo, autor, ativo FROM ipa_conteudos
+                                 WHERE tipo = ? AND chave = ? ORDER BY id DESC LIMIT 40');
+            $st->execute([$tipo, $chave]);
+            $v = [];
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $l) {
+                $item = ['id' => (int)$l['id'], 'quando' => $quando($l['criado_em']), 'autor' => (string)$l['autor'],
+                         'arquivo' => (string)($l['arquivo'] ?? ''), 'caracteres' => mb_strlen((string)$l['conteudo']), 'em_uso' => (int)$l['ativo'] === 1];
+                if ($comConteudo) $item['conteudo'] = (string)$l['conteudo'];
+                $v[] = $item;
+            }
+            return $v;
+        };
+
+        /* ---------- documentos de referência da IA ---------- */
+        if (strpos($action, 'doc_') === 0) {
+            $chave = (string)($data['chave'] ?? '');
+            if ($action !== 'doc_list' && !isset(CONT_DOCS[$chave])) out(['ok' => false, 'code' => 'documento_invalido', 'dica' => 'Documento não encontrado.']);
+
+            if ($action === 'doc_list') {
+                $ativos = cont_ativos('doc');
+                $docs = [];
+                foreach (CONT_DOCS as $k => [$nome, , $uso]) {
+                    $a = $ativos[$k] ?? null;
+                    $docs[] = ['chave' => $k, 'nome' => $nome, 'uso' => $uso, 'publicado' => (bool)$a,
+                               'quando' => $a ? $quando($a['criado_em']) : '', 'autor' => $a ? (string)$a['autor'] : '',
+                               'arquivo' => $a ? (string)($a['arquivo'] ?? '') : '',
+                               'caracteres' => mb_strlen(cont_doc($k)), 'caracteres_original' => mb_strlen(cont_doc_original($k))];
+                }
+                out(['ok' => true, 'docs' => $docs, 'leitor_word' => class_exists('ZipArchive')]);
+            }
+            if ($action === 'doc_ver') {
+                $id = isset($data['id']) ? (int)$data['id'] : -1;          // -1 = em uso; 0 = original; >0 = versão do histórico
+                if ($id > 0) {
+                    $v = $versao('doc', $chave, $id);
+                    if (!$v) out(['ok' => false, 'code' => 'versao_invalida', 'dica' => 'Versão não encontrada.']);
+                    out(['ok' => true, 'nome' => CONT_DOCS[$chave][0], 'conteudo' => (string)$v['conteudo'],
+                         'origem' => 'Versão de ' . $quando($v['criado_em']) . ($v['autor'] !== '' ? ' — ' . $v['autor'] : '')]);
+                }
+                $a = $id === 0 ? null : (cont_ativos('doc')[$chave] ?? null);
+                out(['ok' => true, 'nome' => CONT_DOCS[$chave][0], 'conteudo' => $a ? (string)$a['conteudo'] : cont_doc_original($chave),
+                     'origem' => $a ? 'Em uso — publicado em ' . $quando($a['criado_em']) . ($a['autor'] !== '' ? ' por ' . $a['autor'] : '')
+                                    : ($id === 0 ? 'Original do sistema' : 'Em uso — original do sistema')]);
+            }
+            if ($action === 'doc_historico') {
+                out(['ok' => true, 'nome' => CONT_DOCS[$chave][0], 'versoes' => $historico('doc', $chave, false),
+                     'original_em_uso' => !isset(cont_ativos('doc')[$chave]), 'caracteres_original' => mb_strlen(cont_doc_original($chave))]);
+            }
+            if ($action === 'doc_ler') {                                   // só lê o arquivo e devolve o texto: nada é gravado
+                exigir_csrf($data);
+                $nome = mb_substr(basename(str_replace('\\', '/', (string)($data['nome'] ?? ''))), 0, 190);
+                $bin = base64_decode((string)($data['base64'] ?? ''), true);
+                if ($bin === false) out(['ok' => false, 'code' => 'arquivo_invalido', 'dica' => 'Não foi possível receber o arquivo. Tente de novo.']);
+                [$texto, $erro] = cont_ler_arquivo($nome, $bin);
+                if ($erro !== '') out(['ok' => false, 'code' => 'arquivo_invalido', 'dica' => $erro]);
+                if (mb_strlen($texto) < CONT_DOC_MIN) out(['ok' => false, 'code' => 'documento_curto',
+                    'dica' => 'O arquivo tem pouco texto (' . mb_strlen($texto) . ' caracteres). Confira se é o documento certo.']);
+                out(['ok' => true, 'nome' => CONT_DOCS[$chave][0], 'arquivo' => $nome, 'texto' => $texto, 'caracteres' => mb_strlen($texto),
+                     'caracteres_em_uso' => mb_strlen(cont_doc($chave)), 'limite' => CONT_DOC_MAX, 'alertas' => cont_alertas($texto)]);
+            }
+            if ($action === 'doc_publicar') {
+                exigir_csrf($data);
+                $texto = cont_normalizar_doc((string)($data['conteudo'] ?? ''));
+                $n = mb_strlen($texto);
+                if ($n < CONT_DOC_MIN) out(['ok' => false, 'code' => 'documento_curto', 'dica' => 'O texto está curto demais para um documento de referência (' . $n . ' caracteres).']);
+                if ($n > CONT_DOC_MAX) out(['ok' => false, 'code' => 'documento_longo',
+                    'dica' => 'O texto tem ' . $mil($n) . '; o limite é de ' . $mil(CONT_DOC_MAX) . '. Documentos muito longos deixam a análise lenta: envie só o que a IA precisa consultar.']);
+                $alertas = cont_alertas($texto);
+                if ($alertas && empty($data['ciente'])) out(['ok' => false, 'code' => 'conferir', 'alertas' => $alertas,
+                    'dica' => 'O texto tem trechos que parecem informação interna. Confira e confirme antes de publicar.']);
+                $antes = cont_doc($chave);
+                if ($antes === $texto) out(['ok' => false, 'code' => 'sem_mudanca', 'dica' => 'Este texto é igual ao que já está em uso.']);
+                $arquivo = mb_substr(basename(str_replace('\\', '/', (string)($data['arquivo'] ?? ''))), 0, 190);
+                $id = cont_publicar('doc', $chave, $texto, $arquivo !== '' ? $arquivo : null, $autor);
+                ativ_registrar('Textos e documentos', 'Publicou documento de referência da IA', CONT_DOCS[$chave][0],
+                    ($arquivo !== '' ? 'arquivo: ' . $arquivo . '; ' : '') . $mil($n) . ' (antes: ' . $mil(mb_strlen($antes)) . ')'
+                    . ($alertas ? '; publicado com aviso de conferência: ' . implode(', ', array_column($alertas, 'termo')) : ''));
+                out(['ok' => true, 'id' => $id, 'caracteres' => $n]);
+            }
+            if ($action === 'doc_restaurar') {
+                exigir_csrf($data);
+                $id = (int)($data['id'] ?? 0);
+                if ($id === 0) {
+                    if (!cont_voltar_original('doc', $chave)) out(['ok' => false, 'code' => 'sem_mudanca', 'dica' => 'O original do sistema já é o documento em uso.']);
+                    ativ_registrar('Textos e documentos', 'Voltou ao documento original da IA', CONT_DOCS[$chave][0], $mil(mb_strlen(cont_doc_original($chave))));
+                    out(['ok' => true]);
+                }
+                $v = $versao('doc', $chave, $id);
+                if (!$v) out(['ok' => false, 'code' => 'versao_invalida', 'dica' => 'Versão não encontrada.']);
+                if ((int)$v['ativo'] === 1) out(['ok' => false, 'code' => 'sem_mudanca', 'dica' => 'Esta versão já é a que está em uso.']);
+                $novo = cont_publicar('doc', $chave, (string)$v['conteudo'], $v['arquivo'] !== null ? (string)$v['arquivo'] : null, $autor);
+                ativ_registrar('Textos e documentos', 'Voltou a usar uma versão anterior do documento da IA', CONT_DOCS[$chave][0],
+                    'versão de ' . $quando($v['criado_em']) . ($v['autor'] !== '' ? ' (' . $v['autor'] . ')' : '') . '; ' . $mil(mb_strlen((string)$v['conteudo'])));
+                out(['ok' => true, 'id' => $novo]);
+            }
+        }
+
+        /* ---------- textos fixos do relatório ---------- */
+        if ($action === 'texto_list') {
+            $info = [];
+            foreach (cont_ativos('texto') as $k => $l) {
+                if (cont_texto_regra($k)) $info[$k] = ['quando' => $quando($l['criado_em']), 'autor' => (string)$l['autor']];
+            }
+            out(['ok' => true, 'textos' => (object)cont_textos(), 'info' => (object)$info]);
+        }
+        if ($action === 'texto_salvar') {
+            exigir_csrf($data);
+            $itens = is_array($data['itens'] ?? null) ? $data['itens'] : [];
+            if (!$itens || count($itens) > 60) out(['ok' => false, 'code' => 'dados_invalidos']);
+            $emUso = cont_textos();
+            $mudancas = [];                                          // primeiro confere tudo; só depois grava
+            foreach ($itens as $chave => $valor) {
+                $chave = (string)$chave;
+                $regra = cont_texto_regra($chave);
+                if (!$regra || !is_string($valor)) out(['ok' => false, 'code' => 'texto_invalido', 'dica' => 'Texto não reconhecido: ' . mb_substr($chave, 0, 60)]);
+                [$nome, $max, $linhas] = $regra;
+                $v = cont_limpar($valor, $linhas);
+                if (mb_strlen($v) > $max) out(['ok' => false, 'code' => 'texto_longo', 'campo' => $chave,
+                    'dica' => $nome . ': o texto tem ' . mb_strlen($v) . ' caracteres; o limite é ' . $max . '.']);
+                $atual = $emUso[$chave] ?? '';                      // '' = original do sistema
+                if ($v !== $atual) $mudancas[$chave] = [$nome, $atual, $v];
+            }
+            foreach ($mudancas as $chave => [$nome, $atual, $v]) {
+                if ($v === '') {
+                    cont_voltar_original('texto', $chave);
+                    ativ_registrar('Textos e documentos', 'Voltou ao texto original do relatório', $nome, 'antes: "' . ativ_curto($atual, 160) . '"');
+                } else {
+                    cont_publicar('texto', $chave, $v, null, $autor);
+                    ativ_registrar('Textos e documentos', 'Alterou texto fixo do relatório', $nome,
+                        '"' . ($atual !== '' ? ativ_curto($atual, 160) : '(texto original)') . '" → "' . ativ_curto($v, 160) . '"');
+                }
+            }
+            out(['ok' => true, 'alterados' => count($mudancas)]);
+        }
+        if ($action === 'texto_historico' || $action === 'texto_restaurar') {
+            $chave = (string)($data['chave'] ?? '');
+            $regra = cont_texto_regra($chave);
+            if (!$regra) out(['ok' => false, 'code' => 'texto_invalido', 'dica' => 'Texto não reconhecido.']);
+            if ($action === 'texto_historico') {
+                out(['ok' => true, 'nome' => $regra[0], 'versoes' => $historico('texto', $chave, true),
+                     'original_em_uso' => !isset(cont_textos()[$chave])]);
+            }
+            exigir_csrf($data);
+            $v = $versao('texto', $chave, (int)($data['id'] ?? 0));
+            if (!$v) out(['ok' => false, 'code' => 'versao_invalida', 'dica' => 'Versão não encontrada.']);
+            if ((int)$v['ativo'] === 1) out(['ok' => false, 'code' => 'sem_mudanca', 'dica' => 'Esta versão já é a que está em uso.']);
+            cont_publicar('texto', $chave, (string)$v['conteudo'], null, $autor);
+            ativ_registrar('Textos e documentos', 'Voltou a usar uma versão anterior de texto do relatório', $regra[0],
+                'versão de ' . $quando($v['criado_em']) . ': "' . ativ_curto((string)$v['conteudo'], 160) . '"');
+            out(['ok' => true]);
+        }
     }
 
     out(['ok' => false, 'code' => 'acao_desconhecida']);

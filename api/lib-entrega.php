@@ -97,7 +97,7 @@ function email_convite(array $f2): array {
         'segmento' => $f2['segmento'],
         'link' => $link,
         'html' => '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#16213a">'
-            . '<div style="background:#1e3a8a;color:#fff;border-radius:12px 12px 0 0;padding:18px 24px;font-size:18px;font-weight:bold">IPA — Indicador da Preferência de Atendimento</div>'
+            . '<div style="background:#1e3a8a;color:#fff;border-radius:12px 12px 0 0;padding:18px 24px;font-size:18px;font-weight:bold">IPA — ' . htmlspecialchars(cont_texto('instrumento.nome', 'Indicador da Preferência de Atendimento'), ENT_QUOTES, 'UTF-8') . '</div>'
             . '<div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 12px 12px;padding:24px">'
             . '<p>Olá, <strong>' . htmlspecialchars($f2['nome'], ENT_QUOTES, 'UTF-8') . '</strong>!</p>'
             . '<p>Você foi convidado(a) a realizar o seu diagnóstico comportamental <strong>IPA</strong> (Abordagem ACP). '

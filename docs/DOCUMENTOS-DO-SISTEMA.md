@@ -129,6 +129,7 @@ Estão em espera por decisão do Flávio, até a conversa com o Zuvela. Outros p
 | `ipa_config` | Configurações gerais, como o tempo de espera para um novo preenchimento e quantas palavras por estilo são do Núcleo Duro (`palavras_nd`) |
 | `ipa_atividades` | Registro de atividades: quem fez o quê e quando (entradas, cadastros, alterações, exclusões, convites e envios). Somente leitura |
 | `ipa_palavras` | Palavras do instrumento: Núcleo Duro (comum a todos os segmentos) e Núcleo Específico (conjunto padrão e conjuntos por segmento), com os textos de cada palavra. Palavras substituídas ficam guardadas para o histórico |
+| `ipa_conteudos` | Versões dos documentos de referência da IA e dos textos fixos do relatório alterados na Administração (aba "Textos e documentos"). Só uma versão fica em uso por item; sem versão em uso, vale o original do sistema |
 
 As senhas são guardadas somente como código criptográfico (hash), nunca em texto. Itens excluídos pelo administrador não são apagados: recebem uma marca (`excluido_em`) e deixam de aparecer nas telas e de entrar nos cálculos.
 

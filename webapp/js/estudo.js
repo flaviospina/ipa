@@ -49,6 +49,11 @@ const EstudoColetivo = (function () {
         const CORES = { A: '#d9a400', C: '#e8401a', P: '#2952cc', E: '#0e9f6e' };
         const PERFIS = { FORTE_APEGO: 'Forte apego ao estilo', FLEXIVEL: 'Perfil flexível',
                          EQUILIBRADO_NATURAL: 'Equilíbrio natural', EQUILIBRADO_MODELO: 'Equilibrado (modelo)' };
+        /* nomes alterados na Administração (aba "Textos e documentos") valem no lugar dos originais */
+        Object.keys(PERFIS).forEach(k => {
+            const v = (EstudoColetivo.textos || {})['classificacao.' + k];
+            PERFIS[k] = esc(typeof v === 'string' && v.trim() ? v.trim() : PERFIS[k]);
+        });
         const n = f.length;
         const fmt = x => (Math.round(x * 10) / 10).toLocaleString('pt-BR');
         const pct = x => (Math.round(x / n * 1000) / 10).toLocaleString('pt-BR') + '%';
