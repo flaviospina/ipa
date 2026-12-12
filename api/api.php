@@ -48,9 +48,9 @@ const RATE_LIMIT_PER_MIN = 10;
 const MAX_RELATORIO_BYTES = 900000;
 
 const EXPECTED = [
-    1 => ['Q1_ABERTO','Q1_ACOLHEDOR','Q1_ATENCIOSO','Q1_CLARO','Q1_EXPLICITO','Q1_ENFATICO_C','Q1_CONCENTRADO','Q1_FORMAL','Q1_IMPESSOAL','Q1_FLEXIVEL','Q1_INTERESSADO','Q1_CORDIAL_E'],
-    2 => ['Q2_COMPREENSIVO','Q2_CUIDADOSO','Q2_RESPEITOSO','Q2_DESCRITIVO','Q2_INTERATIVO','Q2_OUVINTE','Q2_DISTANTE','Q2_EFICIENTE','Q2_OBJETIVO','Q2_RAPIDO_E','Q2_PRECISO','Q2_SOLICITO'],
-    3 => ['Q3_AUTENTICO','Q3_CORDIAL_A','Q3_EMPATICO','Q3_ACESSIVEL','Q3_ELOQUENTE','Q3_ESPONTANEO','Q3_DIRETO','Q3_PROTOCOLAR','Q3_RAPIDO_P','Q3_CONSISTENTE','Q3_PRESTATIVO','Q3_ENFATICO_E'],
+    1 => ['Q1_RECEPTIVO','Q1_ACOLHEDOR','Q1_PROXIMO','Q1_CLARO','Q1_CONCISO','Q1_ARTICULADO','Q1_ORGANIZADO','Q1_PREPARADO','Q1_ANALITICO','Q1_PROATIVO','Q1_ESTRATEGICO','Q1_SINTONIZADO'],
+    2 => ['Q2_ATENCIOSO','Q2_EMPATICO','Q2_DEDICADO','Q2_EXPLICATIVO','Q2_INVESTIGATIVO','Q2_TRANSPARENTE','Q2_CRITERIOSO','Q2_ESTRUTURADO','Q2_DISCIPLINADO','Q2_ADAPTAVEL','Q2_PONDERADO','Q2_CONSULTIVO'],
+    3 => ['Q3_CORDIAL','Q3_AUTENTICO','Q3_DISPONIVEL','Q3_ORIENTADOR','Q3_DIDATICO','Q3_ALINHADO','Q3_EFICAZ','Q3_RESOLUTIVO','Q3_PONTUAL','Q3_COERENTE','Q3_CONSISTENTE','Q3_INTEGRADOR'],
 ];
 
 function out(array $o): void {
@@ -228,7 +228,9 @@ try {
             }
             $st['ia'] = (defined('IA_SIMULADA') && IA_SIMULADA) ? 'SIMULADA'
                       : ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? (defined('IA_MODELO') ? IA_MODELO : 'gemini-3.8-flash') : 'SEM CHAVE (relatório sai sem a análise personalizada)');
-            $st['migracao_segmentos'] = migr_segmentos() ? 'ok' : 'PENDENTE - importe api/migracao-segmentos.sql';
+            $faltas = migr_segmentos() ? migr_segmentos_faltas() : [];
+            $st['migracao_segmentos'] = !migr_segmentos() ? 'PENDENTE - importe api/migracao-segmentos.sql'
+                : ($faltas ? 'INCOMPLETA - importe de novo api/migracao-segmentos.sql (falta: ' . implode('; ', $faltas) . ')' : 'ok');
             $st['tempo_de_espera'] = espera_config()['texto'];
             /* documentos que a IA consulta: síntese + 4 estilos + mudança comportamental */
             $refs = glob(__DIR__ . '/referencia/*.md') ?: [];
@@ -249,10 +251,10 @@ try {
             /* injeta o gerador de PDF direto (cores e gráficos preservados):
                botão flutuante "Baixar PDF" + download automático com &pdf=1 */
             $auto = !empty($_GET['pdf']) ? 'true' : 'false';
-            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=14">'
+            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=15">'
                  . '<script src="../webapp/js/vendor/jspdf.umd.min.js"></script>'
                  . '<script src="../webapp/js/vendor/html2canvas.min.js"></script>'
-                 . '<script src="../webapp/js/pdf.js?v=14"></script>'
+                 . '<script src="../webapp/js/pdf.js?v=15"></script>'
                  . '<button class="no-pdf" id="btn-pdf-dl" style="position:fixed;right:22px;bottom:22px;z-index:9999;'
                  . 'font:700 14px Inter,system-ui,sans-serif;background:#1e3a8a;color:#fff;border:0;border-radius:999px;'
                  . 'padding:13px 22px;cursor:pointer;box-shadow:0 14px 34px -12px rgba(22,33,58,.6)">⬇️ Baixar PDF</button>'
@@ -331,7 +333,7 @@ try {
                 $rows = db()->query(
                     "SELECT criado_em AS data, avaliado, organizacao AS org, relacao,
                             score_a AS A, score_c AS C, score_p AS P, score_e AS E
-                     FROM ipa_360 ORDER BY criado_em")->fetchAll();
+                     FROM ipa_360 WHERE 1 = 1" . ativos360() . " ORDER BY criado_em")->fetchAll();
             }
             foreach ($rows as &$r) { $r['A'] = (int)$r['A']; $r['C'] = (int)$r['C']; $r['P'] = (int)$r['P']; $r['E'] = (int)$r['E']; }
             out(['ok' => true, 'rows' => $rows]);
@@ -408,6 +410,9 @@ try {
         }
         $respostas = json_decode((string)$row['respostas'], true);
         if (!is_array($respostas)) out(['ok' => false, 'code' => 'respostas_corrompidas']);
+        /* registro respondido com a matriz de palavras anterior: os códigos não
+           são os atuais, então a análise não pode ser gerada a partir dele */
+        if (validar_respostas($respostas) !== null) out(['ok' => false, 'code' => 'matriz_anterior']);
         $r = chamar_ia(prompt_ia(dados_do_respondente($row, $respostas)));
         if (!$r['ok']) out($r);
         $up = db()->prepare('UPDATE ipa_respostas SET ia_json = ? WHERE id = ?');

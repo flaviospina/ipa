@@ -15,8 +15,8 @@ const IPA_CONFIG = {
     SCHEMA_VERSION: 2,
 
     // Chave usada para salvar o progresso localmente no navegador
-    STORAGE_KEY: 'ipa_v2_progress',
+    STORAGE_KEY: 'ipa_v3_progress',
 
     // Fila local de envios pendentes (reenvio automático)
-    QUEUE_KEY: 'ipa_v2_outbox'
+    QUEUE_KEY: 'ipa_v3_outbox'
 };

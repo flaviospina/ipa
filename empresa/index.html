@@ -193,10 +193,13 @@
                             <input id="fc-seg" maxlength="120" placeholder="ex.: Varejo, Saúde">
                         </div>
                         <div>
-                            <label for="fc-funcao" id="fc-funcao-rotulo">Cargo / função</label>
+                            <label for="fc-funcao" id="fc-funcao-rotulo">Função</label>
                             <select id="fc-funcao-sel" class="hidden"></select>
                             <input id="fc-funcao" maxlength="120">
                         </div>
+                    </div>
+                    <div class="row">
+                        <div id="fc-cargo-box"><label for="fc-cargo">Cargo</label><input id="fc-cargo" maxlength="200" placeholder="ex.: Consultor Sênior, Gerente de Contas"></div>
                         <div><label for="fc-area">Área de atuação</label><input id="fc-area" required maxlength="120" placeholder="ex.: Comercial, Suporte"></div>
                     </div>
                     <label for="fc-obs">Observações (opcional)</label>
@@ -244,7 +247,7 @@
             <div class="card tbl-scroll">
                 <h2>Funcionários cadastrados</h2>
                 <table>
-                    <thead><tr><th>Nome</th><th>E-mail</th><th>Cargo</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
+                    <thead><tr><th>Nome</th><th>E-mail</th><th>Função e cargo</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
                     <tbody id="tb-cad"><tr><td colspan="7" class="muted">Carregando…</td></tr></tbody>
                 </table>
                 <p class="lgpd">Tratamento de dados conforme a LGPD: cadastre apenas os dados necessários ao programa de desenvolvimento e não repasse os links pessoais a terceiros.</p>
@@ -343,13 +346,15 @@
             this.cad = r.rows;
             this.catalogo = r.segmentos || [];
             this.segEmpresa = r.segmento_empresa || 0;
+            this.temCargo = !!r.tem_cargo;
+            document.getElementById('fc-cargo-box').classList.toggle('hidden', !this.temCargo);
             this.montarSegmentos();
             const el = document.querySelector(`input[name="cfg-rel"][value="${r.rel_envio}"]`);
             if (el) el.checked = true;
             tb.innerHTML = r.rows.length ? r.rows.map(f => `<tr>
                 <td><strong>${this.esc(f.nome)}</strong></td>
                 <td>${this.esc(f.email)}</td>
-                <td>${this.esc(f.funcao)}</td>
+                <td>${this.esc(f.funcao)}${f.cargo ? `<br><span class="muted" style="font-size:12px">${this.esc(f.cargo)}</span>` : ''}</td>
                 <td>${this.esc(f.area_atuacao)}</td>
                 <td>${this.esc(f.segmento)}</td>
                 <td>${f.respondido_em
@@ -415,13 +420,17 @@
             const usaListaFun = !document.getElementById('fc-funcao-sel').classList.contains('hidden');
             const funcao = (usaListaFun ? document.getElementById('fc-funcao-sel').value : document.getElementById('fc-funcao').value).trim();
             const segmento = usaListaSeg ? '' : document.getElementById('fc-seg').value.trim();
+            const cargo = this.temCargo ? document.getElementById('fc-cargo').value.trim() : '';
             if ((usaListaSeg && !segId) || (!usaListaSeg && !segmento) || !funcao) {
-                return Msg.fire({ icon: 'info', titulo: 'Complete o cadastro', html: 'Informe o segmento e o cargo/função do funcionário.' });
+                return Msg.fire({ icon: 'info', titulo: 'Complete o cadastro', html: 'Informe o segmento e a função do funcionário.' });
+            }
+            if (this.temCargo && !cargo) {
+                return Msg.fire({ icon: 'info', titulo: 'Complete o cadastro', html: 'Informe o cargo do funcionário.' });
             }
             const r = await this.post({ action: 'func_create',
                 nome: document.getElementById('fc-nome').value,
                 email: document.getElementById('fc-email').value,
-                funcao, segmento, segmento_id: segId,
+                funcao, cargo, segmento, segmento_id: segId,
                 area: document.getElementById('fc-area').value,
                 obs: document.getElementById('fc-obs').value }).catch(() => null);
             if (!r || !r.ok) return Msg.fire({ icon: 'error', titulo: 'Não foi possível cadastrar',
@@ -429,7 +438,7 @@
             await Msg.fire({ icon: 'success', titulo: 'Funcionário cadastrado!',
                 html: 'Código exclusivo gerado. Link pessoal:<br><br><span style="font-family:monospace;font-size:12px;background:#f6f7f9;padding:6px 10px;border-radius:8px;display:inline-block;word-break:break-all">' +
                       this.esc(this.linkPessoal(r.codigo)) + '</span><br><br>Use "📧 Convite" na lista para enviar o link por e-mail.' });
-            ['fc-nome', 'fc-email', 'fc-funcao', 'fc-funcao-sel', 'fc-obs'].forEach(i => { document.getElementById(i).value = ''; });
+            ['fc-nome', 'fc-email', 'fc-funcao', 'fc-funcao-sel', 'fc-cargo', 'fc-obs'].forEach(i => { document.getElementById(i).value = ''; });
             this.carregarFuncionarios();
         },
         async copiarLink(id) {

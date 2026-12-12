@@ -147,7 +147,7 @@
                 <div class="login-mark">V</div>
                 <h1>VIPEDia<br><em>Administração IPA</em></h1>
                 <p>Gestão das empresas, dos acessos e dos relatórios do
-                   Indicador do Perfil de Atendimento — Abordagem ACP.</p>
+                   Indicador da Preferência de Atendimento — Abordagem ACP.</p>
                 <ul class="login-feats">
                     <li>🏢 Empresas com link e código exclusivos</li>
                     <li>👥 Contas de administradores e gestores</li>
@@ -265,8 +265,14 @@
             </div>
             <div class="card tbl-scroll hidden no-print" id="card-cad">
                 <h2>Funcionários cadastrados nesta empresa</h2>
-                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Cargo / função</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
+                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Função e cargo</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
                 <tbody id="tb-cad-adm"></tbody></table>
+            </div>
+            <div class="card tbl-scroll hidden no-print" id="card-360">
+                <h2>Avaliações 360° desta empresa</h2>
+                <p class="muted" style="margin:0 0 10px">As avaliações são anônimas: aparece apenas quem foi avaliado e a relação informada. Excluir retira a avaliação das contagens e da comparação 360° — nada é apagado.</p>
+                <table><thead><tr><th>Avaliado</th><th>Relação</th><th>Data</th><th class="center">A</th><th class="center">C</th><th class="center">P</th><th class="center">E</th><th></th></tr></thead>
+                <tbody id="tb-360"></tbody></table>
             </div>
             <div class="card card-excluidos tbl-scroll hidden no-print" id="card-rel-exc">
                 <h2>Excluídos desta empresa</h2>
@@ -293,7 +299,7 @@
                     <div style="flex:3"><label for="seg-nome">Nome do segmento</label><input id="seg-nome" required maxlength="120" placeholder="ex.: Vendas Consultivas B2B"></div>
                     <div style="flex:0"><button class="btn" type="submit">Criar segmento</button></div>
                 </form>
-                <p class="muted" style="margin:10px 0 0">O segmento é escolhido no cadastro da empresa e no cadastro de cada funcionário. As <strong>funções</strong> definidas dentro dele são as opções de cargo oferecidas a quem cadastra um funcionário.</p>
+                <p class="muted" style="margin:10px 0 0">O segmento é escolhido no cadastro da empresa e no cadastro de cada funcionário. As <strong>funções</strong> definidas dentro dele são as opções do campo <strong>Função</strong> no cadastro do funcionário; o <strong>cargo</strong> é digitado pelo responsável da empresa.</p>
             </div>
             <div class="card">
                 <h2>Segmentos cadastrados</h2>
@@ -350,7 +356,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
-    <script src="../webapp/js/pdf.js?v=14"></script>
+    <script src="../webapp/js/pdf.js?v=15"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php';
@@ -523,11 +529,13 @@
             const r = await this.post({ action: 'func_list', empresa_id: empresaId }).catch(() => null);
             const rows = (r && r.ok) ? r.rows : [];
             this.cadastro = rows;
+            this.temCargo = !!(r && r.ok && r.tem_cargo);
+            const av = await this.carregar360(empresaId);
             card.classList.toggle('hidden', !rows.length);
             document.getElementById('tb-cad-adm').innerHTML = rows.map(f => `<tr>
                 <td><strong>${this.esc(f.nome)}</strong></td>
                 <td>${this.esc(f.email)}</td>
-                <td>${this.esc(f.funcao)}</td>
+                <td>${this.esc(f.funcao)}${f.cargo ? `<br><span class="muted" style="font-size:12px">${this.esc(f.cargo)}</span>` : ''}</td>
                 <td>${this.esc(f.area_atuacao)}</td>
                 <td>${this.esc(f.segmento)}</td>
                 <td>${f.respondido_em ? `<span class="tag tag-on">Respondido ${this.esc(String(f.respondido_em).slice(0, 10))}</span>`
@@ -538,10 +546,35 @@
                 </td>
             </tr>`).join('');
             const exc = (registrosExcluidos || []).map(x => Object.assign({ _tipo: 'Registro de IPA', _acao: 'resposta_restaurar' }, x))
-                .concat(((r && r.ok && r.excluidos) || []).map(x => Object.assign({ _tipo: 'Funcionário', _acao: 'func_restaurar' }, x)));
+                .concat(((r && r.ok && r.excluidos) || []).map(x => Object.assign({ _tipo: 'Funcionário', _acao: 'func_restaurar' }, x)))
+                .concat(av.map(x => Object.assign({ _tipo: 'Avaliação 360°', _acao: 'aval360_restaurar', nome: x.avaliado, funcao: x.relacao }, x)));
             this.listarExcluidos('card-rel-exc', 'tb-rel-exc', exc,
                 x => `<span class="muted">${x._tipo}:</span> <strong>${this.esc(x.nome)}</strong>${x.funcao ? ' <span class="muted">· ' + this.esc(x.funcao) + '</span>' : ''}`,
                 '', () => this.carregarRelatorios(), { empresa_id: empresaId });
+        },
+        /* ----- avaliações 360° da empresa escolhida (devolve as excluídas) ----- */
+        async carregar360(empresaId) {
+            const card = document.getElementById('card-360');
+            const r = await this.post({ action: 'aval360_list', empresa_id: empresaId }).catch(() => null);
+            const rows = (r && r.ok) ? r.rows : [];
+            this.avaliacoes360 = rows;
+            card.classList.toggle('hidden', !rows.length);
+            document.getElementById('tb-360').innerHTML = rows.map(a => `<tr>
+                <td><strong>${this.esc(a.avaliado)}</strong></td>
+                <td>${this.esc(a.relacao)}</td>
+                <td>${this.esc(String(a.data).slice(0, 10))}</td>
+                <td class="center">${a.A}</td><td class="center">${a.C}</td><td class="center">${a.P}</td><td class="center">${a.E}</td>
+                <td style="white-space:nowrap;text-align:right">
+                    <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluir360(${a.id})">Excluir</button>
+                </td>
+            </tr>`).join('');
+            return (r && r.ok) ? (r.excluidas || []) : [];
+        },
+        excluir360(id) {
+            const a = (this.avaliacoes360 || []).find(x => x.id === id);
+            if (!a) return;
+            this.confirmarExclusao('aval360_excluir', { id }, 'a avaliação 360°', a.avaliado + ' · ' + a.relacao + ' · ' + String(a.data).slice(0, 10),
+                'A avaliação sai das contagens e da comparação 360° deste profissional.', () => this.carregarRelatorios());
         },
         async editarFuncionario(id) {
             const f = (this.cadastro || []).find(x => x.id === id);
@@ -550,7 +583,8 @@
             const v = await this.janela('Editar funcionário', [
                 { id: 'nome', rotulo: 'Nome completo', valor: f.nome },
                 { id: 'email', rotulo: 'E-mail', tipo: 'email', valor: f.email },
-                { id: 'funcao', rotulo: 'Cargo / função', valor: f.funcao },
+                { id: 'funcao', rotulo: 'Função', valor: f.funcao },
+                ...(this.temCargo ? [{ id: 'cargo', rotulo: 'Cargo', valor: f.cargo || '' }] : []),
                 { id: 'area', rotulo: 'Área de atuação', valor: f.area_atuacao },
                 (this.segmentos || []).length
                     ? { id: 'segmento_id', rotulo: 'Segmento', tipo: 'select', valor: f.segmento_id || '', opcoes: this.opcoesSegmento('— manter: ' + f.segmento + ' —') }
@@ -558,7 +592,7 @@
                 { id: 'obs', rotulo: 'Observações (opcional)', tipo: 'textarea', valor: f.obs || '' }]);
             if (!v) return;
             const r = await this.post({ action: 'func_update', csrf: this.csrf, empresa_id: empresaId, id,
-                nome: v.nome, email: v.email, funcao: v.funcao, area: v.area, obs: v.obs,
+                nome: v.nome, email: v.email, funcao: v.funcao, cargo: v.cargo || '', area: v.area, obs: v.obs,
                 segmento_id: parseInt(v.segmento_id, 10) || 0, segmento: v.segmento || f.segmento }).catch(() => null);
             if (!r || !r.ok) return this.falha(r, 'Não foi possível salvar');
             Msg.toast('Funcionário atualizado.');
@@ -870,7 +904,7 @@
             const empresaId = parseInt(document.getElementById('rel-emp').value, 10);
             const tb = document.getElementById('tb-rel');
             const titulo = document.getElementById('rel-titulo');
-            ['card-cad', 'card-rel-exc'].forEach(c => document.getElementById(c).classList.add('hidden'));
+            ['card-cad', 'card-360', 'card-rel-exc'].forEach(c => document.getElementById(c).classList.add('hidden'));
             if (!empresaId) { tb.innerHTML = '<tr><td colspan="8" class="muted">Selecione uma empresa acima.</td></tr>'; titulo.textContent = 'Profissionais'; document.getElementById('card-estudo').classList.add('hidden'); return; }
             tb.innerHTML = '<tr><td colspan="8" class="muted">Carregando…</td></tr>';
             const r = await this.post({ action: 'dash', empresa_id: empresaId });

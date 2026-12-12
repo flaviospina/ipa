@@ -1,6 +1,6 @@
 # Documentos utilizados no sistema IPA e onde está cada informação
 
-Situação em 11/12/2026, branch `homologacao`.
+Situação em 12/12/2026, branch `homologacao`.
 
 Este relatório responde a duas perguntas: **quais documentos alimentam o sistema** e **em que arquivo ou tabela a informação de cada um está guardada**. Os caminhos são relativos à pasta do sistema no servidor.
 
@@ -8,7 +8,7 @@ Este relatório responde a duas perguntas: **quais documentos alimentam o sistem
 
 | Nº | Documento | Situação | Onde a informação está |
 |---|---|---|---|
-| 1 | Base metodológica da Abordagem ACP (Fases 1 a 8) | Em uso | `webapp/js/data.js` |
+| 1 | Base metodológica da Abordagem ACP (Fases 1 a 8) | Em uso, exceto as 36 palavras antigas, substituídas em 12/dez/26 | `webapp/js/data.js` |
 | 2 | Ajustes do relatório individual (Zuvela, 28/set/26) | Em uso | `webapp/js/engine.js` |
 | 3 | Relatório geral da equipe — "Minhas contribuições" (Zuvela, 08/nov/26) | Em uso | `admin/index.html` |
 | 4 | Revisões Finais dos 4 estilos (referência da IA) | Em uso | `api/referencia/01` a `04` |
@@ -17,22 +17,22 @@ Este relatório responde a duas perguntas: **quais documentos alimentam o sistem
 | 7 | Textos padronizados do Relatório Resumido (28/nov/26) | Em uso | `webapp/js/engine.js` |
 | 8 | Modelos de layout do Relatório Resumido (imagens de nov/26) | Em uso | `webapp/js/engine.js` e `webapp/css/app.css` |
 | 9 | Regras editoriais para a IA (tom condicional; positivo antes do negativo) | Em uso | `api/lib-ia.php` |
-| 10 | Revisões Integrais dos 4 estilos — segmento B2B (08 e 09/dez/26) | **Recebido, ainda não aplicado** | — |
+| 10 | Revisões Integrais dos 4 estilos — segmento B2B (08 e 09/dez/26) | **Em uso em parte**: só os textos de cada palavra | `webapp/js/data.js` e `api/significados.php` |
 | 11 | Sínteses dos estilos revisadas — B2B (09/dez/26) | **Recebido, ainda não aplicado** | — |
-| 12 | Palavras do segmento B2B — núcleo duro e núcleo específico (07/dez/26) | **Recebido, ainda não aplicado** | — |
+| 12 | Palavras do segmento B2B — núcleo duro e núcleo específico (07/dez/26) | Em uso desde 12/dez/26 | `webapp/js/data.js` e `api/api.php` |
 
-Dos documentos B2B (10 a 12), só o novo nome do quarto estilo já foi aplicado: "Estilo Centrado no Equilíbrio Dinâmico".
+Dos documentos B2B (10 a 12) já estão aplicados: as 36 palavras, os textos de cada palavra, o nome do quarto estilo ("Estilo Centrado no Equilíbrio Dinâmico") e o nome do instrumento ("Indicador da Preferência de Atendimento"). A nova síntese e as novas descrições gerais dos estilos ainda não.
 
 ## 2. Documentos em uso
 
 ### 2.1 Base metodológica da Abordagem ACP (Fases 1 a 8)
 
-É a origem de quase todo o texto fixo do IPA. Tudo está em **`webapp/js/data.js`**:
+É a origem de quase todo o texto fixo do IPA. Tudo está em **`webapp/js/data.js`**. Desde 12/dez/26, os blocos ligados às palavras (`ACP.QUADROS`, `ACP.DETALHE`, `ACP.FRASE` e `ACP.ACAO`) vêm dos documentos B2B, descritos na seção 2.9.
 
 | Conteúdo | Bloco no arquivo |
 |---|---|
 | Os 4 estilos, cores e a necessidade do cliente que cada um atende | `ACP.STYLES` |
-| As 36 palavras do formulário (12 por momento), com estilo, significado e risco | `ACP.QUADROS` |
+| As 36 palavras do formulário (12 por momento), com estilo, núcleo (duro ou específico), significado e risco | `ACP.QUADROS` |
 | Textos de apresentação e objetivos do relatório | `ACP.FASE1`, `ACP.FASE2` |
 | Descrição de cada estilo, quando funciona bem, pontos de vigilância e autopoliciamento | `ACP.PERFIS` |
 | Regra dos 15 pontos e as quatro classificações de flexibilidade | `ACP.CRITERIOS` |
@@ -85,15 +85,31 @@ A disposição dos blocos do resumido segue as imagens enviadas. Está em **`web
 
 Tom condicional ("pode ser que você…"), o positivo sempre antes do negativo, sem citar as palavras do formulário e sem a IA calcular números. Estão no texto de instrução enviado à IA, em **`api/lib-ia.php`**, função `prompt_ia`.
 
+### 2.9 Palavras do segmento B2B e Revisões Integrais (dez/26)
+
+O documento das palavras (07/dez/26) define a matriz em uso: 12 palavras do Núcleo Duro (a primeira de cada estilo em cada momento) e 24 do Núcleo Específico de Vendas Consultivas B2B. As Revisões Integrais dos quatro estilos (08 e 09/dez/26) trazem, para cada palavra, o significado, o padrão adequado, o uso excessivo e o baixo uso.
+
+| Conteúdo | Origem no documento | Onde está |
+|---|---|---|
+| As 36 palavras, por momento e estilo | Documento das palavras | `webapp/js/data.js`, `ACP.QUADROS` |
+| Lista de códigos que o servidor aceita | Documento das palavras | `api/api.php`, constante `EXPECTED` |
+| Descrição comportamental de cada palavra | "Conceituação e significado" | `ACP.QUADROS` (campo `sig`) e `api/significados.php` |
+| O que significa a pontuação baixa | "Baixo uso (falta)" | `ACP.DETALHE` (campo `baixo`) e `ACP.QUADROS` (campo `risco`) |
+| O que significa a pontuação alta | "Uso excessivo (exagero)" | `ACP.DETALHE` (campo `alto`) |
+| Frase curta usada no relatório no lugar da palavra | "Padrão adequado" | `ACP.FRASE` |
+| Ações "como modular" e "como fortalecer" (72) | **Não constam dos documentos**: foram redigidas a partir do "padrão adequado" e do "uso excessivo" e aguardam a revisão do Zuvela | `ACP.ACAO` |
+
+Os diagnósticos respondidos antes da troca continuam no banco com os códigos das palavras antigas. As pontuações gravadas seguem valendo nos indicadores; só não é possível gerar a análise da IA para eles.
+
 ## 3. Documentos recebidos e ainda não aplicados (segmento B2B)
 
-| Documento | Onde entrará quando for aplicado |
-|---|---|
-| Palavras do segmento B2B (07/dez/26) | `webapp/js/data.js` (`ACP.QUADROS`), `api/api.php` (`EXPECTED`) e `api/significados.php` |
-| Revisões Integrais dos 4 estilos B2B (08 e 09/dez/26) | `webapp/js/data.js` (`ACP.PERFIS`, `ACP.DETALHE`, `ACP.FRASE`, `ACP.ACAO`) e `api/referencia/01` a `04` |
-| Sínteses revisadas B2B (09/dez/26) | `webapp/js/engine.js` (`SINTESES_ESTILOS` e `RESUMO_ESTILOS`) |
+| Documento | O que falta aplicar | Onde entrará |
+|---|---|---|
+| Revisões Integrais dos 4 estilos B2B (08 e 09/dez/26) | Descrição geral de cada estilo, aspectos positivos e negativos | `webapp/js/data.js` (`ACP.PERFIS`) |
+| Revisões Integrais dos 4 estilos B2B (08 e 09/dez/26) | Substituir os textos que a IA consulta | `api/referencia/01` a `04` |
+| Sínteses revisadas B2B (09/dez/26) | Anexo do Relatório Completo e textos do Relatório Resumido | `webapp/js/engine.js` (`SINTESES_ESTILOS` e `RESUMO_ESTILOS`) |
 
-Estão em espera por decisão do Flávio, até a conversa com o Zuvela. Pontos em aberto: classificações de flexibilidade, redação das ações "como modular" e "como fortalecer" das palavras novas, substituição dos documentos da IA e subtítulos dos momentos.
+Estão em espera por decisão do Flávio, até a conversa com o Zuvela. Outros pontos em aberto: nomes das classificações de flexibilidade e subtítulos B2B dos momentos (os três documentos trazem redações diferentes).
 
 ## 4. Onde ficam os dados gerados pelo uso
 
@@ -103,12 +119,12 @@ Estão em espera por decisão do Flávio, até a conversa com o Zuvela. Pontos e
 |---|---|
 | `ipa_respostas` | Cada diagnóstico: identificação, empresa, as 36 notas, pontuação por estilo, estilo predominante, classificação, o relatório completo em HTML, o texto da IA e a data de envio do relatório por e-mail |
 | `ipa_respostas_palavras` | As 36 notas de cada diagnóstico, uma linha por palavra |
-| `ipa_360` e `ipa_360_palavras` | Avaliações 360° (anônimas) e as notas de cada uma |
+| `ipa_360` e `ipa_360_palavras` | Avaliações 360° (anônimas) e as notas de cada uma; também aceitam exclusão reversível |
 | `ipa_empresas` | Empresas, código do link, segmento e forma de entrega do relatório completo |
 | `ipa_gestores` | Responsáveis de cada empresa (login da Área da Empresa) |
 | `ipa_admins` | Contas de administrador |
 | `ipa_login_log` | Tentativas de login, usadas no bloqueio por excesso de erros |
-| `ipa_funcionarios` | Funcionários cadastrados pela empresa, com o código do link pessoal |
+| `ipa_funcionarios` | Funcionários cadastrados pela empresa: segmento, função (da lista do segmento), cargo (digitado), área e o código do link pessoal |
 | `ipa_segmentos` e `ipa_segmento_funcoes` | Segmentos e as funções de cada um, definidos pelo administrador |
 | `ipa_config` | Configurações gerais, como o tempo de espera para um novo preenchimento |
 

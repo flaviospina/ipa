@@ -31,8 +31,11 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
      em `ipa_respostas` e uma em `ipa_empresas`.
    - `api/migracao-segmentos.sql`: tabelas `ipa_segmentos`,
      `ipa_segmento_funcoes` e `ipa_config`, a coluna do segmento em
-     `ipa_empresas` e `ipa_funcionarios` e a marca de exclusão (`excluido_em`)
-     em `ipa_empresas`, `ipa_gestores`, `ipa_funcionarios` e `ipa_respostas`.
+     `ipa_empresas` e `ipa_funcionarios`, o cargo do funcionário
+     (`ipa_funcionarios.cargo`) e a marca de exclusão (`excluido_em`) em
+     `ipa_empresas`, `ipa_gestores`, `ipa_funcionarios`, `ipa_respostas` e
+     `ipa_360`. **Se você a importou antes de 12/dez/2026, importe de novo**:
+     só o cargo e a exclusão das avaliações 360° serão acrescentados.
 
    As duas só acrescentam: nada do que veio da produção é apagado ou alterado.
    Podem ser importadas mais de uma vez sem erro, e cada uma termina com uma
@@ -57,7 +60,8 @@ pasta nova, e o que for preenchido nela grava só no banco da homologação.
 
 ## O que a homologação tem a mais que a produção
 
-Recursos trazidos da homologação antiga (pasta `homologacao/`), agora dentro do
+Recursos trazidos da homologação antiga (a pasta `homologacao/`, removida deste
+branch em 12/dez/2026 e ainda guardada no branch de desenvolvimento), agora dentro do
 sistema de produção:
 
 - **Área da Empresa → aba "Funcionários e convites":** cadastro de funcionários
@@ -87,6 +91,17 @@ Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
   telas e fica fora de todas as médias e estudos, e pode ser restaurado no
   quadro "Excluídos". Excluir uma empresa leva junto seus responsáveis,
   funcionários e registros; restaurar devolve exatamente o que saiu com ela.
+- **Cadastro do funcionário:** o segmento e a função são listas (a função
+  traz as opções do segmento escolhido); o **cargo** é digitado pelo
+  responsável da empresa.
+- **Avaliações 360°:** o administrador também pode excluir e restaurar, no
+  quadro "Avaliações 360° desta empresa" da aba "Relatórios por empresa".
+- **Palavras do segmento B2B (12/dez/2026):** as 36 palavras do formulário são
+  as do segmento Vendas Consultivas B2B (12 do Núcleo Duro e 24 do Núcleo
+  Específico), com os textos de cada palavra nos relatórios. Os diagnósticos
+  já respondidos continuam no banco com as palavras antigas e seguem nos
+  indicadores pela pontuação gravada.
+- **Nome do instrumento:** "Indicador da Preferência de Atendimento".
 - **Palavras em ordem aleatória:** nos três momentos do IPA (e no 360°), a
   posição das palavras muda a cada exibição.
 - **Novo nome do quarto estilo:** "Estilo Centrado no Equilíbrio Dinâmico" nas

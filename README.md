@@ -1,4 +1,4 @@
-# IPA — Indicador do Perfil de Atendimento (Abordagem ACP · VIPEDia)
+# IPA — Indicador da Preferência de Atendimento (Abordagem ACP · VIPEDia)
 
 Webapp unificado do diagnóstico IPA: consentimento LGPD → identificação →
 questionário (3 quadros × 12 palavras) → cálculo → **relatório individual de

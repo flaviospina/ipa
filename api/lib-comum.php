@@ -23,10 +23,38 @@ function migr_segmentos(): bool {
     return $ok;
 }
 
+/* a coluna existe neste banco? Usado para os acréscimos mais recentes da
+   migracao-segmentos.sql (cargo do funcionário e exclusão de avaliações
+   360°): enquanto ela não for importada de novo, o recurso fica desligado. */
+function tem_coluna(string $tabela, string $coluna): bool {
+    static $visto = [];
+    $k = $tabela . '.' . $coluna;
+    if (!isset($visto[$k])) {
+        if (!preg_match('/^[a-z0-9_]+$/', $tabela . $coluna)) return false;
+        try { db()->query("SELECT {$coluna} FROM {$tabela} LIMIT 1"); $visto[$k] = true; }
+        catch (Throwable $e) { $visto[$k] = false; }
+    }
+    return $visto[$k];
+}
+
+/* itens da migracao-segmentos.sql que ainda faltam neste banco */
+function migr_segmentos_faltas(): array {
+    $f = [];
+    if (!tem_coluna('ipa_funcionarios', 'cargo')) $f[] = 'cargo do funcionário';
+    if (!tem_coluna('ipa_360', 'excluido_em')) $f[] = 'exclusão de avaliações 360°';
+    return $f;
+}
+
 /* trecho de SQL que deixa de fora os itens excluídos. Ex.: ativos('r')
    devolve " AND r.excluido_em IS NULL" (ou '' antes da migração). */
 function ativos(string $alias = ''): string {
     if (!migr_segmentos()) return '';
+    return ' AND ' . ($alias !== '' ? $alias . '.' : '') . 'excluido_em IS NULL';
+}
+
+/* o mesmo filtro para as avaliações 360° (coluna acrescentada depois) */
+function ativos360(string $alias = ''): string {
+    if (!tem_coluna('ipa_360', 'excluido_em')) return '';
     return ' AND ' . ($alias !== '' ? $alias . '.' : '') . 'excluido_em IS NULL';
 }
 

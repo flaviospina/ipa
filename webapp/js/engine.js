@@ -489,7 +489,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=14');
+        const res = await fetch('css/app.css?v=15');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
@@ -686,7 +686,7 @@ Engine.renderResumo = function (dados, r, opts) {
         <div class="rz-top">
             <div class="rz-top-c">
                 <h2>Relatório Resumido · Perfil de Atendimento</h2>
-                <div class="rz-head-sub">Abordagem ACP · Indicador do Perfil de Atendimento</div>
+                <div class="rz-head-sub">Abordagem ACP · Indicador da Preferência de Atendimento</div>
                 <div class="rz-empresa">${esc(dados.org)}</div>
             </div>
             <div class="rz-data">${dataFmt}</div>
