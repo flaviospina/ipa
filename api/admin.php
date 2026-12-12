@@ -39,6 +39,7 @@ require __DIR__ . '/config.php';
 require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-atividade.php'; // registro de atividades (quem fez o quê e quando)
+require __DIR__ . '/lib-palavras.php';  // palavras do instrumento (Núcleo Duro e Núcleo Específico)
 
 const SESSAO_MINUTOS = 30;
 const LOGIN_MAX_FALHAS = 5;
@@ -963,6 +964,170 @@ try {
         cfg_set('espera_valor', (string)$valor);
         cfg_set('espera_unidade', $unidade);
         out(['ok' => true, 'texto' => espera_config()['texto']]);
+    }
+
+    /* =====================================================================
+       PALAVRAS DO INSTRUMENTO (somente administrador)
+       Núcleo Duro (comum) e Núcleo Específico por segmento. A estrutura é
+       fixa — 3 palavras por estilo em cada momento, 36 no total — e por isso
+       o cálculo não muda; o que se define é quantas das 3 são do Núcleo Duro.
+       ===================================================================== */
+    if (strpos($action, 'palavra') === 0) {
+        exigir_admin();
+        if (!pal_disponivel()) out(['ok' => false, 'code' => 'migracao_pendente',
+            'dica' => 'Importe o arquivo api/migracao-administracao.sql no phpMyAdmin para ativar o cadastro de palavras.']);
+        $k = pal_nd();
+        $agora = gmdate('Y-m-d H:i:s');
+        $linhaPublica = function (array $l): array {
+            return ['id' => $l['id'], 'codigo' => $l['codigo'], 'grupo' => $l['grupo'], 'segmento_id' => $l['segmento_id'],
+                    'quadro' => $l['quadro'], 'estilo' => $l['estilo'], 'ordem' => $l['ordem'], 'palavra' => $l['palavra'],
+                    'significado' => $l['significado'], 'risco' => $l['risco'], 'uso_baixo' => $l['uso_baixo'], 'uso_alto' => $l['uso_alto'],
+                    'frase' => $l['frase'], 'moderar' => $l['moderar'], 'fortalecer' => $l['fortalecer']];
+        };
+        $segValido = function ($id): int {                   // 0 = conjunto padrão
+            $id = (int)$id;
+            if ($id <= 0) return 0;
+            $st = db()->prepare('SELECT id FROM ipa_segmentos WHERE id = ? AND excluido_em IS NULL');
+            $st->execute([$id]);
+            if (!$st->fetchColumn()) out(['ok' => false, 'code' => 'segmento_invalido', 'dica' => 'Segmento não encontrado.']);
+            return $id;
+        };
+
+        if ($action === 'palavra_list') {
+            $seg = migr_segmentos() ? $segValido($data['segmento_id'] ?? 0) : 0;
+            $nd = []; $ne = [];
+            foreach (pal_linhas() as $l) {
+                if ($l['grupo'] === 'ND') $nd[] = $linhaPublica($l);
+                elseif ($l['segmento_id'] === $seg) $ne[] = $linhaPublica($l);
+            }
+            $segs = [];
+            if (migr_segmentos()) {
+                foreach (catalogo_segmentos(false) as $sg) {
+                    $segs[] = ['id' => $sg['id'], 'nome' => $sg['nome'], 'palavras' => count(pal_do_grupo('NE', $sg['id'])),
+                               'proprio' => pal_segmento_proprio($sg['id'], $k)];
+                }
+            }
+            out(['ok' => true, 'nd_por_estilo' => $k, 'totais' => ['nd' => 12 * $k, 'ne' => 12 * (3 - $k), 'total' => 36],
+                 'segmento_id' => $seg, 'segmentos' => $segs, 'nd' => $nd, 'ne' => $ne,
+                 'faltas' => $seg > 0 ? pal_faltas('NE', $seg, $k) : [],
+                 'proprio' => $seg > 0 ? pal_segmento_proprio($seg, $k) : true]);
+        }
+
+        exigir_csrf($data);
+
+        /* quantas palavras do Núcleo Duro por estilo em cada momento (0 a 3) */
+        if ($action === 'palavras_qtd') {
+            $novo = (int)($data['nd'] ?? -1);
+            if ($novo < 0 || $novo > 3) out(['ok' => false, 'code' => 'valor_invalido', 'dica' => 'Escolha de 0 a 3 palavras do Núcleo Duro por estilo.']);
+            $faltas = array_merge(
+                array_map(function ($f) { return 'Núcleo Duro — ' . $f; }, pal_faltas('ND', 0, $novo)),
+                array_map(function ($f) { return 'Núcleo Específico (conjunto padrão) — ' . $f; }, pal_faltas('NE', 0, $novo)));
+            if ($faltas) out(['ok' => false, 'code' => 'faltam_palavras', 'faltas' => $faltas,
+                'dica' => 'Antes de mudar a quantidade, cadastre as palavras que passarão a ser usadas (' . count($faltas) . ' em falta).']);
+            cfg_set('palavras_nd', (string)$novo);
+            out(['ok' => true, 'nd_por_estilo' => $novo, 'antes' => $k]);
+        }
+
+        /* começa o Núcleo Específico de um segmento a partir do conjunto padrão */
+        if ($action === 'palavras_copiar') {
+            $seg = $segValido($data['segmento_id'] ?? 0);
+            if ($seg <= 0) out(['ok' => false, 'code' => 'segmento_invalido', 'dica' => 'Escolha um segmento.']);
+            if (pal_do_grupo('NE', $seg)) out(['ok' => false, 'code' => 'ja_tem_palavras', 'dica' => 'Este segmento já tem palavras cadastradas.']);
+            $ins = db()->prepare('INSERT INTO ipa_palavras (criado_em, codigo, grupo, segmento_id, quadro, estilo, ordem, palavra, significado, risco, uso_baixo, uso_alto, frase, moderar, fortalecer)
+                                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+            db()->beginTransaction();
+            $n = 0;
+            foreach (pal_do_grupo('NE', 0) as $l) {
+                $ins->execute([$agora, pal_novo_codigo($l['quadro'], $l['palavra']), 'NE', $seg, $l['quadro'], $l['estilo'], $l['ordem'], $l['palavra'],
+                               $l['significado'], $l['risco'], $l['uso_baixo'], $l['uso_alto'], $l['frase'], $l['moderar'], $l['fortalecer']]);
+                $n++;
+            }
+            db()->commit();
+            out(['ok' => true, 'copiadas' => $n]);
+        }
+
+        /* o segmento volta a usar o conjunto padrão: as palavras próprias são retiradas (ficam no histórico) */
+        if ($action === 'palavras_padrao') {
+            $seg = $segValido($data['segmento_id'] ?? 0);
+            if ($seg <= 0) out(['ok' => false, 'code' => 'segmento_invalido', 'dica' => 'Escolha um segmento.']);
+            $st = db()->prepare("UPDATE ipa_palavras SET excluido_em = ? WHERE grupo = 'NE' AND segmento_id = ? AND excluido_em IS NULL");
+            $st->execute([$agora, $seg]);
+            out(['ok' => true, 'retiradas' => $st->rowCount()]);
+        }
+
+        if ($action === 'palavra_salvar') {
+            $id = (int)($data['id'] ?? 0);
+            $atual = null;
+            if ($id > 0) {
+                $st = db()->prepare('SELECT * FROM ipa_palavras WHERE id = ? AND excluido_em IS NULL');
+                $st->execute([$id]);
+                $atual = $st->fetch();
+                if (!$atual) out(['ok' => false, 'code' => 'nao_encontrado', 'dica' => 'Esta palavra já foi substituída. Atualize a página.']);
+                $grupo = $atual['grupo']; $seg = (int)$atual['segmento_id'];
+                $quadro = (int)$atual['quadro']; $estilo = $atual['estilo']; $ordem = (int)$atual['ordem'];
+            } else {
+                $grupo = (string)($data['grupo'] ?? '');
+                $quadro = (int)($data['quadro'] ?? 0); $estilo = (string)($data['estilo'] ?? ''); $ordem = (int)($data['ordem'] ?? 0);
+                if (!in_array($grupo, ['ND', 'NE'], true) || !isset(PAL_MOMENTOS[$quadro]) || !in_array($estilo, PAL_ESTILOS, true) || $ordem < 1 || $ordem > 3) {
+                    out(['ok' => false, 'code' => 'posicao_invalida']);
+                }
+                $seg = $grupo === 'NE' ? $segValido($data['segmento_id'] ?? 0) : 0;
+                if (isset(pal_do_grupo($grupo, $seg)["$quadro|$estilo|$ordem"])) {
+                    out(['ok' => false, 'code' => 'posicao_ocupada', 'dica' => 'Já existe uma palavra nesta posição. Atualize a página.']);
+                }
+            }
+            /* textos: todos obrigatórios, porque todos aparecem no relatório */
+            $t = [];
+            foreach (PAL_TEXTOS as $campo => [$nomeCampo, $max]) {
+                $v = trim(preg_replace('/\s+/u', ' ', (string)($data[$campo] ?? '')));
+                if ($v === '') out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'Preencha o campo "' . $nomeCampo . '". Todos os textos aparecem no relatório.']);
+                if (mb_strlen($v) > $max) out(['ok' => false, 'code' => 'dados_invalidos', 'dica' => 'O campo "' . $nomeCampo . '" aceita até ' . $max . ' caracteres.']);
+                $t[$campo] = $v;
+            }
+            $t['palavra'] = mb_strtoupper($t['palavra']);
+            /* a mesma palavra não pode aparecer duas vezes no mesmo momento do questionário */
+            foreach (pal_linhas() as $l) {
+                if ($l['quadro'] !== $quadro || $l['id'] === $id || mb_strtoupper($l['palavra']) !== $t['palavra']) continue;
+                $junto = $grupo === 'ND' || $l['grupo'] === 'ND' || $l['segmento_id'] === $seg;      // podem cair no mesmo questionário?
+                if ($junto) out(['ok' => false, 'code' => 'palavra_repetida',
+                    'dica' => 'A palavra "' . $t['palavra'] . '" já está neste momento do atendimento (' . PAL_NOMES_ESTILO[$l['estilo']] . ', ' . ($l['grupo'] === 'ND' ? 'Núcleo Duro' : 'Núcleo Específico') . ').']);
+            }
+            $substituida = false;
+            if ($atual && mb_strtoupper($atual['palavra']) === $t['palavra']) {
+                /* mesma palavra: só os textos mudam; o código continua o mesmo */
+                $st = db()->prepare('UPDATE ipa_palavras SET atualizado_em = ?, significado = ?, risco = ?, uso_baixo = ?, uso_alto = ?, frase = ?, moderar = ?, fortalecer = ? WHERE id = ?');
+                $st->execute([$agora, $t['significado'], $t['risco'], $t['uso_baixo'], $t['uso_alto'], $t['frase'], $t['moderar'], $t['fortalecer'], $id]);
+                $novoId = $id; $codigo = $atual['codigo'];
+            } else {
+                /* palavra nova na posição: a anterior é retirada (fica no histórico das
+                   respostas já dadas) e a nova entra com um código próprio */
+                db()->beginTransaction();
+                if ($atual) { db()->prepare('UPDATE ipa_palavras SET excluido_em = ? WHERE id = ?')->execute([$agora, $id]); $substituida = true; }
+                $codigo = pal_novo_codigo($quadro, $t['palavra']);
+                $st = db()->prepare('INSERT INTO ipa_palavras (criado_em, codigo, grupo, segmento_id, quadro, estilo, ordem, palavra, significado, risco, uso_baixo, uso_alto, frase, moderar, fortalecer)
+                                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+                $st->execute([$agora, $codigo, $grupo, $seg, $quadro, $estilo, $ordem, $t['palavra'], $t['significado'], $t['risco'],
+                              $t['uso_baixo'], $t['uso_alto'], $t['frase'], $t['moderar'], $t['fortalecer']]);
+                $novoId = (int)db()->lastInsertId();
+                db()->commit();
+            }
+            out(['ok' => true, 'id' => $novoId, 'codigo' => $codigo, 'substituida' => $substituida]);
+        }
+
+        /* retirar uma palavra: só as do Núcleo Específico de um segmento (que então
+           volta ao conjunto padrão) e as de reserva; as da matriz em uso só podem
+           ser alteradas ou substituídas */
+        if ($action === 'palavra_excluir') {
+            $st = db()->prepare('SELECT * FROM ipa_palavras WHERE id = ? AND excluido_em IS NULL');
+            $st->execute([(int)($data['id'] ?? 0)]);
+            $l = $st->fetch();
+            if (!$l) out(['ok' => false, 'code' => 'nao_encontrado']);
+            $emUso = (int)$l['ordem'] <= ($l['grupo'] === 'ND' ? $k : 3 - $k);
+            if ($emUso && (int)$l['segmento_id'] === 0) out(['ok' => false, 'code' => 'posicao_obrigatoria',
+                'dica' => 'Esta palavra faz parte da matriz em uso: ela pode ser alterada ou substituída, mas não retirada.']);
+            db()->prepare('UPDATE ipa_palavras SET excluido_em = ? WHERE id = ?')->execute([$agora, (int)$l['id']]);
+            out(['ok' => true]);
+        }
     }
 
     /* ===== REGISTRO DE ATIVIDADES (somente administrador; só leitura) =====

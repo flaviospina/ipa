@@ -37,7 +37,10 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
      `ipa_360`. **Se você a importou antes de 12/dez/2026, importe de novo**:
      só o cargo e a exclusão das avaliações 360° serão acrescentados.
    - `api/migracao-administracao.sql`: tabela `ipa_atividades` (registro de
-     atividades: quem fez o quê e quando).
+     atividades: quem fez o quê e quando), tabela `ipa_palavras` (as palavras
+     do instrumento, já com as 36 do conjunto padrão) e a configuração
+     `palavras_nd`. **Se você a importou antes de 12/dez/2026 à noite, importe
+     de novo**: só as palavras serão acrescentadas.
 
    As três só acrescentam: nada do que veio da produção é apagado ou alterado.
    Podem ser importadas mais de uma vez sem erro, e cada uma termina com uma
@@ -102,9 +105,32 @@ Controles da Administração (em etapas):
   `api/migracao-administracao.sql`; sem ela, nada é registrado e o restante
   funciona normalmente. Quem entra pela chave mestra aparece como "Chave
   mestra": para identificar cada pessoa, use contas próprias de administrador.
-- **Próximas etapas (ainda não feitas):** página de palavras (Núcleo Duro e
-  Núcleo Específico por segmento), envio de documentos dos estilos e editor dos
-  textos fixos do relatório.
+- **Administração → aba "Palavras":** mostra todas as palavras do
+  instrumento por momento do atendimento e por estilo, com o grupo de cada uma
+  (Núcleo Duro ou Núcleo Específico), e permite alterar os textos, substituir
+  palavras e baixar a planilha (CSV). Depende de
+  `api/migracao-administracao.sql`; sem ela, o sistema continua usando as
+  palavras embutidas e a aba avisa que falta a migração.
+  - **Quantidade:** o questionário tem sempre 3 palavras por estilo em cada
+    momento (12 por momento, 36 no total) — é o que sustenta a pontuação, e o
+    cálculo não mudou. O administrador define quantas dessas 3 são do Núcleo
+    Duro (0 a 3); as demais são do Núcleo Específico. A mudança só é aceita
+    quando todas as posições necessárias têm palavra cadastrada (as "posições
+    de reserva" servem para preparar isso com antecedência).
+  - **Segmentos:** o Núcleo Duro é o mesmo para todos. Cada segmento pode ter
+    o próprio Núcleo Específico; quem responde recebe as palavras do segmento
+    **da empresa**. Segmento sem palavras próprias (ou com o conjunto
+    incompleto) e empresa sem segmento usam o conjunto padrão (Vendas
+    Consultivas B2B).
+  - **Alterar x substituir:** mudar só os textos mantém a mesma palavra.
+    Trocar a palavra é uma substituição: a anterior sai do questionário e
+    continua guardada, para que os diagnósticos já respondidos sigam com o
+    texto da época. A pontuação por estilo não é afetada, e por isso a visão
+    coletiva soma normalmente pessoas que responderam com palavras diferentes.
+  - **IA:** o significado cadastrado é o que a IA lê; a palavra em si continua
+    sem ser enviada. Toda alteração fica no Registro de atividades.
+- **Próxima etapa (ainda não feita):** envio de documentos dos estilos e editor
+  dos textos fixos do relatório.
 
 Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
 

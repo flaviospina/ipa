@@ -126,8 +126,9 @@ Estão em espera por decisão do Flávio, até a conversa com o Zuvela. Outros p
 | `ipa_login_log` | Tentativas de login, usadas no bloqueio por excesso de erros |
 | `ipa_funcionarios` | Funcionários cadastrados pela empresa: segmento, função (da lista do segmento), cargo (digitado), área e o código do link pessoal |
 | `ipa_segmentos` e `ipa_segmento_funcoes` | Segmentos e as funções de cada um, definidos pelo administrador |
-| `ipa_config` | Configurações gerais, como o tempo de espera para um novo preenchimento |
+| `ipa_config` | Configurações gerais, como o tempo de espera para um novo preenchimento e quantas palavras por estilo são do Núcleo Duro (`palavras_nd`) |
 | `ipa_atividades` | Registro de atividades: quem fez o quê e quando (entradas, cadastros, alterações, exclusões, convites e envios). Somente leitura |
+| `ipa_palavras` | Palavras do instrumento: Núcleo Duro (comum a todos os segmentos) e Núcleo Específico (conjunto padrão e conjuntos por segmento), com os textos de cada palavra. Palavras substituídas ficam guardadas para o histórico |
 
 As senhas são guardadas somente como código criptográfico (hash), nunca em texto. Itens excluídos pelo administrador não são apagados: recebem uma marca (`excluido_em`) e deixam de aparecer nas telas e de entrar nos cálculos.
 

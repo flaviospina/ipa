@@ -251,6 +251,11 @@ const App360 = {
             const j = await r.json();
             if (!j || j.ok !== true) { this.avisoSemEmpresa(true); return; }
             this.empresaCodigo = cod;
+            /* palavras do segmento da empresa, cadastradas pela Administração */
+            if (j.matriz && ACP.aplicarMatriz(j.matriz)) {
+                this.state.selecoes = { 1: [], 2: [], 3: [] };
+                this.state.quadroAtual = 1;
+            }
             const inAv = document.getElementById('f-avaliado');
             const inOrg = document.getElementById('f-org');
             inOrg.value = j.empresa;

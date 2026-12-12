@@ -372,3 +372,39 @@ ACP.ACAO = {
     Q3_CONSISTENTE:    { moderar: 'Mantenha o padrão, mas ajuste a duração do encerramento ao tempo de que o cliente dispõe.', fortalecer: 'Trate a última reunião com o mesmo cuidado da primeira: prepare-se para ela e chegue com a mesma energia.' },
     Q3_INTEGRADOR:     { moderar: 'Envolva apenas quem decide ou é diretamente afetado: mais vozes do que o necessário atrasam o fechamento.', fortalecer: 'Antes de fechar, pergunte quem mais precisa ser envolvido e combine como cada área será informada.' }
 };
+
+/* ============================================================
+   Palavras cadastradas pela Administração
+   O servidor devolve, junto com a confirmação do acesso, as 36
+   palavras que valem para o segmento da empresa (Núcleo Duro +
+   Núcleo Específico). Elas substituem as embutidas acima.
+   A estrutura é conferida antes — 3 momentos de 12 palavras, 3
+   por estilo, sem repetição — e, se algo não bater, as embutidas
+   continuam valendo. Devolve true quando a matriz foi aplicada.
+   ============================================================ */
+ACP.aplicarMatriz = function (m) {
+    try {
+        if (!Array.isArray(m) || m.length !== 3) return false;
+        const det = {}, frase = {}, acao = {}, quadros = [], vistos = new Set();
+        for (let i = 0; i < 3; i++) {
+            const ps = (m[i] && m[i].palavras) || [];
+            if (ps.length !== 12) return false;
+            const cont = { A: 0, C: 0, P: 0, E: 0 };
+            const lista = [];
+            for (const p of ps) {
+                if (!p || !p.id || !p.w || !(p.st in cont) || vistos.has(String(p.id))) return false;
+                const id = String(p.id);
+                vistos.add(id); cont[p.st]++;
+                det[id] = { baixo: p.baixo || '', alto: p.alto || '' };
+                frase[id] = p.frase || String(p.w);
+                acao[id] = { moderar: p.moderar || '', fortalecer: p.fortalecer || '' };
+                lista.push({ id, w: String(p.w), st: p.st, nd: !!p.nd, sig: p.sig || '', risco: p.risco || '' });
+            }
+            if (Object.keys(cont).some(k => cont[k] !== 3)) return false;
+            quadros.push(lista);
+        }
+        quadros.forEach((lista, i) => { ACP.QUADROS[i].palavras = lista; });
+        ACP.DETALHE = det; ACP.FRASE = frase; ACP.ACAO = acao;
+        return true;
+    } catch (e) { return false; }
+};

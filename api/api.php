@@ -41,6 +41,7 @@ if (!is_file(__DIR__ . '/config.php')) {
 require __DIR__ . '/config.php';
 require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
+require __DIR__ . '/lib-palavras.php';  // palavras do instrumento cadastradas pela Administração
 require __DIR__ . '/lib-ia.php';        // análise personalizada (Gemini)
 
 const VERSAO = 5;
@@ -75,42 +76,65 @@ function limpar($v): string {
     return mb_substr(trim($v), 0, 200);
 }
 
-/* permutação completa 0..11 em cada quadro (soma 66) */
+/* catálogo de palavras: código => [q (quadro), st (estilo), sig]. Reúne as
+   palavras cadastradas pela Administração (em uso ou já substituídas) e a
+   matriz embutida acima, que vale como reserva. */
+function catalogo(): array { return pal_catalogo(EXPECTED); }
+
+/* Confere uma resposta: cada quadro precisa ter 12 palavras conhecidas, 3 de
+   cada estilo, com os pesos formando a permutação completa 0..11 (soma 66).
+   A estrutura é fixa — 3 por estilo em cada momento — e é ela que sustenta o
+   cálculo; quais são as palavras depende do segmento. */
 function validar_respostas($respostas): ?string {
     if (!is_array($respostas)) return 'invalid_payload';
-    foreach (EXPECTED as $q => $ids) {
-        $pesos = [];
-        foreach ($ids as $id) {
-            if (!isset($respostas[$id]) || !is_numeric($respostas[$id])) return 'invalid_weights_q' . $q;
-            $p = (int)$respostas[$id];
+    $cat = catalogo();
+    $porQuadro = [1 => [], 2 => [], 3 => []];
+    foreach ($respostas as $id => $peso) {
+        if (!isset($cat[$id])) continue;                    // palavra desconhecida: o quadro dela fica incompleto
+        $porQuadro[$cat[$id]['q']][$id] = $peso;
+    }
+    foreach ($porQuadro as $q => $itens) {
+        if (count($itens) !== 12) return 'invalid_weights_q' . $q;
+        $pesos = []; $estilos = ['A' => 0, 'C' => 0, 'P' => 0, 'E' => 0];
+        foreach ($itens as $id => $peso) {
+            if (!is_numeric($peso)) return 'invalid_weights_q' . $q;
+            $p = (int)$peso;
             if ($p < 0 || $p > 11) return 'invalid_weights_q' . $q;
             $pesos[] = $p;
+            $estilos[$cat[$id]['st']]++;
         }
+        if (array_values($estilos) !== [3, 3, 3, 3]) return 'invalid_weights_q' . $q;
         if (count(array_unique($pesos)) !== 12) return 'repeated_weights_q' . $q;
         if (array_sum($pesos) !== 66) return 'bad_sum_q' . $q;
     }
+    if (count($respostas) !== 36) return 'invalid_payload';
     return null;
+}
+
+/* as 36 palavras de uma resposta já conferida, na ordem quadro → estilo:
+   [[quadro, estilo, código, peso], ...] */
+function palavras_da_resposta(array $respostas): array {
+    $cat = catalogo();
+    $ord = ['A' => 0, 'C' => 1, 'P' => 2, 'E' => 3];
+    $l = [];
+    foreach ($respostas as $id => $peso) {
+        if (isset($cat[$id])) $l[] = [$cat[$id]['q'], $cat[$id]['st'], (string)$id, (int)$peso];
+    }
+    usort($l, function ($a, $b) use ($ord) { return [$a[0], $ord[$a[1]]] <=> [$b[0], $ord[$b[1]]]; });
+    return $l;
 }
 
 /* grava o detalhe normalizado (36 linhas, uma por palavra) */
 function gravar_palavras(string $tabela, string $fkCol, int $fkId, array $respostas): void {
     $st = db()->prepare("INSERT INTO {$tabela} ({$fkCol}, quadro, palavra_id, estilo, peso) VALUES (?,?,?,?,?)");
-    foreach (EXPECTED as $q => $ids) {
-        foreach ($ids as $i => $id) {
-            $estilo = $i < 3 ? 'A' : ($i < 6 ? 'C' : ($i < 9 ? 'P' : 'E'));
-            $st->execute([$fkId, $q, $id, $estilo, (int)$respostas[$id]]);
-        }
+    foreach (palavras_da_resposta($respostas) as [$q, $estilo, $id, $peso]) {
+        $st->execute([$fkId, $q, $id, $estilo, $peso]);
     }
 }
 
 function calcular_scores(array $respostas): array {
     $s = ['A' => 0, 'C' => 0, 'P' => 0, 'E' => 0];
-    foreach (EXPECTED as $ids) {
-        foreach ($ids as $i => $id) {
-            $st = $i < 3 ? 'A' : ($i < 6 ? 'C' : ($i < 9 ? 'P' : 'E'));
-            $s[$st] += (int)$respostas[$id];
-        }
-    }
+    foreach (palavras_da_resposta($respostas) as [, $estilo, , $peso]) $s[$estilo] += $peso;
     return $s;
 }
 
@@ -231,7 +255,13 @@ try {
             $faltas = migr_segmentos() ? migr_segmentos_faltas() : [];
             $st['migracao_segmentos'] = !migr_segmentos() ? 'PENDENTE - importe api/migracao-segmentos.sql'
                 : ($faltas ? 'INCOMPLETA - importe de novo api/migracao-segmentos.sql (falta: ' . implode('; ', $faltas) . ')' : 'ok');
-            $st['migracao_administracao'] = tem_coluna('ipa_atividades', 'id') ? 'ok' : 'PENDENTE - importe api/migracao-administracao.sql (registro de atividades)';
+            $faltaAdm = [];
+            if (!tem_coluna('ipa_atividades', 'id')) $faltaAdm[] = 'registro de atividades';
+            if (!pal_disponivel()) $faltaAdm[] = 'palavras do instrumento';
+            $st['migracao_administracao'] = !$faltaAdm ? 'ok'
+                : ((count($faltaAdm) === 2 ? 'PENDENTE - importe' : 'INCOMPLETA - importe de novo') . ' api/migracao-administracao.sql (falta: ' . implode('; ', $faltaAdm) . ')');
+            $st['palavras'] = pal_disponivel() ? ('no banco - Núcleo Duro: ' . (pal_nd() * 12) . ', Núcleo Específico: ' . ((3 - pal_nd()) * 12) . ', total 36')
+                                               : 'matriz embutida no sistema (36 palavras)';
             $st['tempo_de_espera'] = espera_config()['texto'];
             /* documentos que a IA consulta: síntese + 4 estilos + mudança comportamental */
             $refs = glob(__DIR__ . '/referencia/*.md') ?: [];
@@ -286,11 +316,13 @@ try {
         if ($action === 'empresa') {
             $cod = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($_GET['c'] ?? ''));
             if (strlen($cod) < 16) out(['ok' => false, 'code' => 'bad_code']);
-            $st = db()->prepare('SELECT nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1' . ativos() . ' LIMIT 1');
+            $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE codigo = ? AND ativo = 1' . ativos() . ' LIMIT 1');
             $st->execute([$cod]);
-            $nome = $st->fetchColumn();
-            if (!$nome) out(['ok' => false, 'code' => 'not_found']);
-            out(['ok' => true, 'nome' => $nome]);
+            $emp = $st->fetch();
+            if (!$emp) out(['ok' => false, 'code' => 'not_found']);
+            /* matriz = as 36 palavras que valem para o segmento desta empresa
+               (null enquanto as palavras não estiverem no banco: vale a embutida) */
+            out(['ok' => true, 'nome' => $emp['nome'], 'matriz' => pal_matriz(pal_segmento_empresa((int)$emp['id']))]);
         }
 
         /* funcionário pelo código exclusivo do link pessoal (?f=): devolve a
@@ -298,7 +330,8 @@ try {
         if ($action === 'funcionario') {
             $f = resolver_funcionario($_GET['c'] ?? '');
             if (!$f) out(['ok' => false, 'code' => 'not_found']);
-            out(['ok' => true, 'nome' => $f['nome'], 'funcao' => $f['funcao'], 'organizacao' => $f['organizacao']]);
+            out(['ok' => true, 'nome' => $f['nome'], 'funcao' => $f['funcao'], 'organizacao' => $f['organizacao'],
+                 'matriz' => pal_matriz(pal_segmento_empresa((int)$f['empresa_id']))]);
         }
 
         /* nomes da equipe para o seletor do IPA 360° — protegido pelo código
@@ -312,7 +345,8 @@ try {
             if (!$emp) out(['ok' => false, 'code' => 'not_found']);
             $st = db()->prepare('SELECT DISTINCT nome FROM ipa_respostas WHERE empresa_id = ?' . ativos() . ' ORDER BY nome');
             $st->execute([(int)$emp['id']]);
-            out(['ok' => true, 'empresa' => $emp['nome'], 'nomes' => array_column($st->fetchAll(), 'nome')]);
+            out(['ok' => true, 'empresa' => $emp['nome'], 'nomes' => array_column($st->fetchAll(), 'nome'),
+                 'matriz' => pal_matriz(pal_segmento_empresa((int)$emp['id']))]);
         }
 
         if ($action === 'list' || $action === 'list360') {

@@ -30,20 +30,19 @@ function contexto_ia(string $predKey): string {
 
 /* dados comportamentais p/ o prompt (significados, nunca as palavras do instrumento) */
 function dados_do_respondente(array $row, array $respostas): array {
-    $sig = require __DIR__ . '/significados.php';   // id => [sig, estilo, quadro]
+    $sig = require __DIR__ . '/significados.php';   // id => significado (matriz embutida)
+    $cat = catalogo();                              // palavras cadastradas pela Administração
     $s = calcular_scores($respostas);
     [$pred, $regra] = classificar($s);
     $porMomento = [1 => ['A'=>0,'C'=>0,'P'=>0,'E'=>0], 2 => ['A'=>0,'C'=>0,'P'=>0,'E'=>0], 3 => ['A'=>0,'C'=>0,'P'=>0,'E'=>0]];
     $altas = []; $baixas = [];
-    foreach (EXPECTED as $q => $ids) {
-        foreach ($ids as $i => $id) {
-            $st = $i < 3 ? 'A' : ($i < 6 ? 'C' : ($i < 9 ? 'P' : 'E'));
-            $n = (int)$respostas[$id];
-            $porMomento[$q][$st] += $n;
-            $item = ['comportamento' => $sig[$id] ?? $id, 'estilo' => IA_NOMES_ESTILO[$st], 'momento' => IA_MOMENTOS[$q], 'pontuacao' => $n];
-            if ($n >= 9) $altas[] = $item;
-            if ($n <= 2) $baixas[] = $item;
-        }
+    foreach (palavras_da_resposta($respostas) as [$q, $st, $id, $n]) {
+        $porMomento[$q][$st] += $n;
+        /* o significado cadastrado vale mais que o embutido; a palavra em si nunca vai para a IA */
+        $comportamento = ($cat[$id]['sig'] ?? '') !== '' ? $cat[$id]['sig'] : ($sig[$id] ?? 'comportamento sem descrição cadastrada');
+        $item = ['comportamento' => $comportamento, 'estilo' => IA_NOMES_ESTILO[$st], 'momento' => IA_MOMENTOS[$q], 'pontuacao' => $n];
+        if ($n >= 9) $altas[] = $item;
+        if ($n <= 2) $baixas[] = $item;
     }
     arsort($s);
     $predKey = (string)array_key_first($s);

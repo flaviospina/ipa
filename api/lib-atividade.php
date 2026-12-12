@@ -60,6 +60,12 @@ const ATIVIDADES = [
     'funcao_excluir'     => ['Segmentos e funções', 'Excluiu a função', 'ipa_segmento_funcoes', 'nome'],
 
     'config_set'         => ['Configurações', 'Alterou o tempo de espera para novo preenchimento', null, null],
+
+    'palavra_salvar'     => ['Palavras', 'Cadastrou a palavra|Alterou a palavra', 'ipa_palavras', 'palavra'],
+    'palavra_excluir'    => ['Palavras', 'Retirou a palavra', 'ipa_palavras', 'palavra'],
+    'palavras_copiar'    => ['Palavras', 'Copiou o conjunto padrão para o segmento', null, null],
+    'palavras_padrao'    => ['Palavras', 'Voltou a usar o conjunto padrão no segmento', null, null],
+    'palavras_qtd'       => ['Palavras', 'Alterou a quantidade de palavras do Núcleo Duro', null, null],
 ];
 
 /* campos comparados (antes → depois) nas alterações, com o nome que aparece no registro */
@@ -67,6 +73,8 @@ const ATIV_CAMPOS = [
     'nome' => 'nome', 'email' => 'e-mail', 'funcao' => 'função', 'cargo' => 'cargo',
     'area_atuacao' => 'área de atuação', 'segmento' => 'segmento', 'obs' => 'observação',
     'rel_envio' => 'entrega do relatório',
+    'palavra' => 'palavra', 'significado' => 'significado', 'risco' => 'risco', 'uso_baixo' => 'pontuação baixa',
+    'uso_alto' => 'valorização excessiva', 'frase' => 'frase do relatório', 'moderar' => 'como modular', 'fortalecer' => 'como fortalecer',
 ];
 
 /* a tabela do registro existe neste banco? */
@@ -178,7 +186,7 @@ function ativ_concluir(array $resposta): void {
     $ator = ($login) ? ativ_ator() : $a['ator'];   // no login, quem fez só existe depois
     $antes = $a['antes'];
     $id = (int)($data['id'] ?? 0);
-    $depois = ativ_linha($tabela, $id ?: (int)($resposta['id'] ?? 0));
+    $depois = ativ_linha($tabela, (int)($resposta['id'] ?? 0) ?: $id);     // em substituições o item novo tem outro id
     $empresaId = null; $alvo = ''; $detalhe = ''; $acao = $rot[0];
 
     if ($antes && isset($antes['empresa_id'])) $empresaId = (int)$antes['empresa_id'];
@@ -240,6 +248,29 @@ function ativ_concluir(array $resposta): void {
             break;
         case 'func_relatorio':
             if (!empty($resposta['simulado'])) $detalhe = 'envio simulado';
+            break;
+        case 'palavra_salvar':
+        case 'palavra_excluir':
+            $l = $depois ?: $antes;
+            if (!$antes && $action === 'palavra_salvar') { $acao = $rot[0]; $alvo = $l ? (string)$l['palavra'] : (string)($data['palavra'] ?? ''); }
+            elseif ($action === 'palavra_salvar') $acao = !empty($resposta['substituida']) ? 'Substituiu a palavra' : ($rot[1] ?? $rot[0]);
+            if ($l) {
+                $sg = (int)$l['segmento_id'] > 0 ? ativ_linha('ipa_segmentos', (int)$l['segmento_id']) : null;
+                $onde = [1 => 'Início', 2 => 'Durante', 3 => 'Término'][(int)$l['quadro']] . ' · '
+                      . ['A' => 'Atenção', 'C' => 'Comunicação', 'P' => 'Procedimento', 'E' => 'Equilíbrio Dinâmico'][$l['estilo']] . ' · '
+                      . ($l['grupo'] === 'ND' ? 'Núcleo Duro' : 'Núcleo Específico (' . ($sg ? $sg['nome'] : 'conjunto padrão') . ')');
+                $detalhe = $onde . ($detalhe !== '' ? ' — ' . $detalhe : '');
+            }
+            break;
+        case 'palavras_copiar':
+        case 'palavras_padrao':
+            $sg = ativ_linha('ipa_segmentos', (int)($data['segmento_id'] ?? 0));
+            $alvo = $sg ? (string)$sg['nome'] : '';
+            $detalhe = isset($resposta['copiadas']) ? $resposta['copiadas'] . ' palavra(s) copiada(s)' : (int)($resposta['retiradas'] ?? 0) . ' palavra(s) retirada(s)';
+            break;
+        case 'palavras_qtd':
+            $detalhe = 'por estilo em cada momento: de ' . (int)($resposta['antes'] ?? 0) . ' para ' . (int)($resposta['nd_por_estilo'] ?? 0)
+                     . ' (Núcleo Duro: ' . 12 * (int)($resposta['nd_por_estilo'] ?? 0) . '; Núcleo Específico: ' . 12 * (3 - (int)($resposta['nd_por_estilo'] ?? 0)) . '; total 36)';
             break;
         case 'gestor_create':
         case 'func_create':

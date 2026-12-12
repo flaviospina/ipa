@@ -631,6 +631,7 @@ const App = {
                 document.getElementById('f-nome').value = saved.dados.nome;
                 document.getElementById('f-funcao').value = saved.dados.funcao;
             }
+            this.conferirMatriz();
             if (respostas > 0 || saved.screen === 'survey') { this.startSurvey(); }
             else this.goTo(saved.screen === 'welcome' ? 'consent' : saved.screen);
             return true;
@@ -662,6 +663,7 @@ const App = {
             const j = await r.json();
             if (!j || j.ok !== true) { this.avisoSemEmpresa(true, true); return; }
             this.funcionarioCodigo = cod;
+            this.aplicarMatriz(j.matriz);
             const campos = { 'f-nome': j.nome, 'f-funcao': j.funcao, 'f-org': j.organizacao };
             Object.keys(campos).forEach(idc => {
                 const el = document.getElementById(idc);
@@ -691,6 +693,7 @@ const App = {
             const j = await r.json();
             if (!j || j.ok !== true || !j.nome) { this.avisoSemEmpresa(true); return; }
             this.empresaCodigo = cod;
+            this.aplicarMatriz(j.matriz);
             const f = document.getElementById('f-org');
             f.value = j.nome;
             f.readOnly = true;
@@ -703,6 +706,32 @@ const App = {
             dica.textContent = '🏢 Diagnóstico vinculado à sua empresa — preencha apenas o seu nome e a sua função.';
             f.parentElement.appendChild(dica);
         } catch (e) { this.avisoSemEmpresa(true); /* sem confirmação do servidor, o acesso não é liberado */ }
+    },
+
+    /* Palavras do segmento da empresa, cadastradas pela Administração: chegam
+       com a confirmação do acesso e substituem as embutidas no sistema. */
+    aplicarMatriz(m) {
+        if (!m || !ACP.aplicarMatriz(m)) return;
+        this.conferirMatriz();
+        if (this.state.screen === 'survey') this.renderQuadro(this.state.quadroAtual);
+    },
+
+    /* As palavras podem ter mudado desde que este diagnóstico foi começado neste
+       navegador: se alguma escolha guardada não existe mais, a ordenação recomeça
+       do primeiro quadro (a identificação e o aceite são mantidos). */
+    conferirMatriz() {
+        const validos = new Set();
+        ACP.QUADROS.forEach(q => q.palavras.forEach(p => validos.add(p.id)));
+        const sel = this.state.selecoes || {};
+        if ([1, 2, 3].every(n => (sel[n] || []).every(id => validos.has(id)))) return;
+        this.state.selecoes = { 1: [], 2: [], 3: [] };
+        this.state.quadroAtual = 1;
+        this.persist();
+        if (this.state.screen === 'survey') {
+            this.renderQuadro(1);
+            this.updateProgress();
+            Msg.toast('As palavras do diagnóstico foram atualizadas: recomece a ordenação pelo primeiro quadro.');
+        }
     },
 
     avisoSemEmpresa(codigoInvalido, linkPessoal) {
