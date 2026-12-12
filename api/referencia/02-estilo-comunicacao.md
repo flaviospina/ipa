@@ -122,7 +122,7 @@ conversação.\"*
 **ANÁLISE APROFUNDADA DOS QUALIFICADORES DO ESTILO CENTRADO NA
 COMUNICAÇÃO**
 
-No instrumento **IPA -- Indicador da Preferência de Atendimento**, o
+No instrumento **IPA -- Indicador do Perfil de Atendimento**, o
 Estilo Centrado na Comunicação é mapeado através da escolha e valoração
 de 9 palavras qualificadoras específicas, distribuídas rigorosamente em
 conjuntos de 3 palavras para cada um dos momentos do atendimento

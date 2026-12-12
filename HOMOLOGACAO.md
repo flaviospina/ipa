@@ -191,9 +191,10 @@ Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
   indicadores pela pontuação gravada.
 - **Nome do instrumento:** "Indicador do Perfil de Atendimento" (padrão do
   sistema; a Administração pode trocar na aba "Textos e documentos"). Os
-  relatórios já gerados continuam com o nome que tinham quando foram feitos, e
-  os documentos de referência da IA (`api/referencia/`) ainda citam o nome
-  anterior.
+  relatórios já gerados continuam com o nome que tinham quando foram feitos. Os
+  documentos originais de referência da IA (`api/referencia/`) também usam o
+  nome novo; um documento publicado pela Administração na aba "Textos e
+  documentos" vale no lugar do original e não é alterado.
 - **Palavras em ordem aleatória:** nos três momentos do IPA (e no 360°), a
   posição das palavras muda a cada exibição.
 - **Novo nome do quarto estilo:** "Estilo Centrado no Equilíbrio Dinâmico" nas
@@ -203,8 +204,8 @@ Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
 - **Marca ACPE (12/dez/2026):**
   - pasta `marca/` na raiz do sistema, com os ícones (`favicon.*`,
     `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest`), as
-    imagens de compartilhamento (`og-image.jpg`, `og-image-quadrada.jpg`) e as
-    logos (`logo-acpe.png` para fundo claro, `logo-acpe-fundo-escuro.png` para
+    imagens de compartilhamento (`og-image.jpg`, `og-image-quadrada.jpg`), a
+    fonte das capas (`fontes/`) e as logos (`logo-acpe.png` para fundo claro, `logo-acpe-fundo-escuro.png` para
     fundo escuro e para os e-mails);
   - todas as páginas (home, administração, área da empresa, painel,
     questionário, 360° e tutoriais) usam esses ícones, mostram a logo ACPE no
@@ -219,7 +220,18 @@ Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
     `api/lib-entrega.php`. A logo do e-mail é carregada de
     `BASE_URL/marca/logo-acpe-fundo-escuro.png`; com as imagens bloqueadas no
     programa de e-mail, aparece o texto "ACPE". O assunto e o fluxo do n8n não
-    mudaram.
+    mudaram;
+  - **capas dos relatórios, só no arquivo PDF** (nunca na tela): "Síntese
+    Individual" no PDF Resumido, "Análise Individual" no PDF Completo
+    (inclusive o aberto pelo link do e-mail e pelas listas) e "Relatório
+    Executivo · Visão Coletiva" no PDF da visão coletiva. A capa é a primeira
+    página do arquivo, com colaborador ou equipe, empresa e data de emissão;
+    não leva rodapé e não entra na numeração. É montada em
+    `webapp/js/pdf.js`, com a fonte Figtree de `marca/fontes/`. O relatório
+    360° não tem capa.
+- **Aviso de sessão expirada:** na Administração e na Área da Empresa, quando
+  o acesso cai (30 minutos sem uso) aparece "Sua sessão expirou" e a página
+  volta para a tela de entrada, no lugar do código `nao_autorizado`.
 
 A relação dos documentos que alimentam o sistema e o local de cada informação
 está em `docs/DOCUMENTOS-DO-SISTEMA.md`.

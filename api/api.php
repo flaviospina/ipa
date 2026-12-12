@@ -287,10 +287,13 @@ try {
             /* injeta o gerador de PDF direto (cores e gráficos preservados):
                botão flutuante "Baixar PDF" + download automático com &pdf=1 */
             $auto = !empty($_GET['pdf']) ? 'true' : 'false';
-            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=15">'
+            /* nome do instrumento para a capa do PDF (texto pronto para o script) */
+            $instrumento = json_encode(cont_texto('instrumento.nome', 'Indicador do Perfil de Atendimento'),
+                JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=16">'
                  . '<script src="../webapp/js/vendor/jspdf.umd.min.js"></script>'
                  . '<script src="../webapp/js/vendor/html2canvas.min.js"></script>'
-                 . '<script src="../webapp/js/pdf.js?v=15"></script>'
+                 . '<script src="../webapp/js/pdf.js?v=19"></script>'
                  . '<button class="no-pdf" id="btn-pdf-dl" style="position:fixed;right:22px;bottom:22px;z-index:9999;'
                  . 'font:700 14px Inter,system-ui,sans-serif;background:#1e3a8a;color:#fff;border:0;border-radius:999px;'
                  . 'padding:13px 22px;cursor:pointer;box-shadow:0 14px 34px -12px rgba(22,33,58,.6)">⬇️ Baixar PDF</button>'
@@ -300,7 +303,9 @@ try {
                  . 'return PdfGen.nome([org,nome,PdfGen.dataBR(),"Completo"]);}'
                  . 'function baixar(){var capa=document.querySelector(".rp-cover");'
                  . 'var alvo=capa?capa.parentElement:document.body;'
-                 . 'PdfGen.baixarComAviso(alvo,nomeRel(),{rodape:"Relatório IPA - "+((document.querySelector(".rp-nome")||{}).textContent||"")});}'
+                 . 'var txt=function(s){return ((document.querySelector(s)||{}).textContent||"").trim();};'
+                 . 'PdfGen.baixarComAviso(alvo,nomeRel(),{rodape:"Relatório IPA - "+txt(".rp-nome"),'
+                 . 'capa:{tipo:"analise",colaborador:txt(".rp-nome"),empresa:txt(".rp-meta"),instrumento:' . $instrumento . '}});}'
                  . 'document.getElementById("btn-pdf-dl").addEventListener("click",baixar);'
                  . 'if(' . $auto . '){window.addEventListener("load",function(){setTimeout(baixar,600);});}'
                  . '})();</script>';

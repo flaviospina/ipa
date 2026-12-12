@@ -233,7 +233,9 @@ const EstudoColetivo = (function () {
     /* PDF direto: "Organização-análise da equipe-dd-mm-aaaa HHhMM.pdf" */
     function baixarPDF(corpo, empresa) {
         if (!corpo || !corpo.innerHTML.trim()) return;
-        PdfGen.baixarComAviso(corpo, PdfGen.nome([empresa || 'IPA', 'análise da equipe', PdfGen.dataBR()]), { fluxo: true });
+        PdfGen.baixarComAviso(corpo, PdfGen.nome([empresa || 'IPA', 'análise da equipe', PdfGen.dataBR()]),
+            { fluxo: true, capa: { tipo: 'coletiva', empresa: empresa || '', equipe: 'Toda a equipe',
+                                   instrumento: (EstudoColetivo.textos || {})['instrumento.nome'] } });
     }
 
     return { html, baixarPDF };

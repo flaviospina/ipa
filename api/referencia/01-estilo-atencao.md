@@ -68,7 +68,7 @@ Centrado na Atenção apoiam-se nos seguintes pilares:
 
 **ANÁLISE APROFUNDADA DOS QUALIFICADORES DO ESTILO CENTRADO NA ATENÇÃO**
 
-No instrumento IPA -- Indicador da Preferência de Atendimento, a
+No instrumento IPA -- Indicador do Perfil de Atendimento, a
 identificação do Estilo Centrado na Atenção fundamenta-se na escolha e
 pontuação de 9 palavras qualificadoras específicas, organizadas em
 conjuntos de 3 palavras para cada um dos momentos operacionais do

@@ -1170,8 +1170,8 @@ do profissional deve contemplar:
     \"calar para ouvir\" e desenvolver a sensibilidade corporal para ler
     os sinais implícitos de dor, ansiedade ou pressa no cliente.
 
-3.  **Autoconsciência a partir do IPA:** Utilizar o *Indicador da
-    Preferência de Atendimento* como ferramenta de diagnóstico contínuo,
+3.  **Autoconsciência a partir do IPA:** Utilizar o *Indicador do
+    Perfil de Atendimento* como ferramenta de diagnóstico contínuo,
     tomando consciência das próprias tendências comportamentais para
     planejar ações de melhoria.
 

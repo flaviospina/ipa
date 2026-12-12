@@ -106,7 +106,7 @@ ao profissionalismo e à confiabilidade do prestador e da instituição.
 **Análise aprofundada dos qualificadores do estilo centrado no
 procedimento**
 
-O instrumento IPA -- Indicador da Preferência de Atendimento permite
+O instrumento IPA -- Indicador do Perfil de Atendimento permite
 identificar a prevalência do Estilo Centrado no Procedimento através da
 pontuação atribuída às escolhas das palavras qualificadoras distribuídas
 ao longo dos três momentos do atendimento. A seguir, apresenta-se a

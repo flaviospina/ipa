@@ -298,8 +298,8 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
-    <script src="../webapp/js/pdf.js?v=15"></script>
-    <script src="../webapp/js/estudo.js?v=18"></script>
+    <script src="../webapp/js/pdf.js?v=19"></script>
+    <script src="../webapp/js/estudo.js?v=19"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa
@@ -320,7 +320,34 @@
             if (this.csrf) body.csrf = this.csrf;
             const r = await fetch(API, { method: 'POST', credentials: 'same-origin',
                 headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
-            return r.json();
+            const j = await r.json();
+            if (j && j.code === 'nao_autorizado' && this.logado && body.action !== 'ping' && await this.sessaoCaiu()) {
+                return new Promise(() => {});                 // a página vai recarregar: nada mais é mostrado
+            }
+            return j;
+        },
+        /* Pedido recusado por falta de acesso: confere se a sessão caiu (30 minutos
+           sem uso). Se caiu, avisa UMA vez e volta para a tela de entrada; se o
+           acesso continua valendo, quem chamou mostra a própria mensagem. */
+        sessaoCaiu() {
+            if (!this.conferindoSessao) {
+                this.conferindoSessao = (async () => {
+                    let s = null;
+                    try {
+                        const r = await fetch(API, { method: 'POST', credentials: 'same-origin',
+                            headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'ping' }) });
+                        s = await r.json();
+                    } catch (e) { s = null; }
+                    /* acesso ainda válido, ou sem conexão: não é sessão expirada */
+                    if (!s || (s.ok && (s.gestor || s.admin))) { this.conferindoSessao = null; return false; }
+                    await Msg.fire({ icon: 'info', titulo: 'Sua sessão expirou',
+                        html: 'Por segurança, o acesso é encerrado após 30 minutos sem uso. Entre novamente para continuar.',
+                        confirmText: 'Entrar novamente' });
+                    location.reload();
+                    return true;
+                })();
+            }
+            return this.conferindoSessao;
         },
         esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); },
         async init() {
@@ -344,6 +371,7 @@
         },
         async sair() { await this.post({ action: 'logout' }); location.reload(); },
         async entrar(g) {
+            this.logado = true;
             document.getElementById('tela-login').classList.add('hidden');
             document.getElementById('tela-dash').classList.remove('hidden');
             document.getElementById('btn-sair').classList.remove('hidden');

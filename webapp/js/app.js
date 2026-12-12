@@ -469,12 +469,14 @@ const App = {
     baixarResumido() {
         if (!this.ultimoR) return;
         PdfGen.baixarComAviso(Engine.renderResumo(this.state.dados, this.ultimoR, { entrega: this.entrega }),
-            this.nomePDF('Resumido'), { ajustarPagina: true });
+            this.nomePDF('Resumido'), { ajustarPagina: true,
+              capa: { tipo: 'sintese', colaborador: this.state.dados.nome, empresa: this.state.dados.org } });
     },
     baixarCompleto() {
         if (!this.completoHtml || !this.podeCompleto()) return;
         PdfGen.baixarComAviso(this.completoHtml, this.nomePDF('Completo'),
-            { rodape: 'Relatório IPA - ' + this.state.dados.nome });
+            { rodape: 'Relatório IPA - ' + this.state.dados.nome,
+              capa: { tipo: 'analise', colaborador: this.state.dados.nome, empresa: this.state.dados.org } });
     },
     baixarPDFAtual() {
         if (!this.ultimoR) return window.print();

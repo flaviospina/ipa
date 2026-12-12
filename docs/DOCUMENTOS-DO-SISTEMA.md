@@ -138,7 +138,7 @@ As senhas são guardadas somente como código criptográfico (hash), nunca em te
 | Local | O que guarda |
 |---|---|
 | `api/arquivos/empresa-N/` | Cópia em HTML de cada relatório completo, separada por empresa (os sem empresa vão para `api/arquivos/avulsos/`); acesso direto bloqueado |
-| `marca/` | Logos, ícones e imagens de compartilhamento da marca ACPE, usados por todas as páginas e pelos e-mails |
+| `marca/` | Logos, ícones, imagens de compartilhamento e fonte das capas da marca ACPE, usados por todas as páginas, pelos e-mails e pelas capas dos PDFs |
 | `api/config.php` | Dados de acesso ao banco, chaves do administrador e do painel, chave da IA e endereço do n8n. Não vai para o repositório |
 
 ### 4.3 Navegador do respondente
