@@ -38,6 +38,7 @@ if (!is_file(__DIR__ . '/config.php')) {
 require __DIR__ . '/config.php';
 require __DIR__ . '/lib-comum.php';     // exclusão reversível + configurações gerais
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
+require __DIR__ . '/lib-atividade.php'; // registro de atividades (quem fez o quê e quando)
 
 const SESSAO_MINUTOS = 30;
 const LOGIN_MAX_FALHAS = 5;
@@ -51,6 +52,7 @@ function admin_key(): string {
 }
 
 function out(array $o, int $http = 200): void {
+    ativ_concluir($o);                      // registro de atividades da ação que está respondendo
     http_response_code($http);
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
@@ -187,6 +189,7 @@ try {
     $data = json_decode(file_get_contents('php://input'), true);
     if (!is_array($data)) out(['ok' => false, 'code' => 'invalid_json']);
     $action = (string)($data['action'] ?? '');
+    ativ_preparar($action, $data);
 
     /* ===== estado da sessão (para as páginas restaurarem o contexto) ===== */
     if ($action === 'ping') {
@@ -618,6 +621,7 @@ try {
         if (preg_match('/-([a-f0-9]{8})\.html$/', $nome, $mm) && isset(arquivos_ocultos($empresaId)[$mm[1]])) {
             out(['ok' => false, 'code' => 'not_found'], 404);
         }
+        ativ_registrar('Registros de IPA', 'Baixou o relatório arquivado', $nome, '', $empresaId);
         header('Content-Type: text/html; charset=utf-8');
         header('Content-Disposition: attachment; filename="' . $nome . '"');
         header('X-Content-Type-Options: nosniff');
@@ -959,6 +963,52 @@ try {
         cfg_set('espera_valor', (string)$valor);
         cfg_set('espera_unidade', $unidade);
         out(['ok' => true, 'texto' => espera_config()['texto']]);
+    }
+
+    /* ===== REGISTRO DE ATIVIDADES (somente administrador; só leitura) =====
+       Filtros: período (datas no horário de Brasília), quem fez, categoria,
+       empresa e texto livre. Não existe ação que altere ou apague o registro. */
+    if ($action === 'atividade_list') {
+        exigir_admin();
+        if (!ativ_disponivel()) out(['ok' => false, 'code' => 'migracao_pendente',
+            'dica' => 'Importe o arquivo api/migracao-administracao.sql no phpMyAdmin para ativar o registro de atividades.']);
+        $br = new DateTimeZone('America/Sao_Paulo'); $utc = new DateTimeZone('UTC');
+        $where = []; $p = [];
+        foreach (['de' => ['>=', '00:00:00'], 'ate' => ['<=', '23:59:59']] as $k => [$op, $hora]) {
+            $d = (string)($data[$k] ?? '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) {
+                $dt = new DateTime($d . ' ' . $hora, $br);
+                $where[] = "criado_em {$op} ?"; $p[] = $dt->setTimezone($utc)->format('Y-m-d H:i:s');
+            }
+        }
+        $quem = limpar($data['quem'] ?? '');
+        if ($quem !== '') { $where[] = 'ator_nome LIKE ?'; $p[] = '%' . $quem . '%'; }
+        $cat = limpar($data['categoria'] ?? '');
+        if ($cat !== '') { $where[] = 'categoria = ?'; $p[] = $cat; }
+        $emp = (int)($data['empresa_id'] ?? 0);
+        if ($emp > 0) { $where[] = 'empresa_id = ?'; $p[] = $emp; }
+        $txt = limpar($data['texto'] ?? '');
+        if ($txt !== '') { $where[] = '(acao LIKE ? OR alvo LIKE ? OR detalhe LIKE ?)'; array_push($p, "%{$txt}%", "%{$txt}%", "%{$txt}%"); }
+        $w = $where ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+        $st = db()->prepare('SELECT COUNT(*) FROM ipa_atividades' . $w);
+        $st->execute($p);
+        $total = (int)$st->fetchColumn();
+        $porPagina = !empty($data['exportar']) ? 5000 : 100;
+        $pagina = max(1, (int)($data['pagina'] ?? 1));
+        $st = db()->prepare('SELECT id, criado_em, ator_tipo, ator_nome, empresa_nome, categoria, acao, alvo, detalhe, ip
+                             FROM ipa_atividades' . $w . ' ORDER BY id DESC LIMIT ' . $porPagina . ' OFFSET ' . (($pagina - 1) * $porPagina));
+        $st->execute($p);
+        $rows = $st->fetchAll();
+        foreach ($rows as &$r) {
+            $r['id'] = (int)$r['id'];
+            $r['quando'] = (new DateTime($r['criado_em'], $utc))->setTimezone($br)->format('d/m/Y H:i:s');
+            unset($r['criado_em']);
+        }
+        unset($r);
+        $cats = array_values(array_unique(array_map(function ($x) { return $x[0]; }, ATIVIDADES)));
+        sort($cats);
+        out(['ok' => true, 'rows' => $rows, 'total' => $total, 'pagina' => $pagina, 'por_pagina' => $porPagina, 'categorias' => $cats]);
     }
 
     out(['ok' => false, 'code' => 'acao_desconhecida']);

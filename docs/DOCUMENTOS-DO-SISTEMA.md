@@ -127,6 +127,7 @@ Estão em espera por decisão do Flávio, até a conversa com o Zuvela. Outros p
 | `ipa_funcionarios` | Funcionários cadastrados pela empresa: segmento, função (da lista do segmento), cargo (digitado), área e o código do link pessoal |
 | `ipa_segmentos` e `ipa_segmento_funcoes` | Segmentos e as funções de cada um, definidos pelo administrador |
 | `ipa_config` | Configurações gerais, como o tempo de espera para um novo preenchimento |
+| `ipa_atividades` | Registro de atividades: quem fez o quê e quando (entradas, cadastros, alterações, exclusões, convites e envios). Somente leitura |
 
 As senhas são guardadas somente como código criptográfico (hash), nunca em texto. Itens excluídos pelo administrador não são apagados: recebem uma marca (`excluido_em`) e deixam de aparecer nas telas e de entrar nos cálculos.
 

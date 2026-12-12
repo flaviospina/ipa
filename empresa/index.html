@@ -142,7 +142,21 @@
 
         <div class="abas no-print">
             <button class="aba on" id="aba-ind" onclick="Emp.aba('ind')">📊 Indicadores e relatórios</button>
+            <button class="aba" id="aba-col" onclick="Emp.aba('col')">📈 Visão coletiva da equipe</button>
             <button class="aba" id="aba-func" onclick="Emp.aba('func')">👥 Funcionários e convites</button>
+        </div>
+
+        <!-- ABA: VISÃO COLETIVA (o mesmo estudo que o administrador vê, só desta empresa) -->
+        <div id="sec-col" class="hidden">
+            <div class="card" id="card-estudo">
+                <div class="row no-print" style="justify-content:space-between;align-items:center">
+                    <h2 style="margin:0" id="estudo-titulo">Visão coletiva</h2>
+                    <div style="flex:0"><button class="btn btn-sm" id="btn-estudo-pdf" onclick="Emp.baixarEstudoPDF()">Baixar estudo em PDF</button></div>
+                </div>
+                <p class="muted no-print" style="margin:8px 0 0">Estudo da equipe calculado a partir dos diagnósticos IPA já registrados dos profissionais da sua organização: distribuição dos estilos, média do grupo, cada pessoa em relação à média, flexibilidade, momentos do atendimento e recomendações comuns.</p>
+                <div id="estudo-corpo"></div>
+            </div>
+            <p class="lgpd">Tratamento de dados conforme a LGPD: este estudo destina-se exclusivamente ao programa de desenvolvimento da equipe. Não repasse o arquivo a pessoas não autorizadas.</p>
         </div>
 
         <!-- ABA: INDICADORES E RELATÓRIOS -->
@@ -271,6 +285,10 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+    <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
+    <script src="../webapp/js/vendor/html2canvas.min.js"></script>
+    <script src="../webapp/js/pdf.js?v=15"></script>
+    <script src="../webapp/js/estudo.js?v=16"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa
@@ -324,16 +342,29 @@
             this.dados = r;
             document.getElementById('d-empresa').textContent = r.empresa.nome;
             this.render();
+            this.renderEstudo();
             this.carregarArquivos();
             this.carregarFuncionarios();
         },
 
         /* ===================== FUNCIONÁRIOS E CONVITES ===================== */
         aba(qual) {
-            document.getElementById('sec-ind').classList.toggle('hidden', qual !== 'ind');
-            document.getElementById('sec-func').classList.toggle('hidden', qual !== 'func');
-            document.getElementById('aba-ind').classList.toggle('on', qual === 'ind');
-            document.getElementById('aba-func').classList.toggle('on', qual === 'func');
+            ['ind', 'col', 'func'].forEach(x => {
+                document.getElementById('sec-' + x).classList.toggle('hidden', qual !== x);
+                document.getElementById('aba-' + x).classList.toggle('on', qual === x);
+            });
+        },
+        /* ===================== VISÃO COLETIVA DA EQUIPE ===================== */
+        renderEstudo() {
+            const r = this.dados;
+            document.getElementById('estudo-titulo').textContent = 'Visão coletiva — ' + r.empresa.nome;
+            const tem = (r.funcionarios || []).length > 0;
+            document.getElementById('btn-estudo-pdf').classList.toggle('hidden', !tem);
+            document.getElementById('estudo-corpo').innerHTML = tem ? EstudoColetivo.html(r)
+                : '<p class="muted" style="margin-top:14px">Nenhum profissional da sua organização respondeu o IPA ainda. O estudo aparece aqui assim que houver o primeiro diagnóstico.</p>';
+        },
+        baixarEstudoPDF() {
+            EstudoColetivo.baixarPDF(document.getElementById('estudo-corpo'), this.dados.empresa.nome);
         },
         linkPessoal(codigo) { return new URL('../webapp/index.html?f=' + codigo, location.href).href; },
         async carregarFuncionarios() {

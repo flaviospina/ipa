@@ -26,7 +26,7 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
 5. **Relatórios arquivados.** Copie a pasta `api/arquivos/` da produção para
    `ipa-hml/api/arquivos/` (relatórios em HTML separados por empresa).
 6. **Recursos novos (só na homologação).** No phpMyAdmin, no banco **da
-   homologação**, importe estes dois arquivos, nesta ordem:
+   homologação**, importe estes três arquivos, nesta ordem:
    - `api/migracao-funcionarios.sql`: tabela `ipa_funcionarios`, três colunas
      em `ipa_respostas` e uma em `ipa_empresas`.
    - `api/migracao-segmentos.sql`: tabelas `ipa_segmentos`,
@@ -36,12 +36,15 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
      `ipa_empresas`, `ipa_gestores`, `ipa_funcionarios`, `ipa_respostas` e
      `ipa_360`. **Se você a importou antes de 12/dez/2026, importe de novo**:
      só o cargo e a exclusão das avaliações 360° serão acrescentados.
+   - `api/migracao-administracao.sql`: tabela `ipa_atividades` (registro de
+     atividades: quem fez o quê e quando).
 
-   As duas só acrescentam: nada do que veio da produção é apagado ou alterado.
+   As três só acrescentam: nada do que veio da produção é apagado ou alterado.
    Podem ser importadas mais de uma vez sem erro, e cada uma termina com uma
    tabela de conferência.
 7. **Conferir.** Abra `ipa-hml/api/api.php?action=status`: deve mostrar o banco
-   conectado, `migracao_funcionarios: ok` e `migracao_segmentos: ok`. A mesma
+   conectado, `migracao_funcionarios: ok`, `migracao_segmentos: ok` e
+   `migracao_administracao: ok`. A mesma
    tela informa o tempo de espera em vigor e se a IA e o envio de e-mails estão
    configurados.
 
@@ -82,6 +85,26 @@ sistema de produção:
   aba "Relatórios por empresa" do administrador mostrar sempre os profissionais
   daquela empresa, qualquer que fosse a empresa escolhida. Um pedido que cite
   outra empresa sem sessão de administrador agora é recusado.
+
+Controles da Administração (em etapas):
+
+- **Área da Empresa → aba "Visão coletiva da equipe":** o responsável vê o
+  estudo coletivo da própria empresa e baixa o PDF, sem depender do
+  administrador. É o mesmo estudo da aba "Relatórios por empresa" da
+  Administração (o cálculo fica em `webapp/js/estudo.js`, usado pelas duas
+  telas). Não depende de migração.
+- **Administração → aba "Registro de atividades":** quem fez o quê e quando —
+  entradas (inclusive as recusadas), cadastros, alterações com "antes → depois",
+  exclusões, restaurações, convites e envios, da Administração e da Área da
+  Empresa. Filtros por período, pessoa, tipo, empresa e texto; exporta planilha
+  CSV. Somente leitura: não existe ação que altere ou apague o registro, e
+  senhas e códigos de acesso nunca são gravados. Depende de
+  `api/migracao-administracao.sql`; sem ela, nada é registrado e o restante
+  funciona normalmente. Quem entra pela chave mestra aparece como "Chave
+  mestra": para identificar cada pessoa, use contas próprias de administrador.
+- **Próximas etapas (ainda não feitas):** página de palavras (Núcleo Duro e
+  Núcleo Específico por segmento), envio de documentos dos estilos e editor dos
+  textos fixos do relatório.
 
 Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
 

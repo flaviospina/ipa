@@ -231,6 +231,7 @@ try {
             $faltas = migr_segmentos() ? migr_segmentos_faltas() : [];
             $st['migracao_segmentos'] = !migr_segmentos() ? 'PENDENTE - importe api/migracao-segmentos.sql'
                 : ($faltas ? 'INCOMPLETA - importe de novo api/migracao-segmentos.sql (falta: ' . implode('; ', $faltas) . ')' : 'ok');
+            $st['migracao_administracao'] = tem_coluna('ipa_atividades', 'id') ? 'ok' : 'PENDENTE - importe api/migracao-administracao.sql (registro de atividades)';
             $st['tempo_de_espera'] = espera_config()['texto'];
             /* documentos que a IA consulta: síntese + 4 estilos + mudança comportamental */
             $refs = glob(__DIR__ . '/referencia/*.md') ?: [];
