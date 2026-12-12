@@ -82,7 +82,11 @@ $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 /* Cada instalação (pasta do sistema) tem o seu próprio cookie e a sua própria
    sessão: produção e homologação no mesmo domínio NÃO compartilham login. */
 $instalacao = substr(hash('sha256', __DIR__), 0, 10);
-session_name('IPASESS_' . $instalacao);
+/* A Administração e a Área da Empresa também têm sessões separadas: abrir as
+   duas no mesmo navegador não faz um acesso substituir o outro. Cada página
+   informa a sua área no endereço (?area=admin | ?area=empresa). */
+$area = (($_GET['area'] ?? '') === 'admin') ? 'A' : 'E';
+session_name('IPASESS_' . $instalacao . $area);
 session_set_cookie_params([
     'lifetime' => 0, 'path' => '/', 'httponly' => true,
     'secure' => $https, 'samesite' => 'Strict',
@@ -140,6 +144,15 @@ function gestor_id(): int { return (int)($_SESSION['gestor_id'] ?? 0); }
 function empresa_sessao(): int { return (int)($_SESSION['empresa_id'] ?? 0); }
 function exigir_admin(): void { if (!e_admin()) out(['ok' => false, 'code' => 'nao_autorizado'], 401); }
 function exigir_login(): void { if (!e_admin() && !gestor_id()) out(['ok' => false, 'code' => 'nao_autorizado'], 401); }
+/* Empresa de uma consulta: o administrador informa qual; o responsável só
+   enxerga a sua. Um pedido que cita OUTRA empresa sem sessão de administrador
+   é recusado — nunca respondido com os dados da empresa da sessão. */
+function empresa_da_consulta(array $data): int {
+    $pedida = (int)($data['empresa_id'] ?? 0);
+    if (e_admin()) return $pedida;
+    if ($pedida > 0 && $pedida !== empresa_sessao()) out(['ok' => false, 'code' => 'nao_autorizado'], 401);
+    return empresa_sessao();
+}
 
 /* ---------- proteção contra força bruta ---------- */
 function falhas_recentes(string $ip, string $email): int {
@@ -460,7 +473,7 @@ try {
     /* ===== painel da empresa (GESTOR; admin pode informar empresa_id) ===== */
     if ($action === 'dash') {
         exigir_login();
-        $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
+        $empresaId = empresa_da_consulta($data);
         if ($empresaId <= 0) out(['ok' => false, 'code' => 'empresa_invalida']);
 
         $st = db()->prepare('SELECT id, nome, codigo, ativo FROM ipa_empresas WHERE id = ? LIMIT 1');
@@ -529,7 +542,7 @@ try {
        para o relatório consolidado (gap auto × percepção). ===== */
     if ($action === 'rel360') {
         exigir_login();
-        $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
+        $empresaId = empresa_da_consulta($data);
         $nome = limpar($data['nome'] ?? '');
         if ($empresaId <= 0 || $nome === '') out(['ok' => false, 'code' => 'dados_invalidos']);
 
@@ -576,7 +589,7 @@ try {
        validados contra path traversal e o download sai como anexo. */
     if ($action === 'arquivos_list') {
         exigir_login();
-        $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
+        $empresaId = empresa_da_consulta($data);
         if ($empresaId <= 0) out(['ok' => false, 'code' => 'empresa_invalida']);
         $dir = __DIR__ . '/arquivos/empresa-' . $empresaId;
         $ocultos = arquivos_ocultos($empresaId);
@@ -595,7 +608,7 @@ try {
 
     if ($action === 'arquivo') {
         exigir_login();
-        $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
+        $empresaId = empresa_da_consulta($data);
         $nome = basename((string)($data['nome'] ?? ''));
         if ($empresaId <= 0 || !preg_match('/^[A-Za-z0-9._-]+\.html$/', $nome)) {
             out(['ok' => false, 'code' => 'arquivo_invalido']);
@@ -622,7 +635,7 @@ try {
        ===================================================================== */
     if (strpos($action, 'func_') === 0 || strpos($action, 'entrega_') === 0) {
         exigir_login();
-        $empresaId = e_admin() ? (int)($data['empresa_id'] ?? 0) : empresa_sessao();
+        $empresaId = empresa_da_consulta($data);
         if ($empresaId <= 0) out(['ok' => false, 'code' => 'empresa_invalida']);
         $st = db()->prepare('SELECT id, nome FROM ipa_empresas WHERE id = ? LIMIT 1');
         $st->execute([$empresaId]);

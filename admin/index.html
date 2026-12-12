@@ -359,7 +359,7 @@
     <script src="../webapp/js/pdf.js?v=15"></script>
     <script src="../webapp/js/msg.js"></script>
     <script>
-    const API = '../api/admin.php';
+    const API = '../api/admin.php?area=admin';   // sessão própria da Administração
     const Admin = {
         /* Visão coletiva em PDF direto:
            "Organização-análise da equipe-dd-mm-aaaa HHhMM.pdf" */
@@ -908,7 +908,14 @@
             if (!empresaId) { tb.innerHTML = '<tr><td colspan="8" class="muted">Selecione uma empresa acima.</td></tr>'; titulo.textContent = 'Profissionais'; document.getElementById('card-estudo').classList.add('hidden'); return; }
             tb.innerHTML = '<tr><td colspan="8" class="muted">Carregando…</td></tr>';
             const r = await this.post({ action: 'dash', empresa_id: empresaId });
-            if (!r.ok) { tb.innerHTML = '<tr><td colspan="8" class="muted">Não foi possível consultar. Entre novamente.</td></tr>'; return; }
+            /* a empresa pode ter sido trocada enquanto a consulta estava em curso: vale só a última escolha */
+            if (parseInt(document.getElementById('rel-emp').value, 10) !== empresaId) return;
+            if (!r.ok || !r.empresa || r.empresa.id !== empresaId) {
+                tb.innerHTML = '<tr><td colspan="8" class="muted">Não foi possível consultar esta empresa. Saia e entre novamente na Administração.</td></tr>';
+                titulo.textContent = 'Profissionais';
+                document.getElementById('card-estudo').classList.add('hidden');
+                return;
+            }
             this.registros = r.funcionarios;
             this.carregarCadastroEmpresa(empresaId, r.excluidos || []);
             const CORES = { 'Atenção': '#d9a400', 'Comunicação': '#e8401a', 'Procedimento': '#2952cc', 'Equilibrado': '#0e9f6e' };

@@ -76,6 +76,12 @@ sistema de produção:
   respostas), com textos de referência em `api/referencia/`.
 - **Login independente por pasta:** produção e homologação no mesmo domínio não
   compartilham sessão.
+- **Login independente por área:** a Administração e a Área da Empresa têm
+  sessões separadas. Abrir as duas no mesmo navegador não faz um acesso
+  substituir o outro — antes, entrar como responsável de uma empresa fazia a
+  aba "Relatórios por empresa" do administrador mostrar sempre os profissionais
+  daquela empresa, qualquer que fosse a empresa escolhida. Um pedido que cite
+  outra empresa sem sessão de administrador agora é recusado.
 
 Recursos criados já neste branch (dependem de `api/migracao-segmentos.sql`):
 
