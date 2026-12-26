@@ -202,7 +202,13 @@ function ia_gemini(string $prompt, int $maxTokens, ?array $schema, int $timeout,
         return ['ok' => false, 'code' => 'ia_http_' . $http,
                 'dica' => mb_substr($ultimoErro, 0, 200)];
     }
-    $dados = json_decode($j['candidates'][0]['content']['parts'][0]['text'], true);
+    $texto = (string)$j['candidates'][0]['content']['parts'][0]['text'];
+    $dados = json_decode($texto, true);
+    if (!is_array($dados)) {
+        /* alguns modelos cercam o JSON com marcas de código ou uma frase: aproveita o objeto */
+        $ini = strpos($texto, '{'); $fim = strrpos($texto, '}');
+        if ($ini !== false && $fim !== false && $fim > $ini) $dados = json_decode(substr($texto, $ini, $fim - $ini + 1), true);
+    }
     if (!is_array($dados)) return ['ok' => false, 'code' => 'ia_json_invalido'];
     return ['ok' => true, 'dados' => $dados, 'modelo' => $modeloOk];
 }

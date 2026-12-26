@@ -277,6 +277,23 @@ main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 80px; }
 .rp-ia h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
 .rp-ia p { margin: 0 0 12px; font-family: var(--serif); font-size: 15px; line-height: 1.7; color: #2a3350; text-align: justify; }
 .rp-ia p:last-child { margin-bottom: 0; }
+/* análise por seções: plano de ação personalizado e seção ainda sem texto */
+.rp-ia-plano .rp-plan { margin: 0; }
+.rp-ia-plano .rp-plan li div { font-family: var(--serif); font-size: 15px; line-height: 1.7; color: #2a3350; }
+.rp-ia-espera { background: #f6f8fd; border-style: dashed; }
+.rp-ia-espera .rp-ia-sit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; font-family: var(--sans, inherit); font-size: 13.5px; text-align: left; }
+.rp-ia-etiqueta { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e4e8ef; color: #4b5772; }
+.rp-ia-espera[data-estado="gerando"] .rp-ia-etiqueta { background: #eaf0fe; color: #1e3a8a; }
+.rp-ia-espera[data-estado="falhou"] .rp-ia-etiqueta,
+.rp-ia-espera[data-estado="indisponivel"] .rp-ia-etiqueta { background: #fff4d6; color: #7a5200; }
+.rp-ia-linha { display: block; height: 11px; border-radius: 6px; margin: 9px 0; background: #e4e8ef; }
+.rp-ia-linha-curta { width: 62%; }
+.rp-ia-espera[data-estado="gerando"] .rp-ia-linha { background: linear-gradient(90deg, #e4e8ef 25%, #d3dcf0 37%, #e4e8ef 63%); background-size: 400% 100%; animation: rp-ia-onda 1.6s ease-in-out infinite; }
+@keyframes rp-ia-onda { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+.ia-prog { display: block; height: 6px; border-radius: 3px; background: #c7d6f8; overflow: hidden; margin: 2px 0; }
+.ia-prog span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s cubic-bezier(.22,1,.36,1); }
+@media print { .rp-ia-espera { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rp-ia-espera[data-estado="gerando"] .rp-ia-linha { animation: none; } .ia-prog span { transition: none; } }
 
 .rp-plan { counter-reset: plan; list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 12px; }
 .rp-plan li { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border-radius: var(--radius); padding: 14px 18px; font-size: 14px; }

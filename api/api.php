@@ -300,7 +300,7 @@ try {
             /* nome do instrumento para a capa do PDF (texto pronto para o script) */
             $instrumento = json_encode(cont_texto('instrumento.nome', 'Indicador do Perfil de Atendimento'),
                 JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
-            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=16">'
+            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=17">'
                  . '<script src="../webapp/js/vendor/jspdf.umd.min.js"></script>'
                  . '<script src="../webapp/js/vendor/html2canvas.min.js"></script>'
                  . '<script src="../webapp/js/pdf.js?v=19"></script>'
@@ -424,6 +424,13 @@ try {
                     $rid = (int)$sr->fetchColumn();
                 }
                 arquivar_em_disco($cid, $rid ? ia_preencher_relatorio($html, $rid) : $html);
+                /* tela antiga (em cache) arquiva o relatório já com os textos e sem
+                   marcadores: as seções que entraram na fila no envio não têm onde
+                   aparecer — saem da fila para a tarefa agendada não gerá-las à toa */
+                if (!$rid && ia_secoes_ativo()) {
+                    db()->prepare("DELETE s FROM ipa_ia_secoes s JOIN ipa_respostas r ON r.id = s.resposta_id
+                                   WHERE r.cliente_id = ? AND s.estado = 'pendente' AND s.tentativas = 0")->execute([$cid]);
+                }
             } catch (Throwable $e) { /* o arquivo em disco é um extra: nunca derruba o arquivamento no banco */ }
         }
         $resposta = ['ok' => $okArch, 'code' => $okArch ? 'archived' : 'not_found'];

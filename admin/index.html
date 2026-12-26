@@ -1160,7 +1160,9 @@
                 <td><strong>${this.esc(d.nome)}</strong><br><span class="muted">${this.esc(d.uso)}</span></td>
                 <td>${d.publicado
                     ? `<span class="tag tag-on">Atualizado</span> ${this.esc(d.quando)}${d.autor ? ' · ' + this.esc(d.autor) : ''}${d.arquivo ? `<br><span class="muted">arquivo: ${this.esc(d.arquivo)}</span>` : ''}`
-                    : '<span class="muted">Original do sistema</span>'}</td>
+                    : (d.caracteres_original
+                        ? '<span class="muted">Original do sistema</span>'
+                        : '<span class="tag tag-pend">Ainda não publicado</span><br><span class="muted">Enquanto isso, a análise usa o documento inteiro do estilo</span>')}</td>
                 <td style="white-space:nowrap">${this.num(d.caracteres)} caracteres</td>
                 <td style="white-space:nowrap;text-align:right">
                     <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.verDoc('${d.chave}')">Ver</button>

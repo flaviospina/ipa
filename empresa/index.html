@@ -87,6 +87,9 @@
         .tag { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:800; }
         .tag-on { background:#e7f6ef; color:var(--ok); } .tag-off { background:#fdeceb; color:var(--danger); }
         .tag-pend { background:#fff4d6; color:#8a6400; }
+        .tag-ia { background:#eaf0fe; color:#1e3a8a; }
+        button.lnk { background:none; border:0; padding:2px 0; font:inherit; font-size:12px; font-weight:700; color:var(--accent); cursor:pointer; text-decoration:underline; }
+        button.lnk:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
         .opcao { display:flex; gap:10px; align-items:flex-start; font-weight:600; margin:0 0 10px; cursor:pointer; }
         .opcao input { width:auto; margin-top:3px; }
         a.rel { color:var(--accent); font-weight:700; }
@@ -260,6 +263,11 @@
                     <input type="radio" name="cfg-rel" value="auto" onchange="Emp.salvarEntrega()">
                     <span><strong>Automaticamente, por e-mail, ao final do preenchimento</strong><br>
                     <span class="muted" style="font-weight:400">Assim que o funcionário conclui o IPA, o sistema envia o relatório completo para o e-mail dele, sem você precisar fazer nada.</span></span>
+                </label>
+                <label class="opcao">
+                    <input type="radio" name="cfg-rel" value="auto_ia" onchange="Emp.salvarEntrega()">
+                    <span><strong>Automaticamente, por e-mail, quando a análise personalizada ficar pronta</strong><br>
+                    <span class="muted" style="font-weight:400">O e-mail sai alguns minutos depois, já com a análise personalizada escrita. Se ela demorar além do previsto, o relatório é enviado mesmo assim.</span></span>
                 </label>
                 <label class="opcao" style="margin:0">
                     <input type="radio" name="cfg-rel" value="gestor" onchange="Emp.salvarEntrega()" checked>
@@ -439,6 +447,7 @@
                     ? `<span class="tag tag-on">Respondido ${this.esc(String(f.respondido_em).slice(0, 10))}</span>` +
                       (f.link_rel ? `<br><a class="rel" href="${f.link_rel}" target="_blank" rel="noopener" style="font-size:12px">Ver relatório →</a>
                        &nbsp;<a class="rel" href="${f.link_rel}&pdf=1" target="_blank" rel="noopener" style="font-size:12px">Baixar PDF ⤓</a>` : '') +
+                      this.iaSituacao(f) +
                       (f.rel_email_em ? `<br><span class="muted" style="font-size:11.5px">Relatório enviado por e-mail</span>` : '')
                     : (f.ativo ? '<span class="tag tag-pend">Pendente</span>' : '<span class="tag tag-off">Inativo</span>')}</td>
                 <td style="white-space:nowrap">
@@ -560,6 +569,71 @@
             this.resultadoEnvio(await this.post({ action: 'func_relatorio', id }).catch(() => null));
             this.carregarFuncionarios();
         },
+        /* situação da análise personalizada do relatório (análise por seções) */
+        iaSituacao(f) {
+            const ia = f.ia;
+            if (!ia || !f.link_rel) return '';
+            if (this.iaGerando && this.iaGerando[f.id]) {
+                return `<br><span class="tag tag-ia" role="status" data-ia-func="${f.id}">Escrevendo a análise · ${this.iaGerando[f.id]}</span>`;
+            }
+            if (ia.situacao === 'sem_analise') return '';
+            const partes = `${ia.prontas} de ${ia.total}`;
+            if (ia.situacao === 'pronta') {
+                return `<br><span class="muted" style="font-size:11.5px">Análise personalizada pronta</span> · <button type="button" class="rel lnk" onclick="Emp.gerarDeNovo(${f.id}, 1)">Gerar de novo</button>`;
+            }
+            if (ia.situacao === 'preparando') {
+                return `<br><span class="tag tag-ia" title="Análise personalizada em preparo">Análise em preparo · ${partes}</span><br><button type="button" class="rel lnk" onclick="Emp.gerarDeNovo(${f.id}, 0)">Concluir agora</button>`;
+            }
+            return `<br><span class="tag tag-pend" title="Análise personalizada incompleta">Análise incompleta · ${partes}</span><br><button type="button" class="rel lnk" onclick="Emp.gerarDeNovo(${f.id}, 0)">Gerar o que falta</button>`;
+        },
+        /* põe as seções na fila e pede a escrita de cada uma, duas por vez.
+           tudo = 1 refaz também as que já estavam prontas. */
+        async gerarDeNovo(id, tudo) {
+            this.iaGerando = this.iaGerando || {};
+            if (this.iaGerando[id]) return;
+            if (tudo) {
+                const c = await Msg.fire({ icon: 'question', titulo: 'Gerar a análise de novo?',
+                    html: 'Os textos da análise personalizada deste relatório serão escritos novamente e <strong>substituem os atuais</strong>. O restante do relatório não muda. Leva cerca de um minuto.',
+                    confirmText: 'Gerar de novo', cancelText: 'Cancelar' });
+                if (c !== 'confirm') return;
+            }
+            const r = await this.post({ action: 'func_ia_refazer', id, tudo: tudo ? 1 : 0 }).catch(() => null);
+            if (!r || !r.ok) {
+                return Msg.fire({ icon: 'error', titulo: 'Não foi possível gerar agora',
+                    html: this.esc((r && (r.dica || ('Código: ' + (r.code || 'erro')))) || 'Falha de conexão com o servidor.') });
+            }
+            const fila = r.secoes.slice();
+            const total = fila.length;
+            let feitas = 0, falhas = 0;
+            const mostrar = () => { this.iaGerando[id] = `${feitas} de ${total}`; this.pintarIa(id); };
+            mostrar();
+            const pedir = async () => {
+                while (fila.length) {
+                    const secao = fila.shift();
+                    let o = null;
+                    try {
+                        const resp = await fetch('../api/api.php', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ schema: 2, action: 'ia_secao', id: r.cid, secao, website: '' }) });
+                        o = await resp.json();
+                    } catch (e) { o = null; }
+                    if (o && o.ok) feitas++; else falhas++;
+                    mostrar();
+                }
+            };
+            await Promise.all([pedir(), pedir()]);
+            delete this.iaGerando[id];
+            await this.carregarFuncionarios();
+            if (falhas) {
+                Msg.fire({ icon: 'warning', titulo: 'Análise incompleta',
+                    html: `${feitas} de ${total} partes ficaram prontas. As demais não puderam ser escritas agora: tente "Gerar o que falta" em alguns minutos.` });
+            }
+        },
+        /* atualiza só a etiqueta da linha enquanto a análise é escrita */
+        pintarIa(id) {
+            const el = document.querySelector(`[data-ia-func="${id}"]`);
+            if (el) el.textContent = 'Escrevendo a análise · ' + this.iaGerando[id];
+            else this.carregarFuncionarios();
+        },
         resultadoEnvio(r) {
             if (!r || !r.ok) return Msg.fire({ icon: 'error', titulo: 'Envio não realizado',
                 html: this.esc((r && (r.dica || ('Código: ' + (r.code || 'erro')))) || 'Falha de conexão com o servidor.') });
@@ -574,6 +648,8 @@
             if (r && r.ok) {
                 st.textContent = '✓ Preferência salva: ' + (v === 'auto'
                     ? 'o funcionário recebe o relatório completo por e-mail ao concluir.'
+                    : v === 'auto_ia'
+                    ? 'o funcionário recebe o relatório completo por e-mail quando a análise personalizada ficar pronta.'
                     : 'o envio do relatório completo é feito por você, quando quiser.');
             } else {
                 st.textContent = '⚠ ' + ((r && r.dica) || 'Não foi possível salvar a preferência.');
@@ -649,7 +725,9 @@
                 <td><span class="sw" style="background:${CORES[x.predominante] || 'var(--ink-3)'}"></span>${this.esc(rotulo(x.predominante))}</td>
                 <td>${(REGras[x.regra] || [x.regra])[0]}</td>
                 <td>${n360[x.nome] ? `<a class="rel btn-360" href="#" data-nome="${this.esc(x.nome)}">${n360[x.nome]} · Relatório 360° →</a>` : '0'}</td>
-                <td>${x.link ? `<a class="rel" href="${x.link}" target="_blank" rel="noopener">Ver relatório →</a>` : '<span class="muted">—</span>'}</td>
+                <td>${x.link ? `<a class="rel" href="${x.link}" target="_blank" rel="noopener">Ver relatório →</a>` +
+                    (x.ia && x.ia.situacao !== 'sem_analise' ? `<br><span class="muted" style="font-size:11.5px">Análise personalizada: ${x.ia.situacao === 'pronta' ? 'pronta' : (x.ia.situacao === 'preparando' ? 'em preparo' : 'incompleta') + ' · ' + x.ia.prontas + ' de ' + x.ia.total}</span>` : '')
+                    : '<span class="muted">—</span>'}</td>
             </tr>`).join('') : '<tr><td colspan="7" class="muted">Nenhum profissional neste indicador ainda.</td></tr>';
             document.querySelectorAll('#tb-func .btn-360').forEach(b =>
                 b.addEventListener('click', ev => { ev.preventDefault(); Emp.ver360(b.dataset.nome); }));

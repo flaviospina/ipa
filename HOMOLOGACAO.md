@@ -240,3 +240,54 @@ Configurações opcionais no `api/config.php` (veja `api/config.example.php`):
 `GEMINI_API_KEY` e `IA_MODELO` (análise da IA), `N8N_WEBHOOK_URL`, `N8N_TOKEN`
 e `BASE_URL` (e-mails). Sem elas, o relatório sai sem a análise da IA e os
 botões de e-mail avisam que o envio não está configurado.
+
+## Relatório rápido: análise da IA por seções (Fase 2)
+
+A análise personalizada pode ser escrita em **7 pedidos curtos** (um por seção
+do relatório) em vez de um pedido único. Cada seção aparece na tela assim que
+fica pronta e é guardada no banco. Fica **desligado** até os dois passos abaixo.
+
+### Ligar
+
+1. No phpMyAdmin, importe `api/migracao-ia-secoes.sql` (cria a tabela
+   `ipa_ia_secoes`; pode ser importado mais de uma vez).
+2. No `api/config.php`, acrescente as constantes novas que estão no
+   `api/config.example.php` e defina `const IA_POR_SECOES = true;`.
+3. Confira em `api/api.php?action=status`: o campo `ia_por_secoes` deve dizer
+   `ligada`.
+4. Agende a tarefa de segurança (cPanel > Cron Jobs), a cada 15 minutos:
+   `php /home/USUARIO/public_html/CAMINHO/api/cron-ia.php`
+   Ela conclui as análises de quem fechou a página no meio e envia o e-mail
+   "quando a análise ficar pronta" que tenha ficado para trás. Pelo navegador
+   esse arquivo responde 403.
+
+### Voltar atrás
+
+Defina `const IA_POR_SECOES = false;` no `api/config.php`. O sistema volta ao
+pedido único na hora. A tabela pode ficar; relatórios já arquivados com a
+análise por seções continuam sendo entregues com os textos guardados.
+
+### O que muda para quem usa
+
+- **Respondente:** o relatório completo abre na hora; a análise personalizada
+  vai aparecendo seção a seção, com a contagem "N de 7". Se uma seção falhar,
+  só ela mostra "Tentar agora". Fechar a página não perde nada.
+- **Plano de ação personalizado:** nova seção, mostrada logo abaixo do plano
+  fixo do relatório.
+- **Gestor (Área da Empresa):** terceira forma de entrega, "quando a análise
+  personalizada ficar pronta"; a lista de funcionários mostra a situação da
+  análise e os botões "Concluir agora", "Gerar o que falta" e "Gerar de novo".
+- **Administração > Textos e documentos:** quatro documentos novos,
+  "Resumo do estilo" (Atenção, Comunicação, Procedimento, Equilíbrio). Enquanto
+  um resumo não for publicado, as seções que dependem dele usam o documento
+  inteiro do estilo, como hoje — funciona, mas o pedido fica grande e mais
+  lento. Publicar os quatro resumos é o que traz o maior ganho de tempo.
+
+### Limites e proteções
+
+- `IA_TETO_DIARIO`: teto de análises por dia (0 = sem teto).
+- Cada seção tem até 5 tentativas; depois disso só o gestor reabre.
+- Uma seção reservada há mais de 3 minutos sem resposta é considerada
+  abandonada e pode ser pedida de novo.
+- `IA_EMAIL_ESPERA_MIN`: espera máxima do e-mail "quando a análise ficar
+  pronta"; passado o prazo, a tarefa agendada envia com o que houver.
