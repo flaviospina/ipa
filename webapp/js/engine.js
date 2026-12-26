@@ -215,11 +215,64 @@ function iaBlock(texto, titulo) {
     return `<div class="rp-ia"><h4>✦ ${esc(titulo || 'Análise personalizada')}</h4>${paras}</div>`;
 }
 
+/* Plano de ação personalizado pela IA: lista de { titulo, como } */
+function iaPlano(acoes, titulo) {
+    const itens = (Array.isArray(acoes) ? acoes : []).filter(a => a && a.titulo && a.como)
+        .map(a => `<li><div><strong>${esc(String(a.titulo).trim())}.</strong> ${esc(String(a.como).trim())}</div></li>`).join('');
+    if (!itens) return '';
+    return `<div class="rp-ia rp-ia-plano"><h4>✦ ${esc(titulo || 'Plano de ação personalizado')}</h4><ol class="rp-plan">${itens}</ol></div>`;
+}
+
+/* Seções da análise por IA, na ordem em que aparecem no relatório. Os
+   títulos são os mesmos usados pelo servidor (api/lib-ia.php, IA_SECOES). */
+Engine.IA_SECOES = [
+    ['interpretacao', 'Análise personalizada do seu perfil'],
+    ['momentos', 'Como isso tende a aparecer nos seus atendimentos'],
+    ['talentos', 'Suas forças em ação'],
+    ['desenvolvimento', 'O que priorizar na sua capacitação'],
+    ['recomendacoes', 'Recomendações personalizadas para você'],
+    ['plano', 'Plano de ação personalizado'],
+    ['conclusao', 'Síntese do consultor IA']
+];
+Engine.iaTitulo = function (chave) {
+    const s = Engine.IA_SECOES.find(x => x[0] === chave);
+    return s ? s[1] : 'Análise personalizada';
+};
+/* conteúdo pronto de uma seção (texto, ou lista de ações no plano) */
+Engine.iaConteudo = function (chave, valor) {
+    return chave === 'plano' ? iaPlano(valor, Engine.iaTitulo(chave)) : iaBlock(valor, Engine.iaTitulo(chave));
+};
+/* seção ainda sem texto, na tela: mostra a situação em vez de um vazio.
+   estado: 'gerando' | 'pendente' | 'falhou' | 'indisponivel' */
+Engine.iaPendente = function (chave, estado) {
+    const rotulo = { gerando: 'Escrevendo', pendente: 'Na fila', falhou: 'Não foi possível escrever esta parte agora', indisponivel: 'Esta parte não pôde ser escrita' }[estado] || 'Na fila';
+    const acao = estado === 'falhou'
+        ? ` <button type="button" class="btn btn-ghost btn-sm" onclick="App.tentarSecao('${chave}')">Tentar agora</button>` : '';
+    const linhas = (estado === 'gerando' || estado === 'pendente' || !estado)
+        ? '<span class="rp-ia-linha"></span><span class="rp-ia-linha"></span><span class="rp-ia-linha rp-ia-linha-curta"></span>' : '';
+    return `<div class="rp-ia rp-ia-espera no-pdf" data-estado="${esc(estado || 'pendente')}"><h4>✦ ${esc(Engine.iaTitulo(chave))}</h4>
+        <p class="rp-ia-sit"><span class="rp-ia-etiqueta">${esc(rotulo)}</span>${acao}</p>${linhas}</div>`;
+};
+
 /* ---------- Relatório (8 fases) ----------
    ia (opcional): { interpretacao, momentos, talentos, desenvolvimento,
-   recomendacoes, conclusao } — gerado pelo backend via Gemini. */
-Engine.renderRelatorio = function (dados, r, ia) {
+   recomendacoes, conclusao, plano } — gerado pelo backend via Gemini.
+   opts.modo (análise por seções):
+     'marcadores' — no lugar de cada texto vai <!--IA:secao-->; é o que se
+                    arquiva: o servidor preenche os textos na entrega;
+     'tela'       — cada seção fica num espaço próprio (data-ia), com a
+                    situação visível enquanto o texto não chega
+                    (opts.estados: secao => estado);
+     (sem modo)   — só os textos que existem, como antes. */
+Engine.renderRelatorio = function (dados, r, ia, opts) {
     ia = ia || {};
+    opts = opts || {};
+    const iaSlot = (chave) => {
+        if (opts.modo === 'marcadores') return `<!--IA:${chave}-->`;
+        const pronto = Engine.iaConteudo(chave, ia[chave]);
+        if (opts.modo !== 'tela') return pronto;
+        return `<div class="rp-ia-slot" data-ia="${chave}">${pronto || Engine.iaPendente(chave, (opts.estados || {})[chave])}</div>`;
+    };
     const pred = r.ranking[0], sec = r.ranking[1], terc = r.ranking[2], quart = r.ranking[3];
     const perfilPred = ACP.PERFIS[pred.key];
     const perfilSec = ACP.PERFIS[sec.key];
@@ -422,7 +475,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
         <div class="rp-diag"><h4>Pontos de vigilância</h4><p>${esc(perfilPred.inadequado)}</p></div>
         <h3>Estilo secundário — ${esc(perfilSec.titulo)}</h3>
         <div class="rp-prose"><p>Com ${sec.pontos} pontos (${sec.pct.toFixed(1)}%), o estilo ${esc(sec.curto)} ${esc(perfilSec.comoSecundario)}</p></div>
-        ${iaBlock(ia.interpretacao, 'Análise personalizada do seu perfil')}
+        ${iaSlot('interpretacao')}
         <h3>Terceiro e quarto estilos</h3>
         <div class="rp-prose"><p>Os estilos <strong>${esc(terc.curto)}</strong> (${terc.pontos} pontos) e <strong>${esc(quart.curto)}</strong> (${quart.pontos} pontos) foram os menos valorizados nas suas escolhas.
         A menor prevalência dessas condutas indica que os comportamentos a elas associados tendem a aparecer menos espontaneamente no seu atendimento — vale observar os momentos em que a situação os exige.</p></div>
@@ -442,7 +495,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
         <div class="rp-prose">${leituraGrafico}</div>
         <h3>O que isso significa para o seu desenvolvimento</h3>
         <div class="rp-prose">${implicacoes}</div>
-        ${iaBlock(ia.momentos, 'Como isso tende a aparecer nos seus atendimentos')}
+        ${iaSlot('momentos')}
     </section>
 
     <!-- FASE 6 -->
@@ -455,7 +508,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
             <p>Os quadros retratam as práticas comportamentais mais valorizadas e, muito provavelmente, mais usadas por você em cada um dos momentos. Elas explicam as suas ações, dando vida aos números apresentados no gráfico dos momentos (Fase 5) e trazendo maior consciência sobre os seus comportamentos.</p>
             <p>O grande cuidado está na alta intensidade: a valorização excessiva leva, na maioria das vezes, a um impacto negativo na percepção do cliente. Somente em casos e situações muito especiais ela pode ter resultados benéficos.</p>
         </div>
-        ${iaBlock(ia.talentos, 'Suas forças em ação')}
+        ${iaSlot('talentos')}
         <h3>Pontos a desenvolver (pontuações 0 a 2)</h3>
         <div class="rp-prose"><p>As pontuações baixas não são falhas de caráter — são <strong>focos primários de capacitação</strong>. Elas revelam comportamentos pouco espontâneos e raramente utilizados por você:</p></div>
         <div class="rp-words">${desenvolverHtml}</div>
@@ -463,7 +516,7 @@ Engine.renderRelatorio = function (dados, r, ia) {
             <p>Os quadros acima retratam as práticas comportamentais menos valorizadas e, muito provavelmente, pouco ou quase nunca usadas por você em cada um dos momentos. Da mesma forma, explicam as ações que dão vida aos números apresentados no gráfico dos momentos (Fase 5), permitindo que você tome consciência desses comportamentos quase nunca praticados.</p>
             <p>O grande cuidado está na baixa valorização desses comportamentos quando requeridos pelos clientes: muito provavelmente, quando a situação os exigir, você terá dificuldade de adotá-los, visto não fazerem parte do seu repertório. Esses comportamentos são os "gargalos" para a adoção fluida do processo recomendado de atendimento.</p>
         </div>
-        ${iaBlock(ia.desenvolvimento, 'O que priorizar na sua capacitação')}
+        ${iaSlot('desenvolvimento')}
     </section>
 
     <!-- FASE 7 -->
@@ -472,14 +525,15 @@ Engine.renderRelatorio = function (dados, r, ia) {
         <div class="rp-prose">${ACP.FASE7.padrao.map(p => `<p>${esc(p)}</p>`).join('')}</div>
         ${moderar ? `<h3>Práticas a modular — forças que não podem virar excesso</h3><ol class="rp-plan">${moderar}</ol>` : ''}
         ${fortalecer ? `<h3>Práticas a fortalecer — rumo à faixa de equilíbrio</h3><ol class="rp-plan">${fortalecer}</ol>` : ''}
-        ${iaBlock(ia.recomendacoes, 'Recomendações personalizadas para você')}
+        ${iaSlot('recomendacoes')}
     </section>
 
     <!-- FASE 8 -->
     <section class="rp-section">
         <h2>8 · Plano de Ação Individual</h2>
         <ol class="rp-plan">${plano}</ol>
-        ${iaBlock(ia.conclusao, 'Síntese do consultor IA')}
+        ${iaSlot('plano')}
+        ${iaSlot('conclusao')}
         <p class="rp-quote">O autoconhecimento é o primeiro passo para a maestria no atendimento humano. A busca pelo equilíbrio é uma jornada constante — e ela começa no seu próximo atendimento.</p>
     </section>`;
 };
@@ -489,7 +543,7 @@ Engine.relatorioStandalone = async function (reportInnerHtml, dados) {
     let css = '';
     try {
         // inline do CSS quando servido via http(s); em file:// segue sem estilo externo
-        const res = await fetch('css/app.css?v=15');
+        const res = await fetch('css/app.css?v=17');
         if (res.ok) css = await res.text();
     } catch (e) { /* segue sem css */ }
     return `<!DOCTYPE html>
@@ -673,7 +727,7 @@ Engine.renderResumo = function (dados, r, opts) {
     }).join('');
 
     /* rodapé conforme a orientação do gestor (cartão "Entrega do relatório completo") */
-    const entregaTxt = (opts && opts.entrega === 'auto')
+    const entregaTxt = (opts && (opts.entrega === 'auto' || opts.entrega === 'auto_ia'))
         ? 'será enviado automaticamente para o seu e-mail em instantes.'
         : 'será enviado pelo gestor, por e-mail, no momento definido por ele.';
 

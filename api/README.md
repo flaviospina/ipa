@@ -64,3 +64,10 @@ CSV ou XLSX. (O painel também exporta CSV filtrado.)
 - Relatórios servidos apenas por token aleatório de 32 caracteres.
 - Dados pessoais ficam no seu banco, na sua hospedagem — sem terceiros.
 - Validação estrita torna inútil a injeção de dados fabricados.
+
+## Análise da IA por seções (relatório rápido)
+
+Arquivos: `lib-ia.php` (pedidos e seções), `lib-ia-secoes.php` (guarda, entrega
+e e-mail), `cron-ia.php` (tarefa agendada), `migracao-ia-secoes.sql`.
+Ações novas do `api.php`: `ia_estado` (situação das 7 seções) e `ia_secao`
+(gera uma seção). Como ligar, desligar e agendar: veja `HOMOLOGACAO.md`.

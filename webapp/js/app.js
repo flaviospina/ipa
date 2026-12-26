@@ -278,19 +278,25 @@ const App = {
         // arquivado. A IA acrescenta a análise personalizada em segundo plano.
         this.ultimoId = id;
         this.ultimoR = r;
-        this.entrega = (out && out.entrega === 'auto') ? 'auto' : 'gestor';
+        this.entrega = (out && (out.entrega === 'auto' || out.entrega === 'auto_ia')) ? out.entrega : 'gestor';
         this.iaTextos = null;
+        /* análise por seções (servidor com IA_POR_SECOES): cada seção chega e
+           aparece sozinha; o relatório é arquivado uma vez, com marcadores */
+        this.iaSecoes = !!(out && out.ia_secoes);
+        this.secoes = {};
         this.montarCompleto();
         this.mostrarRelatorioParcial(r);
         this.arquivarCompleto(id, true); // notificar=1: e-mail automático, se o gestor configurou
         this.dialogoFinal(r, false);
-        this.gerarIA(id, r);
+        if (this.iaSecoes) this.gerarSecoes(id);
+        else this.gerarIA(id, r);
     },
 
     /* COMPLETO = modelo do relatório individual da produção + anexo dos 4
        estilos. Quando a IA responde, os blocos de análise personalizada
        entram no mesmo modelo. */
     montarCompleto() {
+        if (this.iaSecoes) return this.montarCompletoSecoes();
         const ia = this.iaTextos || {};
         const junta = (...t) => t.filter(Boolean).join('\n\n');
         const mapa = {
@@ -308,12 +314,33 @@ const App = {
         }
     },
 
+    /* análise por seções: três montagens do mesmo relatório —
+       completoHtml    com os textos já prontos (é o que vai para o PDF);
+       completoTela    com um espaço por seção e a situação de cada uma;
+       completoArquivo com marcadores (o servidor preenche na entrega). */
+    montarCompletoSecoes() {
+        const prontos = {}, estados = {};
+        Engine.IA_SECOES.forEach(([k]) => {
+            const s = (this.secoes || {})[k] || {};
+            estados[k] = s.estado || 'pendente';
+            if (s.estado === 'pronta') prontos[k] = k === 'plano' ? s.acoes : s.texto;
+        });
+        const anexo = Engine.anexoEstilos();
+        this.completoHtml = Engine.renderRelatorio(this.state.dados, this.ultimoR, prontos) + anexo;
+        this.completoTela = Engine.renderRelatorio(this.state.dados, this.ultimoR, prontos, { modo: 'tela', estados }) + anexo;
+        this.completoArquivo = Engine.renderRelatorio(this.state.dados, this.ultimoR, {}, { modo: 'marcadores' }) + anexo;
+        if (this.vista === 'completo') {
+            const area = document.getElementById('rel-area');
+            if (area) area.innerHTML = this.completoTela;
+        }
+    },
+
     /* arquiva o completo no servidor (o link do gestor/e-mail sempre serve a
        versão mais recente). notificar=true: o servidor dispara o e-mail
        automático ao funcionário, se o gestor tiver configurado assim. */
     async arquivarCompleto(id, notificar) {
         const ind = document.getElementById('sync-indicator');
-        const standalone = await Engine.relatorioStandalone(this.completoHtml, this.state.dados);
+        const standalone = await Engine.relatorioStandalone((this.iaSecoes && this.completoArquivo) || this.completoHtml, this.state.dados);
         const arch = { schema: IPA_CONFIG.SCHEMA_VERSION, action: 'relatorio', id,
                        nome: this.state.dados.nome, relatorio: standalone,
                        notificar: notificar ? 1 : 0, website: '' };
@@ -344,7 +371,7 @@ const App = {
     /* o funcionário só acessa o COMPLETO na tela quando o gestor configurou a
        entrega automática; em "somente quando eu enviar" ele vê apenas o
        resumido (o completo é montado e arquivado em silêncio para o gestor) */
-    podeCompleto() { return this.entrega === 'auto'; },
+    podeCompleto() { return this.entrega === 'auto' || this.entrega === 'auto_ia'; },
 
     bannerEscrevendo() {
         if (!this.podeCompleto()) {
@@ -357,7 +384,7 @@ const App = {
             </div>`;
         }
         return `<div class="ia-banner-in">
-            <div class="ia-banner-txt" id="ia-banner-status">
+            <div class="ia-banner-txt" id="ia-banner-status" role="status">
                 <strong>✅ Relatório pronto! O resumido está abaixo e o completo será enviado para o seu e-mail.</strong>
                 <span class="muted">Você também pode baixar o completo aqui. A IA está acrescentando a análise personalizada — ela entra sozinha, sem você precisar fazer nada.</span>
             </div>
@@ -462,6 +489,129 @@ const App = {
             <span class="muted">Baixe o PDF novamente ou toque em "Ver completo" para ler a análise.</span>`);
     },
 
+    /* ---------- Análise por seções ----------
+       O servidor guarda cada seção. A tela consulta a situação, pede as que
+       faltam (duas por vez) e mostra cada uma ao chegar. Fechar a página não
+       perde nada: o pedido em andamento termina e o restante é concluído
+       pelo servidor. */
+    async gerarSecoes(id) {
+        this.ultimoId = id;
+        if (this.geracaoAtiva) { this.repetirRodada = true; return; }   // já há uma rodada: ela é refeita ao terminar
+        this.geracaoAtiva = true;
+        this.repetirRodada = false;
+        try {
+            let est = await this.send({ schema: IPA_CONFIG.SCHEMA_VERSION, action: 'ia_estado', id, website: '' }, 30000);
+            if (est && est.code === 'ia_secoes_desligado') {     // servidor voltou ao pedido único
+                this.iaSecoes = false;
+                this.montarCompleto();
+                this.geracaoAtiva = false;
+                return this.gerarIA(id, this.ultimoR);
+            }
+            if (!est || est.ok !== true) {
+                this.statusSecoes(true);
+                return;
+            }
+            this.aplicarEstado(est.secoes);
+            const fila = Engine.IA_SECOES.map(s => s[0])
+                .filter(k => ['pendente', 'falhou'].includes((this.secoes[k] || {}).estado));
+            /* o plano fica no fim do relatório: é pedido por último */
+            fila.sort((a, b) => (a === 'plano') - (b === 'plano'));
+            const tentativas = {};
+            const proxima = async () => {
+                while (fila.length) {
+                    const k = fila.shift();
+                    this.marcarSecao(k, { estado: 'gerando' });
+                    const o = await this.send({ schema: IPA_CONFIG.SCHEMA_VERSION, action: 'ia_secao', id, secao: k, website: '' }, 120000);
+                    if (o && o.ok === true && o.estado === 'pronta') { this.marcarSecao(k, o); continue; }
+                    const code = (o && o.code) || 'sem_conexao';
+                    if (code === 'ia_em_andamento') { this.marcarSecao(k, { estado: 'gerando' }); continue; }   // outra aba ou o servidor já está escrevendo
+                    if (code === 'ia_esgotada' || code === 'ia_teto' || code === 'matriz_anterior') { this.marcarSecao(k, { estado: 'indisponivel' }); continue; }
+                    tentativas[k] = (tentativas[k] || 0) + 1;
+                    if (tentativas[k] <= 2) {
+                        this.marcarSecao(k, { estado: 'pendente' });
+                        await new Promise(r => setTimeout(r, 4000 * tentativas[k]));
+                        fila.push(k);
+                    } else {
+                        this.marcarSecao(k, { estado: 'falhou' });
+                    }
+                }
+            };
+            await Promise.all([proxima(), proxima()]);
+            /* seções que outro pedido estava escrevendo: acompanha até terminarem */
+            for (let i = 0; i < 12 && Object.values(this.secoes).some(s => s.estado === 'gerando'); i++) {
+                await new Promise(r => setTimeout(r, 8000));
+                est = await this.send({ schema: IPA_CONFIG.SCHEMA_VERSION, action: 'ia_estado', id, website: '' }, 30000);
+                if (est && est.ok === true) this.aplicarEstado(est.secoes);
+            }
+            this.statusSecoes(false);
+        } finally {
+            this.geracaoAtiva = false;
+            if (this.repetirRodada) { this.repetirRodada = false; this.gerarSecoes(id); }
+        }
+    },
+
+    /* situação vinda do servidor: 'esgotada' vira 'indisponivel' na tela */
+    aplicarEstado(lista) {
+        (lista || []).forEach(s => {
+            const atual = this.secoes[s.secao] || {};
+            if (atual.estado === 'pronta') return;
+            const estado = s.estado === 'esgotada' ? 'indisponivel' : s.estado;
+            this.secoes[s.secao] = { estado, texto: s.texto, acoes: s.acoes };
+        });
+        this.montarCompleto();
+        this.statusSecoes(false);
+    },
+
+    /* atualiza uma seção: guarda, troca só o espaço dela na tela e o PDF */
+    marcarSecao(k, o) {
+        this.secoes[k] = { estado: o.estado, texto: o.texto, acoes: o.acoes };
+        const vista = this.vista; this.vista = null;      // remonta as três versões sem redesenhar a tela inteira
+        this.montarCompleto();
+        this.vista = vista;
+        const slot = document.querySelector('#rel-area .rp-ia-slot[data-ia="' + k + '"]');
+        if (slot) {
+            const s = this.secoes[k];
+            slot.innerHTML = (s.estado === 'pronta' && Engine.iaConteudo(k, k === 'plano' ? s.acoes : s.texto))
+                || Engine.iaPendente(k, s.estado);
+        }
+        this.statusSecoes(false);
+    },
+
+    tentarSecao(k) {
+        if (!this.ultimoId || !this.secoes[k]) return;
+        this.secoes[k].estado = 'pendente';
+        this.marcarSecao(k, { estado: 'pendente' });
+        this.gerarSecoes(this.ultimoId);
+    },
+
+    /* linha de andamento da análise (só aparece para quem vê o completo) */
+    statusSecoes(semResposta) {
+        const total = Engine.IA_SECOES.length;
+        const lista = Object.values(this.secoes || {});
+        const prontas = lista.filter(s => s.estado === 'pronta').length;
+        const andando = lista.some(s => s.estado === 'gerando' || s.estado === 'pendente');
+        if (semResposta) {
+            this.bannerStatus(`<strong>✅ Relatório pronto! O resumido está abaixo e o completo já pode ser baixado.</strong>
+                <span class="muted">Não foi possível consultar a análise personalizada agora. Ela continua sendo preparada e chega com o relatório completo.
+                <button type="button" class="btn btn-ghost btn-sm" onclick="App.tentarIA()">Tentar agora</button></span>`);
+            return;
+        }
+        if (prontas === total) {
+            this.bannerStatus(`<strong>✦ Análise personalizada concluída.</strong>
+                <span class="muted">Toque em "Ver completo" para ler, ou baixe o PDF completo.</span>`);
+            return;
+        }
+        if (andando) {
+            this.bannerStatus(`<strong>Escrevendo a análise personalizada · ${prontas} de ${total}</strong>
+                <span class="ia-prog" aria-hidden="true"><span style="width:${Math.round(prontas / total * 100)}%"></span></span>
+                <span class="muted">Você já pode ler o que está pronto em "Ver completo". Se fechar esta página, a análise continua e chega com o relatório completo.</span>`);
+            return;
+        }
+        this.bannerStatus(`<strong>✅ Relatório completo disponível · ${prontas} de ${total} partes da análise personalizada.</strong>
+            <span class="muted">Uma parte da análise não pôde ser escrita agora. O relatório já está completo mesmo assim, e o gestor poderá gerar essa parte depois.
+            <button type="button" class="btn btn-ghost btn-sm" onclick="App.tentarIA()">Tentar agora</button></span>`);
+    },
+
     /* ---------- PDF direto (nome modelo) e alternância resumo/completo ---------- */
     nomePDF(tipo) {
         return PdfGen.nome([this.state.dados.org, this.state.dados.nome, PdfGen.dataBR(), tipo]);
@@ -487,7 +637,7 @@ const App = {
         const area = document.getElementById('rel-area');
         if (!area || !this.ultimoR || !this.podeCompleto()) return;
         if (this.vista !== 'completo' && this.completoHtml) {
-            area.innerHTML = this.completoHtml;
+            area.innerHTML = (this.iaSecoes && this.completoTela) || this.completoHtml;
             this.vista = 'completo';
         } else {
             area.innerHTML = Engine.renderResumo(this.state.dados, this.ultimoR, { entrega: this.entrega });
@@ -499,6 +649,7 @@ const App = {
     },
 
     tentarIA() {
+        if (this.iaSecoes) { if (this.ultimoId) this.gerarSecoes(this.ultimoId); return; }
         if (this.contagemIA) { clearInterval(this.contagemIA); this.contagemIA = null; }
         if (!this.ultimoId || !this.ultimoR) { location.reload(); return; }
         this.bannerStatus(`<strong>✅ Relatório pronto!</strong>
@@ -554,21 +705,28 @@ const App = {
         else if (escolha === 'deny') this.baixarCompleto();
     },
 
-    async send(payload) {
+    /* limiteMs (opcional): desiste do pedido depois desse tempo e devolve
+       'tempo_esgotado' — usado nas seções da IA, que são pedidos curtos */
+    async send(payload, limiteMs) {
         if (!IPA_CONFIG.ENDPOINT || IPA_CONFIG.ENDPOINT.startsWith('COLE_AQUI')) return { ok: false, code: 'endpoint_nao_configurado' };
+        const ctl = (limiteMs && typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const relogio = ctl ? setTimeout(() => ctl.abort(), limiteMs) : null;
         try {
             // Content-Type text/plain = requisição simples (sem preflight),
             // aceita pela API na mesma origem sem cabeçalhos extras.
             const res = await fetch(IPA_CONFIG.ENDPOINT, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
+                signal: ctl ? ctl.signal : undefined
             });
             const texto = await res.text();
             try { return JSON.parse(texto); }
             catch (e) { return { ok: false, code: 'resposta_nao_json_http_' + res.status }; }
         } catch (e) {
-            return { ok: false, code: 'sem_conexao' };
+            return { ok: false, code: (ctl && ctl.signal.aborted) ? 'tempo_esgotado' : 'sem_conexao' };
+        } finally {
+            if (relogio) clearTimeout(relogio);
         }
     },
 

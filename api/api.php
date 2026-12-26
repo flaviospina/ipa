@@ -44,6 +44,7 @@ require __DIR__ . '/lib-conteudos.php'; // textos fixos e documentos de referên
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-palavras.php';  // palavras do instrumento cadastradas pela Administração
 require __DIR__ . '/lib-ia.php';        // análise personalizada (Gemini)
+require __DIR__ . '/lib-ia-secoes.php'; // análise por seções: guarda, entrega e e-mail
 
 const VERSAO = 5;
 const RATE_LIMIT_PER_MIN = 10;
@@ -220,6 +221,9 @@ function resolver_funcionario($codigo): ?array {
     } catch (Throwable $x) { return null; }
 }
 
+/* a tarefa agendada (cron-ia.php) inclui este arquivo só pelas funções */
+if (defined('IPA_SOMENTE_FUNCOES')) return;
+
 /* ============================ ROTEAMENTO ============================ */
 try {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
@@ -253,6 +257,11 @@ try {
             }
             $st['ia'] = (defined('IA_SIMULADA') && IA_SIMULADA) ? 'SIMULADA'
                       : ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? (defined('IA_MODELO') ? IA_MODELO : 'gemini-3.8-flash') : 'SEM CHAVE (relatório sai sem a análise personalizada)');
+            $temTabelaIa = true;
+            try { db()->query('SELECT 1 FROM ipa_ia_secoes LIMIT 1'); } catch (Throwable $e) { $temTabelaIa = false; }
+            $st['ia_por_secoes'] = ia_secoes_ativo() ? 'ligada'
+                : (!$temTabelaIa ? 'DESLIGADA - importe api/migracao-ia-secoes.sql e defina IA_POR_SECOES = true no config.php'
+                                 : 'DESLIGADA - defina IA_POR_SECOES = true no config.php (a tabela já existe)');
             $faltas = migr_segmentos() ? migr_segmentos_faltas() : [];
             $st['migracao_segmentos'] = !migr_segmentos() ? 'PENDENTE - importe api/migracao-segmentos.sql'
                 : ($faltas ? 'INCOMPLETA - importe de novo api/migracao-segmentos.sql (falta: ' . implode('; ', $faltas) . ')' : 'ok');
@@ -279,18 +288,19 @@ try {
         if ($action === 'relatorio') {
             $token = preg_replace('/[^a-f0-9]/', '', (string)($_GET['token'] ?? ''));
             if (strlen($token) !== 32) out(['ok' => false, 'code' => 'bad_token']);
-            $st = db()->prepare('SELECT nome, relatorio FROM ipa_respostas WHERE token = ?' . ativos() . ' LIMIT 1');
+            $st = db()->prepare('SELECT id, nome, relatorio FROM ipa_respostas WHERE token = ?' . ativos() . ' LIMIT 1');
             $st->execute([$token]);
             $row = $st->fetch();
             if (!$row || !$row['relatorio']) out(['ok' => false, 'code' => 'not_found']);
-            $html = $row['relatorio'];
+            /* análise por seções: os textos da IA entram aqui, na entrega */
+            $html = ia_preencher_relatorio((string)$row['relatorio'], (int)$row['id']);
             /* injeta o gerador de PDF direto (cores e gráficos preservados):
                botão flutuante "Baixar PDF" + download automático com &pdf=1 */
             $auto = !empty($_GET['pdf']) ? 'true' : 'false';
             /* nome do instrumento para a capa do PDF (texto pronto para o script) */
             $instrumento = json_encode(cont_texto('instrumento.nome', 'Indicador do Perfil de Atendimento'),
                 JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
-            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=16">'
+            $inj = '<link rel="stylesheet" href="../webapp/css/app.css?v=17">'
                  . '<script src="../webapp/js/vendor/jspdf.umd.min.js"></script>'
                  . '<script src="../webapp/js/vendor/html2canvas.min.js"></script>'
                  . '<script src="../webapp/js/pdf.js?v=19"></script>'
@@ -406,34 +416,42 @@ try {
         $st->execute([$html, $cid]);
         $okArch = $st->rowCount() > 0;
         if ($okArch) {
-            try { arquivar_em_disco($cid, $html); } catch (Throwable $e) { /* o arquivo em disco é um extra: nunca derruba o arquivamento no banco */ }
+            try {
+                $rid = 0;
+                if (strpos($html, '<!--IA:') !== false) {
+                    $sr = db()->prepare('SELECT id FROM ipa_respostas WHERE cliente_id = ? LIMIT 1');
+                    $sr->execute([$cid]);
+                    $rid = (int)$sr->fetchColumn();
+                }
+                arquivar_em_disco($cid, $rid ? ia_preencher_relatorio($html, $rid) : $html);
+                /* tela antiga (em cache) arquiva o relatório já com os textos e sem
+                   marcadores: as seções que entraram na fila no envio não têm onde
+                   aparecer — saem da fila para a tarefa agendada não gerá-las à toa */
+                if (!$rid && ia_secoes_ativo()) {
+                    db()->prepare("DELETE s FROM ipa_ia_secoes s JOIN ipa_respostas r ON r.id = s.resposta_id
+                                   WHERE r.cliente_id = ? AND s.estado = 'pendente' AND s.tentativas = 0")->execute([$cid]);
+                }
+            } catch (Throwable $e) { /* o arquivo em disco é um extra: nunca derruba o arquivamento no banco */ }
         }
         $resposta = ['ok' => $okArch, 'code' => $okArch ? 'archived' : 'not_found'];
 
         /* envio AUTOMÁTICO do relatório completo ao funcionário cadastrado, se a
-           empresa dele escolheu essa forma de entrega. Dispara uma única vez. */
+           empresa dele escolheu essa forma de entrega. Dispara uma única vez.
+           'auto' = já, ao final do preenchimento; 'auto_ia' = quando a análise
+           da IA ficar pronta (aqui só se ela já terminou, ou se a análise por
+           seções está desligada — o envio normal é feito ao fim da análise). */
         if ($okArch && !empty($data['notificar'])) {
             try {
-                $st = db()->prepare(
-                    "SELECT r.token, r.rel_email_em, f.nome, f.email, f.area_atuacao, f.segmento,
-                            f.empresa_id, e.nome AS organizacao
-                     FROM ipa_respostas r
-                     JOIN ipa_funcionarios f ON f.id = r.funcionario_id
-                     JOIN ipa_empresas e ON e.id = f.empresa_id
-                     WHERE r.cliente_id = ? LIMIT 1");
-                $st->execute([$cid]);
-                $rf = $st->fetch();
-                if ($rf && empty($rf['rel_email_em']) && empresa_rel_envio((int)$rf['empresa_id']) === 'auto') {
-                    $envio = n8n_post('relatorio_ipa', 'Seu Relatório IPA completo — Perfil de Atendimento',
-                        [email_relatorio($rf, $rf['token'])], 'automatico', '');
-                    if (!empty($envio['ok'])) {
-                        db()->prepare('UPDATE ipa_respostas SET rel_email_em = ? WHERE cliente_id = ?')
-                            ->execute([gmdate('Y-m-d H:i:s'), $cid]);
-                        $resposta['email_auto'] = !empty($envio['simulado']) ? 'simulado' : 'enviado';
-                    } else {
-                        $resposta['email_auto'] = 'falhou';
-                    }
+                $modos = ['auto'];
+                if (!ia_secoes_ativo()) $modos[] = 'auto_ia';
+                else {
+                    $sr = db()->prepare('SELECT r.id FROM ipa_respostas r JOIN ipa_ia_secoes s ON s.resposta_id = r.id WHERE r.cliente_id = ? LIMIT 1');
+                    $sr->execute([$cid]);
+                    $ridIa = (int)$sr->fetchColumn();
+                    if ($ridIa && ia_secoes_encerradas($ridIa)) $modos[] = 'auto_ia';
                 }
+                $env = entrega_automatica($cid, $modos);
+                if ($env !== '') $resposta['email_auto'] = $env;
             } catch (Throwable $e) { $resposta['email_auto'] = 'indisponivel'; }
         }
         out($resposta);
@@ -442,6 +460,38 @@ try {
     /* ----- análise personalizada da IA (complemento do relatório completo) -----
        Chamada separada do envio das respostas: o diagnóstico nunca espera a IA.
        O texto gerado fica em cache no banco e nunca é gerado duas vezes. */
+    /* ----- análise por seções (Fase 2): situação de todas as seções ----- */
+    if ($action === 'ia_estado' || $action === 'ia_secao') {
+        if (!ia_secoes_ativo()) out(['ok' => false, 'code' => 'ia_secoes_desligado']);
+        $cid = limpar($data['id'] ?? '');
+        if ($cid === '') out(['ok' => false, 'code' => 'missing_fields']);
+        $st = db()->prepare('SELECT id, cliente_id, nome, funcao, organizacao, respostas FROM ipa_respostas WHERE cliente_id = ? LIMIT 1');
+        $st->execute([$cid]);
+        $row = $st->fetch();
+        if (!$row) out(['ok' => false, 'code' => 'not_found']);
+        $respostas = json_decode((string)$row['respostas'], true);
+        if (!is_array($respostas)) out(['ok' => false, 'code' => 'respostas_corrompidas']);
+        if (validar_respostas($respostas) !== null) out(['ok' => false, 'code' => 'matriz_anterior']);
+        ia_secoes_criar((int)$row['id']);
+
+        if ($action === 'ia_estado') {
+            out(['ok' => true, 'code' => 'ia_estado', 'secoes' => ia_secoes_publico((int)$row['id']),
+                 'encerrada' => ia_secoes_encerradas((int)$row['id'])]);
+        }
+
+        /* gera UMA seção. O pedido termina mesmo se a aba for fechada, e a
+           seção fica guardada para a próxima consulta. */
+        $secao = (string)($data['secao'] ?? '');
+        if (!isset(IA_SECOES[$secao])) out(['ok' => false, 'code' => 'secao_invalida']);
+        if (ia_teto_atingido()) out(['ok' => false, 'code' => 'ia_teto', 'secao' => $secao]);
+        ignore_user_abort(true);
+        set_time_limit(IA_SECAO_ORCAMENTO + 60);
+        $o = ia_secao_processar($row, $secao);
+        try { ia_secoes_finalizar($row); } catch (Throwable $e) { /* o fechamento é refeito na próxima seção ou pela tarefa agendada */ }
+        $o['encerrada'] = ia_secoes_encerradas((int)$row['id']);
+        out($o);
+    }
+
     if ($action === 'ia') {
         $cid = limpar($data['id'] ?? '');
         if ($cid === '') out(['ok' => false, 'code' => 'missing_fields']);
@@ -557,13 +607,18 @@ try {
     $st = db()->prepare('INSERT INTO ipa_respostas (' . implode(', ', $colunas) . ') VALUES (' .
                         implode(',', array_fill(0, count($colunas), '?')) . ')');
     $st->execute($valores);
-    gravar_palavras('ipa_respostas_palavras', 'resposta_id', (int)db()->lastInsertId(), $data['respostas']);
+    $novoId = (int)db()->lastInsertId();
+    gravar_palavras('ipa_respostas_palavras', 'resposta_id', $novoId, $data['respostas']);
     db()->commit();
+    /* análise por seções: as seções já entram na fila, para a tarefa agendada
+       concluir mesmo que a página seja fechada logo em seguida */
+    if (ia_secoes_ativo()) { try { ia_secoes_criar($novoId); } catch (Throwable $e) { /* a tela cria ao consultar */ } }
 
     /* forma de entrega do relatório completo: 'auto' só vale para funcionário
        cadastrado (é dele o e-mail de destino) de empresa que escolheu assim */
-    $entrega = ($funcionarioId && empresa_rel_envio($empresa[0]) === 'auto') ? 'auto' : 'gestor';
-    out(['ok' => true, 'code' => 'saved', 'entrega' => $entrega]);
+    $modo = $funcionarioId ? empresa_rel_envio($empresa[0]) : 'gestor';
+    $entrega = in_array($modo, ['auto', 'auto_ia'], true) ? $modo : 'gestor';
+    out(['ok' => true, 'code' => 'saved', 'entrega' => $entrega, 'ia_secoes' => ia_secoes_ativo()]);
 
 } catch (PDOException $e) {
     try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable $x) {}

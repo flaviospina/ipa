@@ -41,6 +41,8 @@ require __DIR__ . '/lib-conteudos.php'; // textos fixos e documentos de referên
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-atividade.php'; // registro de atividades (quem fez o quê e quando)
 require __DIR__ . '/lib-palavras.php';  // palavras do instrumento (Núcleo Duro e Núcleo Específico)
+require __DIR__ . '/lib-ia.php';        // seções da análise personalizada (aqui só a lista e os limites)
+require __DIR__ . '/lib-ia-secoes.php'; // situação da análise por seções e "gerar de novo"
 
 const SESSAO_MINUTOS = 30;
 const LOGIN_MAX_FALHAS = 5;
@@ -493,7 +495,9 @@ try {
              FROM ipa_respostas WHERE empresa_id = ?" . ativos() . " ORDER BY nome, criado_em");
         $st->execute([$empresaId]);
         $funcionarios = $st->fetchAll();
+        $iaSit = ia_secoes_ativo() ? ia_secoes_resumo(array_column($funcionarios, 'id')) : [];
         foreach ($funcionarios as &$f) {
+            $f['ia'] = $f['tem_rel'] ? ($iaSit[(int)$f['id']] ?? null) : null;
             $f['A'] = (int)$f['A']; $f['C'] = (int)$f['C']; $f['P'] = (int)$f['P']; $f['E'] = (int)$f['E'];
             $f['link'] = $f['tem_rel'] ? ('../api/api.php?action=relatorio&token=' . $f['token']) : '';
             if (e_admin()) $f['id'] = (int)$f['id']; else unset($f['id']);   // o id só serve às ações do administrador
@@ -657,15 +661,22 @@ try {
                             (SELECT r.criado_em FROM ipa_respostas r WHERE r.funcionario_id = f.id" . ativos('r') . " ORDER BY r.criado_em DESC LIMIT 1) AS respondido_em,
                             (SELECT r.token FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''" . ativos('r') . "
                               ORDER BY r.criado_em DESC LIMIT 1) AS token_rel,
+                            (SELECT r.id FROM ipa_respostas r WHERE r.funcionario_id = f.id AND r.relatorio IS NOT NULL AND r.relatorio <> ''" . ativos('r') . "
+                              ORDER BY r.criado_em DESC LIMIT 1) AS resp_rel,
                             (SELECT r.rel_email_em FROM ipa_respostas r WHERE r.funcionario_id = f.id" . ativos('r') . " ORDER BY r.criado_em DESC LIMIT 1) AS rel_email_em
                      FROM ipa_funcionarios f WHERE f.empresa_id = ?" . ativos('f') . " ORDER BY f.nome");
                 $st->execute([$empresaId]);
                 $rows = $st->fetchAll();
                 $st = db()->prepare('SELECT rel_envio FROM ipa_empresas WHERE id = ?');
                 $st->execute([$empresaId]);
-                $relEnvio = $st->fetchColumn() === 'auto' ? 'auto' : 'gestor';
+                $relEnvio = (string)$st->fetchColumn();
+                if (!in_array($relEnvio, ['auto', 'auto_ia'], true)) $relEnvio = 'gestor';
             } catch (Throwable $e) { out($migracao); }
+            /* situação da análise personalizada de cada relatório (análise por seções) */
+            $iaSit = ia_secoes_ativo() ? ia_secoes_resumo(array_column($rows, 'resp_rel')) : [];
             foreach ($rows as &$r2) {
+                $r2['ia'] = $iaSit[(int)($r2['resp_rel'] ?? 0)] ?? null;
+                unset($r2['resp_rel']);
                 $r2['id'] = (int)$r2['id']; $r2['ativo'] = (int)$r2['ativo'];
                 $r2['segmento_id'] = (int)($r2['segmento_id'] ?? 0);
                 $r2['cargo'] = (string)($r2['cargo'] ?? '');
@@ -690,10 +701,32 @@ try {
             }
             out(['ok' => true, 'empresa' => $emp['nome'], 'rel_envio' => $relEnvio, 'rows' => $rows,
                  'segmentos' => $segmentos, 'segmento_empresa' => $segEmpresa, 'excluidos' => $excluidos,
-                 'tem_cargo' => tem_coluna('ipa_funcionarios', 'cargo')]);
+                 'tem_cargo' => tem_coluna('ipa_funcionarios', 'cargo'), 'ia_secoes' => ia_secoes_ativo()]);
         }
 
         exigir_csrf($data);
+
+        /* "Gerar de novo" a análise personalizada do relatório de um funcionário.
+           Aqui as seções só voltam para a fila; quem pede a escrita de cada uma é
+           a tela do gestor (ação ia_secao do api.php), e a tarefa agendada conclui
+           o que sobrar. tudo = 1 refaz também as seções já prontas. */
+        if ($action === 'func_ia_refazer') {
+            if (!ia_secoes_ativo()) out(['ok' => false, 'code' => 'ia_secoes_desligado', 'dica' => 'A análise por seções não está ligada neste servidor.']);
+            $st = db()->prepare(
+                "SELECT r.id, r.cliente_id, r.relatorio, f.nome FROM ipa_respostas r JOIN ipa_funcionarios f ON f.id = r.funcionario_id
+                 WHERE f.id = ? AND f.empresa_id = ? AND r.relatorio IS NOT NULL AND r.relatorio <> ''" . ativos('r') . "
+                 ORDER BY r.criado_em DESC LIMIT 1");
+            $st->execute([(int)($data['id'] ?? 0), $empresaId]);
+            $r = $st->fetch();
+            if (!$r || (string)$r['cliente_id'] === '') out(['ok' => false, 'code' => 'not_found', 'dica' => 'Este funcionário ainda não tem relatório arquivado.']);
+            if (strpos((string)$r['relatorio'], '<!--IA:') === false) {
+                out(['ok' => false, 'code' => 'relatorio_anterior',
+                     'dica' => 'Este relatório foi arquivado antes da análise por seções e já traz o texto que tinha na época. Para uma análise nova, o funcionário precisa responder novamente.']);
+            }
+            $n = ia_secoes_refazer((int)$r['id'], empty($data['tudo']));
+            ativ_registrar('Funcionários', 'Pediu para gerar de novo a análise personalizada', (string)$r['nome'], $n . ' seção(ões) na fila', $empresaId);
+            out(['ok' => true, 'cid' => (string)$r['cliente_id'], 'secoes' => array_keys(IA_SECOES), 'reabertas' => $n]);
+        }
 
         if ($action === 'func_create') {
             $nome = limpar($data['nome'] ?? '');
@@ -833,7 +866,7 @@ try {
         /* forma de entrega do relatório completo desta empresa */
         if ($action === 'entrega_set') {
             $v = (string)($data['rel_envio'] ?? '');
-            if (!in_array($v, ['auto', 'gestor'], true)) out(['ok' => false, 'code' => 'valor_invalido']);
+            if (!in_array($v, ['auto', 'auto_ia', 'gestor'], true)) out(['ok' => false, 'code' => 'valor_invalido']);
             try {
                 $st = db()->prepare('UPDATE ipa_empresas SET rel_envio = ? WHERE id = ?');
                 $st->execute([$v, $empresaId]);

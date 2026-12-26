@@ -41,7 +41,33 @@ const N8N_TOKEN = '';
    o sistema deduzir sozinho pelo endereço acessado. */
 const BASE_URL = '';
 
+/* ---------- Análise da IA por seções (relatório rápido) ----------
+   true: a análise é escrita em 7 pedidos curtos; cada seção aparece no
+   relatório assim que fica pronta e é guardada. Exige a tabela criada pelo
+   arquivo api/migracao-ia-secoes.sql. false: vale o pedido único anterior.
+   Para voltar atrás a qualquer momento, basta colocar false. */
+const IA_POR_SECOES = false;
+
+/* Teto de análises por dia (0 = sem teto). Protege contra uso indevido. */
+const IA_TETO_DIARIO = 300;
+
+/* Entrega "quando a análise da IA ficar pronta": tempo máximo de espera, em
+   minutos. Passado o prazo, a tarefa agendada (api/cron-ia.php) envia o
+   relatório com o que estiver pronto. */
+const IA_EMAIL_ESPERA_MIN = 30;
+
+/* Opcional: ajuste de raciocínio do modelo, enviado ao Gemini como
+   "thinkingConfig". Confira na documentação do modelo configurado antes de
+   usar. Deixe [] para não enviar nada (comportamento padrão do modelo). */
+const IA_RACIOCINIO = [];
+
 /* Somente para testes: true gera textos fictícios sem chamar a IA /
    conta os envios sem chamar o n8n. Em uso real, deixe os dois false. */
 const IA_SIMULADA = false;
 const EMAIL_SIMULADO = false;
+
+/* Somente para testes da análise por seções (com IA_SIMULADA = true):
+   segundos de atraso por seção e seções que devem falhar, separadas por
+   vírgula (ex.: 'talentos,plano'). Em uso real, deixe 0 e ''. */
+const IA_SIMULADA_ATRASO = 0;
+const IA_SIMULADA_FALHA = '';
