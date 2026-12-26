@@ -209,12 +209,15 @@ function email_convite(array $f2): array {
 }
 
 /* forma de entrega do relatório completo definida pela empresa:
-   'gestor' (padrão) ou 'auto'. Banco sem a coluna = 'gestor'. */
+   'gestor' (padrão: só quando o gestor enviar), 'auto' (ao final do
+   preenchimento) ou 'auto_ia' (quando a análise da IA ficar pronta).
+   Banco sem a coluna = 'gestor'. */
 function empresa_rel_envio(int $empresaId): string {
     if ($empresaId <= 0) return 'gestor';
     try {
         $st = db()->prepare('SELECT rel_envio FROM ipa_empresas WHERE id = ? LIMIT 1');
         $st->execute([$empresaId]);
-        return $st->fetchColumn() === 'auto' ? 'auto' : 'gestor';
+        $v = (string)$st->fetchColumn();
+        return in_array($v, ['auto', 'auto_ia'], true) ? $v : 'gestor';
     } catch (Throwable $e) { return 'gestor'; }
 }

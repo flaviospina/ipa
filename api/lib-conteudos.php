@@ -27,6 +27,13 @@ const CONT_DOCS = [
     'estilo_P' => ['Estilo Centrado no Procedimento',     '03-estilo-procedimento.md',   'Quando o estilo predominante é Procedimento'],
     'estilo_E' => ['Estilo Centrado no Equilíbrio Dinâmico', '04-estilo-equilibrado.md', 'Quando o estilo predominante é Equilíbrio Dinâmico'],
     'mudanca'  => ['Mudança comportamental',              '05-mudanca-comportamental.md', 'Em todas as análises'],
+    /* Resumos por estilo (análise por seções): não têm original no sistema.
+       Enquanto um resumo não é publicado, a IA consulta o documento inteiro do
+       estilo — a análise funciona, só fica mais lenta. */
+    'resumo_A' => ['Resumo do estilo Atenção',             '', 'Análise por seções, no lugar do documento inteiro do estilo'],
+    'resumo_C' => ['Resumo do estilo Comunicação',         '', 'Análise por seções, no lugar do documento inteiro do estilo'],
+    'resumo_P' => ['Resumo do estilo Procedimento',        '', 'Análise por seções, no lugar do documento inteiro do estilo'],
+    'resumo_E' => ['Resumo do estilo Equilíbrio Dinâmico', '', 'Análise por seções, no lugar do documento inteiro do estilo'],
 ];
 const CONT_DOC_MIN = 300;          // menos que isso não é um documento de referência
 const CONT_DOC_MAX = 200000;       // caracteres (o maior original tem cerca de 66 mil)
@@ -122,7 +129,7 @@ function cont_texto(string $chave, string $padrao): string {
 
 /* documento de referência: o original do sistema e o que está em uso */
 function cont_doc_original(string $chave): string {
-    if (!isset(CONT_DOCS[$chave])) return '';
+    if (!isset(CONT_DOCS[$chave]) || CONT_DOCS[$chave][1] === '') return '';   // os resumos não têm original
     return (string)@file_get_contents(__DIR__ . '/referencia/' . CONT_DOCS[$chave][1]);
 }
 function cont_doc(string $chave): string {

@@ -684,3 +684,23 @@ CREATE TABLE IF NOT EXISTS ipa_conteudos (
     ativo      TINYINT(1)   NOT NULL DEFAULT 0,
     KEY idx_conteudo_chave (tipo, chave, ativo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Análise da IA por seções (Fase 2): uma linha por seção de cada relatório.
+-- Mesmo conteúdo de migracao-ia-secoes.sql.
+CREATE TABLE IF NOT EXISTS ipa_ia_secoes (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    resposta_id  INT UNSIGNED NOT NULL,                -- ipa_respostas.id
+    secao        VARCHAR(20)  NOT NULL,                -- interpretacao | momentos | talentos | desenvolvimento | recomendacoes | conclusao | plano
+    estado       VARCHAR(10)  NOT NULL DEFAULT 'pendente',  -- pendente | gerando | pronta | falhou
+    texto        MEDIUMTEXT   NULL,                    -- texto da seção (o plano fica em JSON)
+    tentativas   TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    criado_em    DATETIME     NOT NULL,                -- data e hora em UTC
+    iniciado_em  DATETIME     NULL,
+    concluido_em DATETIME     NULL,
+    duracao_ms   INT UNSIGNED NULL,                    -- tempo da última chamada à IA
+    modelo       VARCHAR(60)  NULL,                    -- modelo que respondeu
+    erro         VARCHAR(200) NULL,                    -- motivo da última falha
+    UNIQUE KEY uq_secao (resposta_id, secao),
+    KEY idx_estado (estado, iniciado_em),
+    KEY idx_concluido (concluido_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
