@@ -44,13 +44,17 @@ relatórios arquivados) e precisam ser copiados lá, pelos passos abaixo.
      `palavras_nd` e a tabela `ipa_conteudos` (versões dos documentos da IA e
      dos textos fixos do relatório; começa vazia). **Se você a importou antes
      de 13/dez/2026, importe de novo**: só o que falta será acrescentado.
+   - `api/migracao-acesso.sql`: tabela `ipa_senha_tokens` (links de "Esqueci
+     a senha"; guarda só o hash do código), a coluna `acesso_admin` em
+     `ipa_gestores` (responsável que também entra na Administração) e a
+     coluna `senha_alterada_em` em `ipa_gestores` e `ipa_admins`.
 
-   As três só acrescentam: nada do que veio da produção é apagado ou alterado.
+   As quatro só acrescentam: nada do que veio da produção é apagado ou alterado.
    Podem ser importadas mais de uma vez sem erro, e cada uma termina com uma
    tabela de conferência.
 7. **Conferir.** Abra `ipa-hml/api/api.php?action=status`: deve mostrar o banco
-   conectado, `migracao_funcionarios: ok`, `migracao_segmentos: ok` e
-   `migracao_administracao: ok`. A mesma
+   conectado, `migracao_funcionarios: ok`, `migracao_segmentos: ok`,
+   `migracao_administracao: ok` e `migracao_acesso: ok`. A mesma
    tela informa o tempo de espera em vigor e se a IA e o envio de e-mails estão
    configurados.
 
@@ -240,3 +244,35 @@ Configurações opcionais no `api/config.php` (veja `api/config.example.php`):
 `GEMINI_API_KEY` e `IA_MODELO` (análise da IA), `N8N_WEBHOOK_URL`, `N8N_TOKEN`
 e `BASE_URL` (e-mails). Sem elas, o relatório sai sem a análise da IA e os
 botões de e-mail avisam que o envio não está configurado.
+
+Acesso (28/dez/2026):
+
+- **Responsável com acesso de administrador.** Na Administração, aba
+  "Administradores", o quadro "Responsáveis com acesso de administrador"
+  concede ou retira o acesso. Quem tem o acesso entra na Administração com o
+  **mesmo e-mail e a mesma senha** da Área da Empresa. Nenhum e-mail fica
+  escrito no código: a liberação é uma marcação no cadastro do responsável
+  (`ipa_gestores.acesso_admin`). A primeira liberação pode ser feita pela
+  chave mestra ou direto no phpMyAdmin:
+  `UPDATE ipa_gestores SET acesso_admin = 1 WHERE email IN ('...', '...');`
+- **"Esqueci a senha"** nas telas de entrada da Administração e da Área da
+  Empresa (`webapp/js/senha.js` e `api/lib-acesso.php`):
+  - a resposta ao pedido é sempre a mesma, exista ou não o e-mail, e sai
+    antes de qualquer consulta à conta;
+  - o link leva um código aleatório de 256 bits depois do `#` (não vai para
+    o servidor ao abrir a página nem fica no endereço); no banco fica só o
+    SHA-256 dele;
+  - vale 30 minutos, serve uma única vez e um pedido novo anula os anteriores;
+  - limite de 3 pedidos por e-mail e 10 por IP a cada 15 minutos;
+  - senha nova com 10 caracteres ou mais; são recusadas as iguais ao e-mail
+    ou ao nome, as de caracteres repetidos e as muito usadas;
+  - ao trocar, as sessões abertas da conta são encerradas, a pessoa recebe um
+    e-mail de aviso e volta para a tela de entrada (a troca não faz o login);
+  - pedidos e trocas ficam no Registro de atividades, sem a senha e sem o link.
+- **Sessão conferida a cada pedido.** Conta desativada, excluída, sem o
+  acesso de administrador ou com a senha trocada depois da entrada: a sessão
+  aberta termina. A chave mestra não é afetada.
+- **n8n.** Os e-mails de senha usam o evento `acesso_ipa`. No fluxo, nó
+  "Preparar destinatários", a lista de eventos aceitos precisa incluí-lo:
+  `const eventos = ['convite_ipa', 'relatorio_ipa', 'acesso_ipa'];`
+  Sem isso o n8n recusa o pedido e o e-mail do link não sai.

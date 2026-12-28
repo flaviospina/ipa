@@ -262,6 +262,13 @@ try {
             if (!cont_disponivel()) $faltaAdm[] = 'textos e documentos';
             $st['migracao_administracao'] = !$faltaAdm ? 'ok'
                 : ((count($faltaAdm) === 3 ? 'PENDENTE - importe' : 'INCOMPLETA - importe de novo') . ' api/migracao-administracao.sql (falta: ' . implode('; ', $faltaAdm) . ')');
+            /* "Esqueci a senha" e responsáveis com acesso de administrador */
+            $faltaAc = [];
+            if (!tem_coluna('ipa_senha_tokens', 'token_hash')) $faltaAc[] = 'links de redefinição de senha';
+            if (!tem_coluna('ipa_gestores', 'acesso_admin') || !tem_coluna('ipa_gestores', 'senha_alterada_em')) $faltaAc[] = 'colunas dos responsáveis';
+            if (tem_coluna('ipa_admins', 'id') && !tem_coluna('ipa_admins', 'senha_alterada_em')) $faltaAc[] = 'coluna dos administradores';
+            $st['migracao_acesso'] = !$faltaAc ? 'ok'
+                : ((count($faltaAc) === 3 ? 'PENDENTE - importe' : 'INCOMPLETA - importe de novo') . ' api/migracao-acesso.sql (falta: ' . implode('; ', $faltaAc) . ')');
             $st['palavras'] = pal_disponivel() ? ('no banco - Núcleo Duro: ' . (pal_nd() * 12) . ', Núcleo Específico: ' . ((3 - pal_nd()) * 12) . ', total 36')
                                                : 'matriz embutida no sistema (36 palavras)';
             $st['tempo_de_espera'] = espera_config()['texto'];

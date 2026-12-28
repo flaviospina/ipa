@@ -133,6 +133,7 @@
     <!-- LOGIN -->
     <div class="wrap login-box" id="tela-login">
         <div class="card">
+            <div id="box-entrar">
             <h1>Acesso da empresa</h1>
             <p class="muted">Exclusivo para responsáveis autorizados. O acesso dá visibilidade aos indicadores e relatórios do IPA dos profissionais da sua organização.</p>
             <form onsubmit="Emp.login(event)">
@@ -140,8 +141,13 @@
                 <input type="email" id="in-email" autocomplete="username" required>
                 <label for="in-senha">Senha</label>
                 <input type="password" id="in-senha" autocomplete="current-password" required>
-                <div style="margin-top:16px"><button class="btn" type="submit">Entrar</button></div>
+                <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                    <button class="btn" type="submit">Entrar</button>
+                    <button type="button" class="senha-link" style="margin-top:0" onclick="Senha.pedir()">Esqueci a senha</button>
+                </div>
             </form>
+            </div>
+            <div id="box-senha"></div>
             <div class="sec-note">🔒 Conexão protegida: senha criptografada, bloqueio automático após tentativas repetidas e sessão com expiração por inatividade.</div>
         </div>
     </div>
@@ -301,6 +307,7 @@
     <script src="../webapp/js/pdf.js?v=19"></script>
     <script src="../webapp/js/estudo.js?v=19"></script>
     <script src="../webapp/js/msg.js"></script>
+    <script src="../webapp/js/senha.js?v=1"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa
     /* o quarto estilo é gravado no banco como "Equilibrado" e exibido como "Equilíbrio Dinâmico" */
@@ -327,7 +334,7 @@
             return j;
         },
         /* Pedido recusado por falta de acesso: confere se a sessão caiu (30 minutos
-           sem uso). Se caiu, avisa UMA vez e volta para a tela de entrada; se o
+           sem uso, senha trocada ou acesso retirado). Se caiu, avisa UMA vez e volta para a tela de entrada; se o
            acesso continua valendo, quem chamou mostra a própria mensagem. */
         sessaoCaiu() {
             if (!this.conferindoSessao) {
@@ -341,7 +348,7 @@
                     /* acesso ainda válido, ou sem conexão: não é sessão expirada */
                     if (!s || (s.ok && (s.gestor || s.admin))) { this.conferindoSessao = null; return false; }
                     await Msg.fire({ icon: 'info', titulo: 'Sua sessão expirou',
-                        html: 'Por segurança, o acesso é encerrado após 30 minutos sem uso. Entre novamente para continuar.',
+                        html: 'Por segurança, o acesso é encerrado após 30 minutos sem uso e sempre que a senha ou a permissão da conta é alterada. Entre novamente para continuar.',
                         confirmText: 'Entrar novamente' });
                     location.reload();
                     return true;
@@ -351,6 +358,9 @@
         },
         esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); },
         async init() {
+            const peloLink = Senha.montar({ api: API, area: 'Área da Empresa', botao: 'btn',
+                entrar: document.getElementById('box-entrar'), host: document.getElementById('box-senha') });
+            if (peloLink) return;                             // link de "Esqueci a senha": nada de entrada automática
             const s = await this.post({ action: 'ping' }).catch(() => null);
             if (s && s.ok && s.csrf) this.csrf = s.csrf;
             if (s && s.ok && s.gestor) this.entrar(s.gestor);

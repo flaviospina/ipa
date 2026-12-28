@@ -183,6 +183,7 @@
         </div>
         <div class="login-form">
             <div class="login-card">
+                <div id="box-entrar">
                 <h2>Entrar</h2>
                 <p class="muted" style="margin:0 0 6px">Acesso restrito a administradores autorizados.</p>
                 <form onsubmit="Admin.login(event)" id="form-login">
@@ -198,7 +199,12 @@
                     </div>
                     <div style="margin-top:18px"><button class="btn btn-block" type="submit">Entrar</button></div>
                 </form>
-                <button class="link-toggle" id="btn-modo" onclick="Admin.alternarModo()">Entrar com a chave mestra →</button>
+                <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                    <button type="button" class="link-toggle" id="btn-esqueci" onclick="Senha.pedir()">Esqueci a senha</button>
+                    <button type="button" class="link-toggle" id="btn-modo" onclick="Admin.alternarModo()">Entrar com a chave mestra →</button>
+                </div>
+                </div>
+                <div id="box-senha"></div>
                 <div class="sec-note">🔒 Senhas criptografadas (Argon2id), bloqueio após 5 tentativas,
                 sessão com expiração automática e registro de auditoria.</div>
             </div>
@@ -464,6 +470,19 @@
                 <table><thead><tr><th>Nome</th><th>E-mail</th><th>Criado em</th><th>Status</th><th></th></tr></thead>
                 <tbody id="tb-adm"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
             </div>
+            <div class="card tbl-scroll">
+                <h2>Responsáveis com acesso de administrador</h2>
+                <p class="muted" style="margin:0 0 12px">Quem está nesta lista entra na Administração com o <strong>mesmo e-mail e a mesma senha</strong>
+                   da Área da Empresa — para quem administra o sistema e também acompanha uma empresa como responsável.
+                   O acesso é total, igual ao de um administrador, e pode ser retirado a qualquer momento.</p>
+                <p class="muted hidden" id="acesso-adm-migr">Para ativar este recurso, importe o arquivo <strong>api/migracao-acesso.sql</strong> no phpMyAdmin (uma vez).</p>
+                <form class="row" id="acesso-adm-form" onsubmit="Admin.concederAdmin(event)" style="margin-bottom:14px">
+                    <div style="flex:3"><label for="acesso-adm-sel">Responsável</label><select id="acesso-adm-sel" required></select></div>
+                    <div style="flex:0"><button class="btn" type="submit">Conceder acesso</button></div>
+                </form>
+                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Empresa</th><th></th></tr></thead>
+                <tbody id="tb-acesso-adm"><tr><td colspan="4" class="muted">Carregando…</td></tr></tbody></table>
+            </div>
         </div>
     </div>
 
@@ -474,6 +493,7 @@
     <script src="../webapp/js/data.js?v=19"></script>
     <script src="../webapp/js/estudo.js?v=19"></script>
     <script src="../webapp/js/msg.js"></script>
+    <script src="../webapp/js/senha.js?v=1"></script>
     <script>
     const API = '../api/admin.php?area=admin';   // sessão própria da Administração
     const Admin = {
@@ -493,7 +513,7 @@
             return j;
         },
         /* Pedido recusado por falta de acesso: confere se a sessão caiu (30 minutos
-           sem uso). Se caiu, avisa UMA vez e volta para a tela de entrada; se o
+           sem uso, senha trocada ou acesso retirado). Se caiu, avisa UMA vez e volta para a tela de entrada; se o
            acesso continua valendo, quem chamou mostra a própria mensagem. */
         sessaoCaiu() {
             if (!this.conferindoSessao) {
@@ -507,7 +527,7 @@
                     /* acesso ainda válido, ou sem conexão: não é sessão expirada */
                     if (!s || (s.ok && (s.admin))) { this.conferindoSessao = null; return false; }
                     await Msg.fire({ icon: 'info', titulo: 'Sua sessão expirou',
-                        html: 'Por segurança, o acesso é encerrado após 30 minutos sem uso. Entre novamente para continuar.',
+                        html: 'Por segurança, o acesso é encerrado após 30 minutos sem uso e sempre que a senha ou a permissão da conta é alterada. Entre novamente para continuar.',
                         confirmText: 'Entrar novamente' });
                     location.reload();
                     return true;
@@ -516,6 +536,9 @@
             return this.conferindoSessao;
         },
         async init() {
+            const peloLink = Senha.montar({ api: API, area: 'Administração', botao: 'btn btn-block',
+                entrar: document.getElementById('box-entrar'), host: document.getElementById('box-senha') });
+            if (peloLink) return;                             // link de "Esqueci a senha": nada de entrada automática
             const s = await this.post({ action: 'ping' }).catch(() => null);
             if (s && s.ok && s.admin) { this.csrf = s.csrf; this.mostrar(s.admin_nome); }
         },
@@ -1405,6 +1428,7 @@
             document.getElementById('in-key').required = porChave;
             document.getElementById('btn-modo').textContent = porChave
                 ? '← Entrar com e-mail e senha' : 'Entrar com a chave mestra →';
+            document.getElementById('btn-esqueci').classList.toggle('hidden', porChave);
         },
         esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); },
         linkIpa(c)  { return new URL('../webapp/index.html?e=' + c, location.href).href; },
@@ -1491,9 +1515,10 @@
             const tb = document.getElementById('tb-ges');
             if (!r.ok) { tb.innerHTML = '<tr><td colspan="5" class="muted">Erro ao carregar.</td></tr>'; return; }
             this.gestores = r.rows;
+            this.renderAcessoAdmin(r);
             this.listarExcluidos('card-ges-exc', 'tb-ges-exc', r.excluidos || [], g => `${this.esc(g.nome)} <span class="muted">· ${this.esc(g.email)} · ${this.esc(g.empresa)}</span>`, 'gestor_restaurar', () => this.carregarGestores());
             tb.innerHTML = r.rows.length ? r.rows.map(g => `<tr>
-                <td><strong>${this.esc(g.nome)}</strong></td>
+                <td><strong>${this.esc(g.nome)}</strong>${g.acesso_admin ? ' <span class="tag tag-on" title="Também entra na Administração">administrador</span>' : ''}</td>
                 <td>${this.esc(g.email)}</td>
                 <td>${this.esc(g.empresa)}</td>
                 <td><span class="tag ${g.ativo ? 'tag-on' : 'tag-off'}">${g.ativo ? 'Ativo' : 'Inativo'}</span></td>
@@ -1504,6 +1529,42 @@
                     <button class="btn btn-ghost btn-sm btn-perigo" onclick="Admin.excluirGestor(${g.id})">Excluir</button>
                 </td>
             </tr>`).join('') : '<tr><td colspan="5" class="muted">Nenhum responsável cadastrado ainda.</td></tr>';
+        },
+        /* responsáveis que também entram na Administração (aba Administradores) */
+        renderAcessoAdmin(r) {
+            const ligado = !!r.acesso_admin;
+            document.getElementById('acesso-adm-migr').classList.toggle('hidden', ligado);
+            document.getElementById('acesso-adm-form').classList.toggle('hidden', !ligado);
+            const com = r.rows.filter(g => g.acesso_admin);
+            const sem = r.rows.filter(g => !g.acesso_admin && g.ativo);
+            document.getElementById('acesso-adm-sel').innerHTML = '<option value="">— escolha o responsável —</option>' +
+                sem.map(g => `<option value="${g.id}">${this.esc(g.nome)} · ${this.esc(g.email)} · ${this.esc(g.empresa)}</option>`).join('');
+            document.getElementById('tb-acesso-adm').innerHTML = com.length ? com.map(g => `<tr>
+                <td><strong>${this.esc(g.nome)}</strong>${g.id === r.eu ? ' <span class="tag tag-on">você</span>' : ''}${g.ativo ? '' : ' <span class="tag tag-off">Inativo</span>'}</td>
+                <td>${this.esc(g.email)}</td>
+                <td>${this.esc(g.empresa)}</td>
+                <td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="Admin.acessoAdmin(${g.id}, 0)">Retirar acesso</button></td>
+            </tr>`).join('') : `<tr><td colspan="4" class="muted">${ligado ? 'Nenhum responsável com acesso de administrador.' : '—'}</td></tr>`;
+        },
+        concederAdmin(ev) {
+            ev.preventDefault();
+            const id = parseInt(document.getElementById('acesso-adm-sel').value, 10) || 0;
+            if (id) this.acessoAdmin(id, 1);
+        },
+        async acessoAdmin(id, ativo) {
+            const g = (this.gestores || []).find(x => x.id === id);
+            if (!g) return;
+            const c = await Msg.fire({ icon: 'question',
+                titulo: ativo ? 'Conceder acesso de administrador?' : 'Retirar o acesso de administrador?',
+                html: `<strong>${this.esc(g.nome)}</strong><br>${this.esc(g.email)}<br><br>` + (ativo
+                    ? 'A pessoa passará a entrar na Administração com a mesma senha da Área da Empresa e terá <strong>acesso total</strong>.'
+                    : 'A pessoa deixará de entrar na Administração. O acesso à Área da Empresa continua.'),
+                confirmText: ativo ? 'Conceder' : 'Retirar', cancelText: 'Cancelar' });
+            if (c !== 'confirm') return;
+            const r = await this.post({ action: 'gestor_admin_toggle', csrf: this.csrf, id, ativo }).catch(() => null);
+            if (!r || !r.ok) return this.falha(r, 'Não foi possível concluir');
+            Msg.toast(ativo ? 'Acesso de administrador concedido.' : 'Acesso de administrador retirado.');
+            this.carregarGestores();
         },
         async toggleGestor(id, ativo) {
             await this.post({ action: 'gestor_toggle', csrf: this.csrf, id, ativo });

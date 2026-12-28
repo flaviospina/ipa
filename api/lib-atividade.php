@@ -10,6 +10,8 @@
 
    • O registro é só de leitura: não há ação que altere ou apague.
    • Senhas, chaves e códigos de acesso NUNCA são gravados.
+   • Os pedidos e as trocas de senha por "Esqueci a senha" são gravados
+     pela lib-acesso.php (sem a senha e sem o link).
    • Enquanto a tabela não existir (api/migracao-administracao.sql
      ainda não importada) nada é gravado e nada deixa de funcionar.
    ============================================================ */
@@ -38,6 +40,7 @@ const ATIVIDADES = [
     'gestor_senha'       => ['Responsáveis', 'Redefiniu a senha do responsável', 'ipa_gestores', 'nome'],
     'gestor_excluir'     => ['Responsáveis', 'Excluiu o responsável', 'ipa_gestores', 'nome'],
     'gestor_restaurar'   => ['Responsáveis', 'Restaurou o responsável', 'ipa_gestores', 'nome'],
+    'gestor_admin_toggle' => ['Administradores', 'Concedeu acesso de administrador ao responsável|Retirou o acesso de administrador do responsável', 'ipa_gestores', 'nome'],
 
     'func_create'        => ['Funcionários', 'Cadastrou o funcionário', null, null],
     'func_update'        => ['Funcionários', 'Alterou o cadastro do funcionário', 'ipa_funcionarios', 'nome'],

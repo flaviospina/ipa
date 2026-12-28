@@ -17,6 +17,8 @@
      - consultas sempre preparadas (PDO) e escopadas pela empresa da sessão
      - cabeçalhos: nosniff, DENY frame, referrer mínimo, sem cache
      - auditoria de tentativas de login em ipa_login_log
+     - "Esqueci a senha" com link de uso único (ver lib-acesso.php)
+     - sessão encerrada quando a conta é desativada ou troca de senha
    ============================================================ */
 declare(strict_types=1);
 
@@ -41,6 +43,7 @@ require __DIR__ . '/lib-conteudos.php'; // textos fixos e documentos de referên
 require __DIR__ . '/lib-entrega.php';   // n8n + e-mails de convite e de relatório
 require __DIR__ . '/lib-atividade.php'; // registro de atividades (quem fez o quê e quando)
 require __DIR__ . '/lib-palavras.php';  // palavras do instrumento (Núcleo Duro e Núcleo Específico)
+require __DIR__ . '/lib-acesso.php';    // "Esqueci a senha", responsáveis com acesso de administrador e sessões
 
 const SESSAO_MINUTOS = 30;
 const LOGIN_MAX_FALHAS = 5;
@@ -53,14 +56,17 @@ function admin_key(): string {
     return '';
 }
 
-function out(array $o, int $http = 200): void {
-    ativ_concluir($o);                      // registro de atividades da ação que está respondendo
-    http_response_code($http);
+function cabecalhos_json(): void {
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: DENY');
     header('Referrer-Policy: same-origin');
     header('Cache-Control: no-store');
+}
+function out(array $o, int $http = 200): void {
+    ativ_concluir($o);                      // registro de atividades da ação que está respondendo
+    http_response_code($http);
+    cabecalhos_json();
     echo json_encode($o, JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -113,6 +119,14 @@ if (isset($_SESSION['ult']) && time() - (int)$_SESSION['ult'] > SESSAO_MINUTOS *
     session_start();
 }
 $_SESSION['ult'] = time();
+/* conta desativada, excluída ou com a senha trocada depois da entrada: a sessão termina */
+if ((!empty($_SESSION['admin']) || !empty($_SESSION['gestor_id'])) && !sessao_valida()) {
+    session_unset();
+    session_destroy();
+    session_start();
+    $_SESSION['inst'] = $instalacao;
+    $_SESSION['ult'] = time();
+}
 
 function csrf_token(): string {
     if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
@@ -205,9 +219,11 @@ try {
     }
 
     /* ===== login do administrador =====
-       Dois caminhos: conta de administrador (e-mail + senha, tabela
-       ipa_admins) ou a CHAVE MESTRA (ADMIN_KEY do config.php), que serve
-       para criar a primeira conta e como recuperação de emergência. */
+       Três caminhos: conta de administrador (e-mail + senha, tabela
+       ipa_admins); conta de RESPONSÁVEL que recebeu acesso de administrador
+       (mesmo e-mail e mesma senha da Área da Empresa); ou a CHAVE MESTRA
+       (ADMIN_KEY do config.php), que serve para criar a primeira conta e
+       como recuperação de emergência. */
     if ($action === 'admin_login') {
         $email = mb_strtolower(trim((string)($data['email'] ?? '')));
         $chaveInformada = (string)($data['key'] ?? '');
@@ -215,16 +231,30 @@ try {
         if (falhas_recentes($ip, $idRate) >= LOGIN_MAX_FALHAS) {
             out(['ok' => false, 'code' => 'muitas_tentativas'], 429);
         }
-        $okLogin = false; $nomeAdmin = 'Administrador'; $adminId = 0;
+        $okLogin = false; $nomeAdmin = 'Administrador'; $adminId = 0; $conta = null;
         if ($email !== '') {
             $senha = (string)($data['senha'] ?? '');
+            $conferidas = 0;                                     // quantas senhas guardadas foram comparadas
             try {
                 $st = db()->prepare('SELECT id, nome, senha_hash FROM ipa_admins WHERE email = ? AND ativo = 1 LIMIT 1');
                 $st->execute([$email]);
                 $adm = $st->fetch();
-                $okLogin = $adm && $senha !== '' && password_verify($senha, $adm['senha_hash']);
-                if ($okLogin) { $nomeAdmin = $adm['nome']; $adminId = (int)$adm['id']; }
+                if ($adm && $senha !== '') { $conferidas++; $okLogin = password_verify($senha, $adm['senha_hash']); }
+                if ($okLogin) { $nomeAdmin = $adm['nome']; $adminId = (int)$adm['id']; $conta = ['t' => 'admin', 'id' => $adminId]; }
             } catch (Throwable $e) { $okLogin = false; /* tabela ausente: entre pela chave mestra */ }
+            /* responsável que recebeu acesso de administrador: entra com a conta da Área da Empresa */
+            if (!$okLogin && $senha !== '' && migr_acesso()) {
+                try {
+                    $st = db()->prepare('SELECT g.id, g.nome, g.senha_hash FROM ipa_gestores g
+                                         WHERE g.email = ? AND g.ativo = 1 AND g.acesso_admin = 1' . ativos('g') . ' LIMIT 1');
+                    $st->execute([$email]);
+                    $g = $st->fetch();
+                    if ($g) { $conferidas++; $okLogin = password_verify($senha, $g['senha_hash']); }
+                    if ($okLogin) { $nomeAdmin = $g['nome']; $conta = ['t' => 'gestor', 'id' => (int)$g['id']]; }
+                } catch (Throwable $e) { $okLogin = false; }
+            }
+            /* e-mail sem conta: gasta o mesmo tempo, para a demora não revelar se o e-mail existe */
+            if (!$conferidas && $senha !== '') hash_senha($senha);
         } else {
             $chave = admin_key();
             $okLogin = $chave !== '' && hash_equals($chave, $chaveInformada);
@@ -234,8 +264,10 @@ try {
         if (!$okLogin) out(['ok' => false, 'code' => 'credenciais_invalidas'], 401);
         session_regenerate_id(true);
         $_SESSION['admin'] = true;
-        $_SESSION['admin_id'] = $adminId;        // 0 = chave mestra
+        $_SESSION['admin_id'] = $adminId;        // 0 = chave mestra ou responsável com acesso de administrador
         $_SESSION['admin_nome'] = $nomeAdmin;
+        $_SESSION['conta'] = $conta;             // null = chave mestra
+        $_SESSION['login_em'] = time();
         unset($_SESSION['gestor_id'], $_SESSION['empresa_id'], $_SESSION['gestor_nome'], $_SESSION['empresa_nome'], $_SESSION['csrf']);
         out(['ok' => true, 'csrf' => csrf_token(), 'nome' => $nomeAdmin]);
     }
@@ -255,12 +287,15 @@ try {
                  WHERE g.email = ? AND g.ativo = 1' . ativos('g') . ativos('e') . ' LIMIT 1');
             $st->execute([$email]);
             $g = $st->fetch();
-            $okLogin = $g && (int)$g['empresa_ativa'] === 1 && password_verify($senha, $g['senha_hash']);
+            if ($g) $okLogin = password_verify($senha, $g['senha_hash']) && (int)$g['empresa_ativa'] === 1;
+            else hash_senha($senha);                 // e-mail sem conta: mesmo tempo de resposta
         }
         registrar_login($ip, $email, $okLogin);
         if (!$okLogin) out(['ok' => false, 'code' => 'credenciais_invalidas'], 401);
         session_regenerate_id(true);
-        unset($_SESSION['admin'], $_SESSION['csrf']);
+        unset($_SESSION['admin'], $_SESSION['admin_id'], $_SESSION['admin_nome'], $_SESSION['csrf']);
+        $_SESSION['conta'] = ['t' => 'gestor', 'id' => (int)$g['id']];
+        $_SESSION['login_em'] = time();
         $_SESSION['gestor_id'] = (int)$g['id'];
         $_SESSION['empresa_id'] = (int)$g['empresa_id'];
         $_SESSION['gestor_nome'] = $g['nome'];
@@ -273,6 +308,59 @@ try {
         session_unset();
         session_destroy();
         out(['ok' => true]);
+    }
+
+    /* ===== "Esqueci a senha" (Administração e Área da Empresa) =====
+       A área vem do endereço da página (?area=admin | ?area=empresa). */
+    if ($action === 'senha_pedir' || $action === 'senha_link' || $action === 'senha_nova') {
+        if (!migr_acesso()) out(['ok' => false, 'code' => 'migracao_pendente',
+            'dica' => 'A redefinição de senha ainda não foi ativada neste ambiente. Fale com o administrador do sistema.']);
+
+        /* 1) pedido do link: a resposta é sempre a mesma e sai antes de qualquer consulta à conta */
+        if ($action === 'senha_pedir') {
+            $email = mb_strtolower(trim((string)($data['email'] ?? '')));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 180) {
+                out(['ok' => false, 'code' => 'email_invalido', 'dica' => 'Confira o e-mail informado.']);
+            }
+            if (senha_pedidos_recentes('ip', $ip) >= SENHA_PEDIDOS_IP) out(['ok' => false, 'code' => 'muitas_tentativas'], 429);
+            registrar_login($ip, 'senha:' . $email, true);
+            responder_e_seguir(['ok' => true, 'minutos' => SENHA_LINK_MINUTOS]);
+            senha_pedir($email, $area);
+            exit;
+        }
+
+        $token = (string)($data['token'] ?? '');
+        $link = senha_link_valido($token, $area);
+        if (!$link) out(['ok' => false, 'code' => 'link_invalido',
+            'dica' => 'Este link não vale mais: ele expira em ' . SENHA_LINK_MINUTOS . ' minutos e só pode ser usado uma vez. Peça um novo.']);
+        $conta = $link['conta'];
+
+        /* 2) a página confere o link antes de mostrar o formulário */
+        if ($action === 'senha_link') out(['ok' => true, 'conta' => email_oculto($conta['email']), 'minimo' => SENHA_MINIMO]);
+
+        /* 3) grava a senha nova */
+        $senha = (string)($data['senha'] ?? '');
+        $recusa = senha_recusada($senha, $conta['email'], $conta['nome']);
+        if ($recusa !== null) out(['ok' => false, 'code' => 'senha_fraca', 'dica' => $recusa]);
+        $agora = gmdate('Y-m-d H:i:s');
+        db()->beginTransaction();
+        /* o link só vale se ainda estiver sem uso neste instante (dois envios ao mesmo tempo: só um passa) */
+        $st = db()->prepare('UPDATE ipa_senha_tokens SET usado_em = ? WHERE id = ? AND usado_em IS NULL');
+        $st->execute([$agora, (int)$link['id']]);
+        if ($st->rowCount() !== 1) { db()->rollBack(); out(['ok' => false, 'code' => 'link_invalido', 'dica' => 'Este link já foi usado. Peça um novo.']); }
+        db()->prepare('UPDATE ipa_senha_tokens SET usado_em = ? WHERE tipo = ? AND conta_id = ? AND usado_em IS NULL')
+            ->execute([$agora, $conta['tipo'], $conta['id']]);
+        conta_gravar_senha($conta['tipo'], $conta['id'], $senha);
+        db()->commit();
+        /* quem estava logado neste navegador sai: a entrada é feita de novo, com a senha nova */
+        session_unset();
+        session_destroy();
+        ativ_registrar('Acesso', 'Criou nova senha pelo link do e-mail', $conta['nome'],
+            $area === 'A' ? 'Administração' : 'Área da Empresa', null,
+            ['tipo' => $conta['tipo'] === 'admin' ? 'admin' : 'gestor', 'id' => $conta['id'], 'nome' => $conta['nome'], 'empresa_id' => null]);
+        responder_e_seguir(['ok' => true]);
+        n8n_post('acesso_ipa', 'Sua senha foi alterada — IPA', [email_senha_alterada($conta, $area)], 'individual', 'aviso de troca de senha');
+        exit;
     }
 
     /* ===== contas de administrador (somente ADMIN logado) ===== */
@@ -311,8 +399,7 @@ try {
         exigir_admin(); exigir_csrf($data);
         $senha = (string)($data['senha'] ?? '');
         if (mb_strlen($senha) < 10) out(['ok' => false, 'code' => 'senha_curta']);
-        $st = db()->prepare('UPDATE ipa_admins SET senha_hash = ? WHERE id = ?');
-        $st->execute([hash_senha($senha), (int)($data['id'] ?? 0)]);
+        conta_gravar_senha('admin', (int)($data['id'] ?? 0), $senha);     // encerra as sessões abertas dessa conta
         out(['ok' => true]);
     }
 
@@ -425,16 +512,20 @@ try {
         exigir_admin();
         $m = migr_segmentos();
         $rows = db()->query(
-            'SELECT g.id, g.nome, g.email, g.ativo, g.criado_em, e.nome AS empresa' . ($m ? ', g.excluido_em, e.excluido_em AS empresa_excluida' : '') . '
+            'SELECT g.id, g.nome, g.email, g.ativo, g.criado_em, e.nome AS empresa' . ($m ? ', g.excluido_em, e.excluido_em AS empresa_excluida' : '')
+            . (migr_acesso() ? ', g.acesso_admin' : '') . '
              FROM ipa_gestores g JOIN ipa_empresas e ON e.id = g.empresa_id
              ORDER BY e.nome, g.nome')->fetchAll();
         $ativos = []; $excluidos = [];
         foreach ($rows as $r) {
             $r['id'] = (int)$r['id']; $r['ativo'] = (int)$r['ativo'];
+            $r['acesso_admin'] = (int)($r['acesso_admin'] ?? 0);
             if (!empty($r['excluido_em'])) { if (empty($r['empresa_excluida'])) $excluidos[] = $r; }
             else $ativos[] = $r;
         }
-        out(['ok' => true, 'rows' => $ativos, 'excluidos' => $excluidos]);
+        $c = $_SESSION['conta'] ?? null;
+        out(['ok' => true, 'rows' => $ativos, 'excluidos' => $excluidos, 'acesso_admin' => migr_acesso(),
+             'eu' => (is_array($c) && ($c['t'] ?? '') === 'gestor') ? (int)$c['id'] : 0]);
     }
 
     if ($action === 'gestor_update') {
@@ -470,8 +561,24 @@ try {
         exigir_admin(); exigir_csrf($data);
         $senha = (string)($data['senha'] ?? '');
         if (mb_strlen($senha) < 10) out(['ok' => false, 'code' => 'senha_curta']);
-        $st = db()->prepare('UPDATE ipa_gestores SET senha_hash = ? WHERE id = ?');
-        $st->execute([hash_senha($senha), (int)($data['id'] ?? 0)]);
+        conta_gravar_senha('gestor', (int)($data['id'] ?? 0), $senha);    // encerra as sessões abertas dessa conta
+        out(['ok' => true]);
+    }
+
+    /* concede ou retira o acesso de administrador de um responsável: com ele, a
+       pessoa entra na Administração com o mesmo e-mail e a mesma senha da Área da Empresa */
+    if ($action === 'gestor_admin_toggle') {
+        exigir_admin(); exigir_csrf($data);
+        if (!migr_acesso()) out(['ok' => false, 'code' => 'migracao_pendente',
+            'dica' => 'Importe o arquivo api/migracao-acesso.sql no phpMyAdmin para ativar este recurso.']);
+        $id = (int)($data['id'] ?? 0);
+        $ativo = (int)!empty($data['ativo']);
+        $c = $_SESSION['conta'] ?? null;
+        if (!$ativo && is_array($c) && ($c['t'] ?? '') === 'gestor' && (int)($c['id'] ?? 0) === $id) {
+            out(['ok' => false, 'code' => 'auto_bloqueio', 'dica' => 'Você não pode retirar o próprio acesso em uso.']);
+        }
+        $st = db()->prepare('UPDATE ipa_gestores SET acesso_admin = ? WHERE id = ?' . ativos());
+        $st->execute([$ativo, $id]);
         out(['ok' => true]);
     }
 
