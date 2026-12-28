@@ -89,7 +89,9 @@
         .pal-chip.total { background:var(--accent-soft); border-color:transparent; color:var(--brand); }
         .pal-tab td { vertical-align:top; }
         .pal-estilo { font-weight:800; white-space:nowrap; border-left:5px solid var(--line); padding-left:12px !important; }
+        .pal-rep { color:var(--ink-3); font-weight:600; }
         .pal-w { font-weight:800; letter-spacing:.3px; white-space:nowrap; }
+        .seg-linha { width:auto; min-width:170px; max-width:260px; padding:6px 30px 6px 10px; font-size:13px; border-radius:8px; }
         .pal-tag { display:inline-block; font-size:11px; font-weight:800; border-radius:6px; padding:3px 8px; white-space:nowrap; }
         .pal-nd { background:#16213a; color:#fff; } .pal-ne { background:var(--accent-soft); color:var(--brand); }
         .pal-reserva td { background:#fbfbfc; color:var(--ink-3); }
@@ -240,13 +242,13 @@
             </div>
             <div class="card tbl-scroll">
                 <h2>Empresas cadastradas</h2>
-                <table><thead><tr><th>Empresa</th><th>Segmento</th><th>Código</th><th>Links para enviar</th><th class="center">Gestores</th><th class="center">IPAs</th><th class="center">360°</th><th>Status</th><th></th></tr></thead>
+                <table data-exp="emp"><thead><tr><th data-p>Empresa</th><th data-p="l">Segmento</th><th>Código</th><th>Links para enviar</th><th>Responsáveis ativos</th><th>IPAs respondidos</th><th>Avaliações 360°</th><th data-p>Status</th><th data-a></th></tr></thead>
                 <tbody id="tb-emp"><tr><td colspan="9" class="muted">Carregando…</td></tr></tbody></table>
             </div>
             <div class="card card-excluidos tbl-scroll hidden" id="card-emp-exc">
                 <h2>Empresas excluídas</h2>
                 <p class="muted" style="margin:0 0 10px">Não aparecem em nenhuma tela nem entram em cálculos. Os dados continuam guardados e podem ser restaurados.</p>
-                <table><tbody id="tb-emp-exc"></tbody></table>
+                <table data-exp><tbody id="tb-emp-exc"></tbody></table>
             </div>
         </div>
 
@@ -271,12 +273,12 @@
             </div>
             <div class="card tbl-scroll">
                 <h2>Responsáveis cadastrados</h2>
-                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Empresa</th><th>Status</th><th></th></tr></thead>
+                <table data-exp="ges"><thead><tr><th data-p>Nome</th><th data-p>E-mail</th><th data-p="l">Empresa</th><th>Status</th><th data-a></th></tr></thead>
                 <tbody id="tb-ges"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
             </div>
             <div class="card card-excluidos tbl-scroll hidden" id="card-ges-exc">
                 <h2>Responsáveis excluídos</h2>
-                <table><tbody id="tb-ges-exc"></tbody></table>
+                <table data-exp><tbody id="tb-ges-exc"></tbody></table>
             </div>
         </div>
 
@@ -292,25 +294,25 @@
             </div>
             <div class="card tbl-scroll">
                 <h2 id="rel-titulo">Profissionais</h2>
-                <table><thead><tr><th>Nome</th><th>Função</th><th>Data</th><th>Predominante</th><th>Perfil</th><th class="center">360°</th><th>Relatório individual</th><th class="no-print"></th></tr></thead>
+                <table data-exp="rel"><thead><tr><th data-p>Nome</th><th>Função</th><th>Data</th><th data-p="l">Predominante</th><th>Perfil</th><th>Avaliações 360° recebidas</th><th data-p>Relatório individual</th><th class="no-print" data-a></th></tr></thead>
                 <tbody id="tb-rel"><tr><td colspan="8" class="muted">Selecione uma empresa acima.</td></tr></tbody></table>
                 <p class="muted" style="margin:10px 0 0;font-size:12.5px">💡 "Baixar PDF" abre o relatório e baixa o arquivo PDF automaticamente, com cores e gráficos preservados.</p>
             </div>
             <div class="card tbl-scroll hidden no-print" id="card-cad">
                 <h2>Funcionários cadastrados nesta empresa</h2>
-                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Função e cargo</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
+                <table data-exp="cad"><thead><tr><th data-p>Nome</th><th data-p="l">E-mail</th><th>Função e cargo</th><th>Área</th><th>Segmento</th><th data-p>Status do IPA</th><th data-a></th></tr></thead>
                 <tbody id="tb-cad-adm"></tbody></table>
             </div>
             <div class="card tbl-scroll hidden no-print" id="card-360">
                 <h2>Avaliações 360° desta empresa</h2>
                 <p class="muted" style="margin:0 0 10px">As avaliações são anônimas: aparece apenas quem foi avaliado e a relação informada. Excluir retira a avaliação das contagens e da comparação 360° — nada é apagado.</p>
-                <table><thead><tr><th>Avaliado</th><th>Relação</th><th>Data</th><th class="center">A</th><th class="center">C</th><th class="center">P</th><th class="center">E</th><th></th></tr></thead>
+                <table data-exp="a360"><thead><tr><th data-p>Avaliado</th><th data-p>Relação</th><th data-p="l">Data</th><th>Atenção (A)</th><th>Comunicação (C)</th><th>Procedimento (P)</th><th>Equilíbrio Dinâmico (E)</th><th data-a></th></tr></thead>
                 <tbody id="tb-360"></tbody></table>
             </div>
             <div class="card card-excluidos tbl-scroll hidden no-print" id="card-rel-exc">
                 <h2>Excluídos desta empresa</h2>
                 <p class="muted" style="margin:0 0 10px">Fora das telas, das médias e dos estudos. Restaurar devolve o item exatamente como estava.</p>
-                <table><tbody id="tb-rel-exc"></tbody></table>
+                <table data-exp><tbody id="tb-rel-exc"></tbody></table>
             </div>
 
             <!-- ESTUDO COLETIVO (gerado dos dados já carregados; somente leitura) -->
@@ -340,7 +342,7 @@
             </div>
             <div class="card card-excluidos tbl-scroll hidden" id="card-seg-exc">
                 <h2>Segmentos excluídos</h2>
-                <table><tbody id="tb-seg-exc"></tbody></table>
+                <table data-exp><tbody id="tb-seg-exc"></tbody></table>
             </div>
         </div>
 
@@ -396,8 +398,8 @@
             <div class="card tbl-scroll">
                 <h2>Documentos de referência da IA</h2>
                 <p class="muted">São os textos que a IA consulta para escrever a análise personalizada do relatório completo. A <strong>síntese</strong> e a <strong>mudança comportamental</strong> entram em todas as análises; o documento de cada <strong>estilo</strong> entra quando aquele é o estilo predominante da pessoa. Para corrigir um documento, envie o arquivo novo (Word .docx, ou texto .txt/.md): você confere o texto antes de publicar, e ele passa a valer para as <strong>próximas</strong> análises — os relatórios já gerados não mudam. Toda versão fica guardada e pode voltar a ser usada.</p>
-                <table style="margin-top:12px"><thead><tr><th>Documento</th><th>Versão em uso</th><th style="white-space:nowrap">Tamanho</th><th></th></tr></thead>
-                <tbody id="tb-docs"><tr><td colspan="4" class="muted">Carregando…</td></tr></tbody></table>
+                <table style="margin-top:12px" data-exp="docs"><thead><tr><th data-p>Documento</th><th>Para que serve</th><th data-p>Versão em uso</th><th>Publicado por</th><th>Arquivo enviado</th><th data-p="l">Tamanho</th><th data-a></th></tr></thead>
+                <tbody id="tb-docs"><tr><td colspan="7" class="muted">Carregando…</td></tr></tbody></table>
                 <input type="file" id="doc-arquivo" accept=".docx,.txt,.md" class="hidden" onchange="Admin.arquivoEscolhido(this)">
                 <p class="muted" style="margin:12px 0 0">As regras de redação da IA — tom condicional, o positivo antes do negativo e nunca citar as palavras do instrumento — são fixas e continuam valendo com qualquer documento. Os documentos não devem conter informação interna (clientes, valores, condições comerciais): tudo o que estiver neles é enviado à IA.</p>
             </div>
@@ -441,7 +443,7 @@
                     <h2 id="log-titulo" style="margin:0">Atividades</h2>
                     <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.exportarLog()">Baixar planilha (CSV) ⤓</button>
                 </div>
-                <table><thead><tr><th style="white-space:nowrap">Data e hora</th><th>Quem fez</th><th>Tipo</th><th>O que fez</th><th>O que mudou</th><th>Empresa</th><th>IP</th></tr></thead>
+                <table data-exp="log"><thead><tr><th data-p="l">Data e hora</th><th data-p="l">Quem fez</th><th>Tipo</th><th data-p>O que fez</th><th>O que mudou</th><th>Empresa</th><th>IP</th></tr></thead>
                 <tbody id="tb-log"><tr><td colspan="7" class="muted">Carregando…</td></tr></tbody></table>
                 <div class="row" id="log-pag" style="justify-content:center;margin-top:14px"></div>
             </div>
@@ -467,7 +469,7 @@
             </div>
             <div class="card tbl-scroll">
                 <h2>Administradores cadastrados</h2>
-                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Criado em</th><th>Status</th><th></th></tr></thead>
+                <table data-exp="adm"><thead><tr><th data-p>Nome</th><th data-p>E-mail</th><th>Criado em</th><th data-p="l">Status</th><th data-a></th></tr></thead>
                 <tbody id="tb-adm"><tr><td colspan="5" class="muted">Carregando…</td></tr></tbody></table>
             </div>
             <div class="card tbl-scroll">
@@ -480,7 +482,7 @@
                     <div style="flex:3"><label for="acesso-adm-sel">Responsável</label><select id="acesso-adm-sel" required></select></div>
                     <div style="flex:0"><button class="btn" type="submit">Conceder acesso</button></div>
                 </form>
-                <table><thead><tr><th>Nome</th><th>E-mail</th><th>Empresa</th><th></th></tr></thead>
+                <table data-exp="acesso"><thead><tr><th data-p>Nome</th><th data-p>E-mail</th><th data-p="l">Empresa</th><th data-a></th></tr></thead>
                 <tbody id="tb-acesso-adm"><tr><td colspan="4" class="muted">Carregando…</td></tr></tbody></table>
             </div>
         </div>
@@ -494,6 +496,7 @@
     <script src="../webapp/js/estudo.js?v=19"></script>
     <script src="../webapp/js/msg.js"></script>
     <script src="../webapp/js/senha.js?v=1"></script>
+    <script src="../webapp/js/tabela.js?v=1"></script>
     <script>
     const API = '../api/admin.php?area=admin';   // sessão própria da Administração
     const Admin = {
@@ -913,7 +916,7 @@
                 if (!emUso && !reservas) return '';
                 if (!x && grupo === 'NE' && !r.segmento_id && !emUso && !reservas) return '';
                 const tag = `<span class="pal-tag ${grupo === 'ND' ? 'pal-nd' : 'pal-ne'}">${grupo === 'ND' ? 'Núcleo Duro' : 'Específico'}</span>${emUso ? '' : ' <span class="muted" style="font-size:11.5px">reserva</span>'}`;
-                const cel = primeira ? `<td class="pal-estilo" rowspan="${n}" style="border-left-color:${this.PAL_ESTILOS[st][1]}">${this.PAL_ESTILOS[st][0]}</td>` : '';
+                const cel = `<td class="pal-estilo${primeira ? '' : ' pal-rep'}" style="border-left-color:${this.PAL_ESTILOS[st][1]}">${this.PAL_ESTILOS[st][0]}</td>`;
                 if (!x) {
                     return `<tr class="${emUso ? 'pal-vazio' : 'pal-reserva'}${primeira ? ' pal-sep' : ''}">${cel}<td>${tag}</td>
                         <td colspan="3" class="muted">${emUso ? '— falta cadastrar esta palavra —' : '— posição de reserva vazia —'}</td>
@@ -935,7 +938,7 @@
                     return pos.map((p, i) => linha(p[0], q, st, p[1], i === 0, pos.length)).join('');
                 }).join('');
                 return `<div class="card tbl-scroll"><h2>${this.PAL_MOMENTOS[q]} <span class="muted" style="font-weight:600">· 12 palavras no questionário</span></h2>
-                    <table class="pal-tab"><thead><tr><th>Estilo</th><th>Grupo</th><th>Palavra</th><th>Significado</th><th>Frase do relatório</th><th></th></tr></thead>
+                    <table class="pal-tab" data-exp="pal-${q}"><thead><tr><th data-p>Estilo</th><th data-p="l">Grupo</th><th data-p>Palavra</th><th>Significado</th><th>Frase do relatório</th><th data-a></th></tr></thead>
                     <tbody>${corpo}</tbody></table></div>`;
             }).join('');
         },
@@ -1054,13 +1057,13 @@
             const QUEM = { admin: 'Administrador', gestor: 'Responsável', visitante: 'Não identificado' };
             document.getElementById('log-titulo').textContent = `Atividades (${r.total})`;
             tb.innerHTML = r.rows.length ? r.rows.map(x => `<tr>
-                <td style="white-space:nowrap">${this.esc(x.quando)}</td>
-                <td><strong>${this.esc(x.ator_nome || '—')}</strong><br><span class="muted">${QUEM[x.ator_tipo] || this.esc(x.ator_tipo)}</span></td>
+                <td>${this.esc(x.quando)}</td>
+                <td><strong>${this.esc(x.ator_nome || '—')}</strong> <span class="muted">· ${QUEM[x.ator_tipo] || this.esc(x.ator_tipo)}</span></td>
                 <td>${this.esc(x.categoria)}</td>
                 <td>${this.esc(x.acao)}${x.alvo ? ' <strong>' + this.esc(x.alvo) + '</strong>' : ''}</td>
                 <td>${x.detalhe ? this.esc(x.detalhe) : '<span class="muted">—</span>'}</td>
                 <td>${x.empresa_nome ? this.esc(x.empresa_nome) : '<span class="muted">—</span>'}</td>
-                <td class="muted" style="white-space:nowrap">${this.esc(x.ip)}</td>
+                <td class="muted">${this.esc(x.ip)}</td>
             </tr>`).join('') : '<tr><td colspan="7" class="muted">Nenhuma atividade encontrada para este filtro.</td></tr>';
             const paginas = Math.max(1, Math.ceil(r.total / r.por_pagina));
             document.getElementById('log-pag').innerHTML = paginas > 1
@@ -1172,7 +1175,7 @@
                 const pend = r && r.code === 'migracao_pendente';
                 aviso.classList.toggle('hidden', !pend);
                 if (pend) aviso.textContent = 'Os textos e documentos ainda não podem ser alterados por aqui: importe de novo o arquivo api/migracao-administracao.sql no phpMyAdmin. Enquanto isso valem os documentos e os textos originais do sistema.';
-                document.getElementById('tb-docs').innerHTML = `<tr><td colspan="4" class="muted">${pend ? 'Aguardando a migração.' : 'Não foi possível consultar. Entre novamente.'}</td></tr>`;
+                document.getElementById('tb-docs').innerHTML = `<tr><td colspan="7" class="muted">${pend ? 'Aguardando a migração.' : 'Não foi possível consultar. Entre novamente.'}</td></tr>`;
                 document.getElementById('txt-campos').innerHTML = '';
                 this.txt = null;
                 return;
@@ -1180,12 +1183,13 @@
             aviso.classList.add('hidden');
             this.docs = r.docs; this.leitorWord = !!r.leitor_word;
             document.getElementById('tb-docs').innerHTML = r.docs.map(d => `<tr>
-                <td><strong>${this.esc(d.nome)}</strong><br><span class="muted">${this.esc(d.uso)}</span></td>
-                <td>${d.publicado
-                    ? `<span class="tag tag-on">Atualizado</span> ${this.esc(d.quando)}${d.autor ? ' · ' + this.esc(d.autor) : ''}${d.arquivo ? `<br><span class="muted">arquivo: ${this.esc(d.arquivo)}</span>` : ''}`
-                    : '<span class="muted">Original do sistema</span>'}</td>
-                <td style="white-space:nowrap">${this.num(d.caracteres)} caracteres</td>
-                <td style="white-space:nowrap;text-align:right">
+                <td><strong>${this.esc(d.nome)}</strong></td>
+                <td>${this.esc(d.uso)}</td>
+                <td>${d.publicado ? `<span class="tag tag-on">Atualizado</span> ${this.esc(d.quando)}` : '<span class="muted">Original do sistema</span>'}</td>
+                <td>${d.publicado && d.autor ? this.esc(d.autor) : '<span class="muted">—</span>'}</td>
+                <td>${d.publicado && d.arquivo ? this.esc(d.arquivo) : '<span class="muted">—</span>'}</td>
+                <td>${this.num(d.caracteres)} caracteres</td>
+                <td style="text-align:right">
                     <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.verDoc('${d.chave}')">Ver</button>
                     <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.enviarDoc('${d.chave}')">Enviar novo</button>
                     <button class="btn btn-ghost btn-sm" type="button" onclick="Admin.historicoDoc('${d.chave}')">Histórico</button>
@@ -1263,13 +1267,13 @@
             const r = await this.post({ action: 'doc_historico', chave }).catch(() => null);
             if (!r || !r.ok) return this.falha(r, 'Não foi possível consultar o histórico');
             const linhas = r.versoes.map(v => `<tr>
-                <td style="white-space:nowrap">${this.esc(v.quando)}</td><td>${this.esc(v.autor || '—')}</td>
-                <td>${this.esc(v.arquivo || '—')}</td><td style="white-space:nowrap">${this.num(v.caracteres)}</td>
+                <td>${this.esc(v.quando)}</td><td>${this.esc(v.autor || '—')}</td>
+                <td>${this.esc(v.arquivo || '—')}</td><td>${this.num(v.caracteres)}</td>
                 <td style="white-space:nowrap;text-align:right">${v.em_uso ? '<span class="tag tag-on">Em uso</span> ' : ''}
                     <button class="btn btn-ghost btn-sm" type="button" data-ver="${v.id}">Ver</button>
                     ${v.em_uso ? '' : `<button class="btn btn-ghost btn-sm" type="button" data-usar="${v.id}">Usar esta</button>`}</td></tr>`).join('');
             const html = `<p class="muted" style="margin:0 0 10px">Cada envio fica guardado. "Usar esta" volta a valer uma versão anterior (ela entra no histórico como a mais recente).</p>
-                <div class="tbl-scroll"><table><thead><tr><th>Publicado em</th><th>Por</th><th>Arquivo</th><th>Caracteres</th><th></th></tr></thead><tbody>
+                <div class="tbl-scroll"><table data-exp="hist"><thead><tr><th data-p>Publicado em</th><th data-p="l">Por</th><th>Arquivo enviado</th><th data-p>Caracteres</th><th data-a></th></tr></thead><tbody>
                 ${linhas}
                 <tr><td colspan="3"><strong>Original do sistema</strong></td><td style="white-space:nowrap">${this.num(r.caracteres_original)}</td>
                     <td style="white-space:nowrap;text-align:right">${r.original_em_uso ? '<span class="tag tag-on">Em uso</span> ' : ''}
@@ -1452,15 +1456,18 @@
                 r.rows.map(e => `<option value="${e.id}">${this.esc(e.nome)}${e.ativo ? '' : ' (inativa)'}</option>`).join('');
             tb.innerHTML = r.rows.length ? r.rows.map(e => `<tr>
                 <td><strong>${this.esc(e.nome)}</strong></td>
-                <td>${e.segmento ? this.esc(e.segmento) : '<span class="muted">—</span>'}</td>
+                <td>${this.migrSeg
+                    ? `<select class="seg-linha" aria-label="Segmento da empresa ${this.esc(e.nome)}" onchange="Admin.segmentoEmpresa(${e.id}, this)">${
+                        this.opcoesSegmento().map(o => `<option value="${o.v}"${String(o.v) === String(e.segmento_id || '') ? ' selected' : ''}>${this.esc(o.t)}</option>`).join('')}</select>`
+                    : '<span class="muted">—</span>'}</td>
                 <td><span class="code">${this.esc(e.codigo)}</span></td>
                 <td class="links">
                     <a href="#" onclick="Admin.copiar(Admin.linkIpa('${e.codigo}'));return false">Copiar link IPA</a>
                     <a href="#" onclick="Admin.copiar(Admin.link360('${e.codigo}'));return false">Copiar link 360°</a>
                 </td>
-                <td class="center">${e.gestores}</td>
-                <td class="center">${e.respondentes}</td>
-                <td class="center">${e.avaliacoes360}</td>
+                <td>${e.gestores}</td>
+                <td>${e.respondentes}</td>
+                <td>${e.avaliacoes360}</td>
                 <td><span class="tag ${e.ativo ? 'tag-on' : 'tag-off'}">${e.ativo ? 'Ativa' : 'Inativa'}</span></td>
                 <td style="white-space:nowrap">
                     <button class="btn btn-ghost btn-sm" onclick="Admin.editarEmpresa(${e.id})">Editar</button>
@@ -1475,11 +1482,53 @@
         },
         async criarEmpresa(ev) {
             ev.preventDefault();
-            const r = await this.post({ action: 'empresa_create', csrf: this.csrf, nome: document.getElementById('emp-nome').value,
-                segmento_id: parseInt(document.getElementById('emp-seg').value, 10) || 0 });
-            if (!r.ok) return Msg.fire({ icon: 'error', titulo: 'Não foi possível criar', html: r.dica || 'Verifique o nome (empresas não podem se repetir).' });
+            const segId = parseInt(document.getElementById('emp-seg').value, 10) || 0;
+            const r = await this.post({ action: 'empresa_create', csrf: this.csrf, nome: document.getElementById('emp-nome').value, segmento_id: segId }).catch(() => null);
+            if (r && r.code === 'empresa_existe') return this.empresaJaExiste(r, segId);
+            if (!r || !r.ok) return Msg.fire({ icon: 'error', titulo: 'Não foi possível criar', html: this.esc((r && r.dica) || 'Verifique o nome da empresa e tente de novo.') });
             document.getElementById('emp-nome').value = '';
             Msg.toast('Empresa criada!');
+            this.carregarEmpresas();
+        },
+        /* "Nova empresa" com um nome já cadastrado: em vez de erro, oferece gravar o segmento na empresa que existe */
+        async empresaJaExiste(r, segId) {
+            const nome = `<strong>${this.esc(r.nome)}</strong>`;
+            if (r.excluida) {
+                return Msg.fire({ icon: 'info', titulo: 'Esta empresa já existe',
+                    html: `${nome} está no quadro <strong>Empresas excluídas</strong>, no fim desta aba. Use "Restaurar" para voltar a usá-la — os dados dela continuam guardados.` });
+            }
+            const atual = r.segmento ? `<strong>${this.esc(r.segmento)}</strong>` : 'nenhum (sem segmento)';
+            const novo = (this.segmentos || []).find(g => g.id === segId);
+            if (!this.migrSeg || !novo || segId === (r.segmento_id || 0)) {
+                return Msg.fire({ icon: 'info', titulo: 'Esta empresa já está cadastrada',
+                    html: `${nome} já aparece em "Empresas cadastradas"${r.ativo ? '' : ' (inativa)'}. Segmento atual: ${atual}.<br><br>Para mudar o segmento, escolha-o na coluna <strong>Segmento</strong> da própria lista.` });
+            }
+            const c = await Msg.fire({ icon: 'question', titulo: 'Esta empresa já está cadastrada',
+                html: `${nome} já existe${r.ativo ? '' : ' (inativa)'}. Segmento atual: ${atual}.<br><br>Deseja gravar o segmento <strong>${this.esc(novo.nome)}</strong> nela?`,
+                confirmText: 'Gravar o segmento', cancelText: 'Cancelar' });
+            if (c !== 'confirm') return;
+            if (!(await this.gravarSegmento(r.id, segId))) return;
+            document.getElementById('emp-nome').value = '';
+            this.carregarEmpresas();
+        },
+        async gravarSegmento(id, segId) {
+            const r = await this.post({ action: 'empresa_segmento', csrf: this.csrf, id, segmento_id: segId }).catch(() => null);
+            if (!r || !r.ok) { this.falha(r, 'Não foi possível gravar o segmento'); return false; }
+            Msg.toast(r.segmento ? 'Segmento gravado: ' + r.segmento : 'Empresa sem segmento.');
+            return true;
+        },
+        /* troca de segmento na própria linha da lista de empresas */
+        async segmentoEmpresa(id, sel) {
+            const e = (this.empresas || []).find(x => x.id === id);
+            if (!e) return;
+            const antes = e.segmento_id || 0, segId = parseInt(sel.value, 10) || 0;
+            if (segId === antes) return;
+            const nomeSeg = (v) => v ? this.esc(((this.segmentos || []).find(g => g.id === v) || {}).nome || '—') : 'sem segmento';
+            const c = await Msg.fire({ icon: 'question', titulo: 'Alterar o segmento?',
+                html: `<strong>${this.esc(e.nome)}</strong><br>de <strong>${nomeSeg(antes)}</strong> para <strong>${nomeSeg(segId)}</strong><br><br>
+                       <span style="font-size:13px">O segmento da empresa define as palavras do Núcleo Específico que aparecem no questionário dos profissionais dela. Os IPAs já respondidos continuam como estão.</span>`,
+                confirmText: 'Alterar', cancelText: 'Cancelar' });
+            if (c !== 'confirm' || !(await this.gravarSegmento(id, segId))) { sel.value = antes ? String(antes) : ''; return; }
             this.carregarEmpresas();
         },
         async toggleEmpresa(id, ativo) {
@@ -1518,7 +1567,7 @@
             this.renderAcessoAdmin(r);
             this.listarExcluidos('card-ges-exc', 'tb-ges-exc', r.excluidos || [], g => `${this.esc(g.nome)} <span class="muted">· ${this.esc(g.email)} · ${this.esc(g.empresa)}</span>`, 'gestor_restaurar', () => this.carregarGestores());
             tb.innerHTML = r.rows.length ? r.rows.map(g => `<tr>
-                <td><strong>${this.esc(g.nome)}</strong>${g.acesso_admin ? ' <span class="tag tag-on" title="Também entra na Administração">administrador</span>' : ''}</td>
+                <td><strong>${this.esc(g.nome)}</strong>${g.acesso_admin ? ' <span class="tag tag-on" title="Também entra na Administração">administrador</span>' : ''}${g.ativo ? '' : ' <span class="tag tag-off">Inativo</span>'}</td>
                 <td>${this.esc(g.email)}</td>
                 <td>${this.esc(g.empresa)}</td>
                 <td><span class="tag ${g.ativo ? 'tag-on' : 'tag-off'}">${g.ativo ? 'Ativo' : 'Inativo'}</span></td>

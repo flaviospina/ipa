@@ -29,6 +29,7 @@ const ATIVIDADES = [
 
     'empresa_create'     => ['Empresas', 'Cadastrou a empresa', null, null],
     'empresa_update'     => ['Empresas', 'Alterou o cadastro da empresa', 'ipa_empresas', 'nome'],
+    'empresa_segmento'   => ['Empresas', 'Alterou o segmento da empresa', 'ipa_empresas', 'nome'],
     'empresa_toggle'     => ['Empresas', 'Ativou a empresa|Desativou a empresa', 'ipa_empresas', 'nome'],
     'empresa_excluir'    => ['Empresas', 'Excluiu a empresa', 'ipa_empresas', 'nome'],
     'empresa_restaurar'  => ['Empresas', 'Restaurou a empresa', 'ipa_empresas', 'nome'],

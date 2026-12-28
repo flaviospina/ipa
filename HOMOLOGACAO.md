@@ -276,3 +276,31 @@ Acesso (28/dez/2026):
   "Preparar destinatários", a lista de eventos aceitos precisa incluí-lo:
   `const eventos = ['convite_ipa', 'relatorio_ipa', 'acesso_ipa'];`
   Sem isso o n8n recusa o pedido e o e-mail do link não sai.
+
+Empresas e tabelas (28/dez/2026):
+
+- **Segmento na lista de empresas.** Em "Empresas cadastradas", o segmento é
+  escolhido na própria linha; o sistema pede confirmação e grava
+  (`empresa_segmento` em `api/admin.php`, que altera só o segmento). A troca
+  fica no Registro de atividades com o segmento anterior e o novo.
+- **"Nova empresa" com nome que já existe.** Em vez de "Já existe um registro
+  com esse nome/e-mail", a tela informa que a empresa já está cadastrada,
+  mostra o segmento atual e oferece gravar nela o segmento escolhido. Se a
+  empresa estiver no quadro "Empresas excluídas", orienta a restaurar.
+  Nenhuma empresa duplicada é criada.
+- **Tabelas com "+" e "−"** (`webapp/js/tabela.js`, usado pela Administração
+  e pela Área da Empresa). Cada registro ocupa uma linha, sem quebra, com as
+  informações principais; o "+" abre os demais dados logo abaixo e o "−" os
+  oculta. O botão do cabeçalho abre ou oculta todos. Os registros abertos
+  continuam abertos quando a lista é recarregada depois de uma ação.
+  - Os botões de ação ficam na linha em tela larga e vão para dentro do "+"
+    no celular.
+  - No celular a linha não passa da largura da tela: o texto que não couber
+    termina em "…" e aparece inteiro ao abrir o registro.
+  - As colunas principais são marcadas no cabeçalho de cada tabela
+    (`data-p`, `data-p="l"`, `data-a`); quem monta as linhas não muda.
+  - Ficam como estavam as três tabelas de comparação do Relatório 360° da
+    Área da Empresa (estilos × pontuação), porque fazem parte do documento
+    que vai para o PDF.
+- Não há mudança no banco nem nos cálculos.
+

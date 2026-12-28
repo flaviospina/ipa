@@ -189,8 +189,8 @@
 
         <div class="card tbl-scroll">
             <h2 id="t-lista">Profissionais</h2>
-            <table>
-                <thead><tr><th>Nome</th><th>Função</th><th>Data</th><th>Predominante</th><th>Perfil</th><th>360° recebidas</th><th>Relatório</th></tr></thead>
+            <table data-exp="func">
+                <thead><tr><th data-p>Nome</th><th>Função</th><th>Data</th><th data-p="l">Predominante</th><th>Perfil</th><th data-a>360° recebidas</th><th data-a>Relatório</th></tr></thead>
                 <tbody id="tb-func"></tbody>
             </table>
             <p class="lgpd">Tratamento de dados conforme a LGPD: os relatórios individuais destinam-se exclusivamente ao programa de desenvolvimento. Não repasse os links a pessoas não autorizadas.</p>
@@ -200,8 +200,8 @@
             <h2>📁 Arquivos de relatórios no servidor</h2>
             <p class="muted">Cópia de cada relatório gerada automaticamente e armazenada na pasta exclusiva da sua empresa.
                Baixe o arquivo e, ao abri-lo, use <strong>Imprimir → Salvar como PDF</strong> para obter o PDF idêntico ao do sistema.</p>
-            <table>
-                <thead><tr><th>Arquivo</th><th>Data (UTC)</th><th>Tamanho</th><th></th></tr></thead>
+            <table data-exp="arq">
+                <thead><tr><th data-p>Arquivo</th><th data-p="l">Data (UTC)</th><th data-p="l">Tamanho</th><th data-a></th></tr></thead>
                 <tbody id="tb-arq"><tr><td colspan="4" class="muted">Carregando…</td></tr></tbody>
             </table>
         </div>
@@ -277,9 +277,9 @@
 
             <div class="card tbl-scroll">
                 <h2>Funcionários cadastrados</h2>
-                <table>
-                    <thead><tr><th>Nome</th><th>E-mail</th><th>Função e cargo</th><th>Área</th><th>Segmento</th><th>Status do IPA</th><th></th></tr></thead>
-                    <tbody id="tb-cad"><tr><td colspan="7" class="muted">Carregando…</td></tr></tbody>
+                <table data-exp="cad">
+                    <thead><tr><th data-p>Nome</th><th data-p="l">E-mail</th><th>Função e cargo</th><th>Área</th><th>Segmento</th><th data-p>Status do IPA</th><th>Relatório</th><th data-a></th></tr></thead>
+                    <tbody id="tb-cad"><tr><td colspan="8" class="muted">Carregando…</td></tr></tbody>
                 </table>
                 <p class="lgpd">Tratamento de dados conforme a LGPD: cadastre apenas os dados necessários ao programa de desenvolvimento e não repasse os links pessoais a terceiros.</p>
             </div>
@@ -308,6 +308,7 @@
     <script src="../webapp/js/estudo.js?v=19"></script>
     <script src="../webapp/js/msg.js"></script>
     <script src="../webapp/js/senha.js?v=1"></script>
+    <script src="../webapp/js/tabela.js?v=1"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa
     /* o quarto estilo é gravado no banco como "Equilibrado" e exibido como "Equilíbrio Dinâmico" */
@@ -428,7 +429,7 @@
             const tb = document.getElementById('tb-cad');
             const r = await this.post({ action: 'func_list' }).catch(() => null);
             if (!r || !r.ok) {
-                tb.innerHTML = `<tr><td colspan="7" class="muted">${this.esc((r && r.dica) || 'Não foi possível carregar os funcionários.')}</td></tr>`;
+                tb.innerHTML = `<tr><td colspan="8" class="muted">${this.esc((r && r.dica) || 'Não foi possível carregar os funcionários.')}</td></tr>`;
                 return;
             }
             this.cad = r.rows;
@@ -446,18 +447,20 @@
                 <td>${this.esc(f.area_atuacao)}</td>
                 <td>${this.esc(f.segmento)}</td>
                 <td>${f.respondido_em
-                    ? `<span class="tag tag-on">Respondido ${this.esc(String(f.respondido_em).slice(0, 10))}</span>` +
-                      (f.link_rel ? `<br><a class="rel" href="${f.link_rel}" target="_blank" rel="noopener" style="font-size:12px">Ver relatório →</a>
-                       &nbsp;<a class="rel" href="${f.link_rel}&pdf=1" target="_blank" rel="noopener" style="font-size:12px">Baixar PDF ⤓</a>` : '') +
-                      (f.rel_email_em ? `<br><span class="muted" style="font-size:11.5px">Relatório enviado por e-mail</span>` : '')
+                    ? `<span class="tag tag-on">Respondido ${this.esc(String(f.respondido_em).slice(0, 10))}</span>`
                     : (f.ativo ? '<span class="tag tag-pend">Pendente</span>' : '<span class="tag tag-off">Inativo</span>')}</td>
+                <td>${f.link_rel
+                    ? `<a class="rel" href="${f.link_rel}" target="_blank" rel="noopener">Ver relatório →</a>
+                       &nbsp;<a class="rel" href="${f.link_rel}&pdf=1" target="_blank" rel="noopener">Baixar PDF ⤓</a>` +
+                      (f.rel_email_em ? ' <span class="muted">· enviado por e-mail</span>' : '')
+                    : '<span class="muted">—</span>'}</td>
                 <td style="white-space:nowrap">
                     <button class="btn btn-ghost btn-sm" onclick="Emp.copiarLink(${f.id})">Copiar link</button>
                     <button class="btn btn-ghost btn-sm" onclick="Emp.conviteIndividual(${f.id})">📧 Convite</button>
                     ${f.link_rel ? `<button class="btn btn-ghost btn-sm" onclick="Emp.enviarRelatorio(${f.id})">📧 Relatório</button>` : ''}
                     <button class="btn btn-ghost btn-sm" onclick="Emp.toggleFuncionario(${f.id}, ${f.ativo ? 0 : 1})">${f.ativo ? 'Desativar' : 'Reativar'}</button>
                 </td>
-            </tr>`).join('') : '<tr><td colspan="7" class="muted">Nenhum funcionário cadastrado ainda.</td></tr>';
+            </tr>`).join('') : '<tr><td colspan="8" class="muted">Nenhum funcionário cadastrado ainda.</td></tr>';
             const ativos = r.rows.filter(f => f.ativo);
             this.areas = [...new Set(ativos.map(f => f.area_atuacao))].sort();
             this.segmentos = [...new Set(ativos.map(f => f.segmento))].sort();

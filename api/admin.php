@@ -422,7 +422,19 @@ try {
     if ($action === 'empresa_create') {
         exigir_admin(); exigir_csrf($data);
         $nome = limpar($data['nome'] ?? '');
-        if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'nome_invalido']);
+        if (mb_strlen($nome) < 2) out(['ok' => false, 'code' => 'nome_invalido', 'dica' => 'Informe o nome da empresa.']);
+        /* nome já cadastrado: devolve a empresa que existe, para a tela oferecer a gravação do segmento nela */
+        $m = migr_segmentos();
+        $st = db()->prepare('SELECT e.id, e.nome, e.ativo' . ($m ? ', e.segmento_id, e.excluido_em,
+                    (SELECT s.nome FROM ipa_segmentos s WHERE s.id = e.segmento_id AND s.excluido_em IS NULL) AS segmento' : '') . '
+             FROM ipa_empresas e WHERE e.nome = ?');
+        $st->execute([$nome]);
+        if ($ja = $st->fetch()) {
+            out(['ok' => false, 'code' => 'empresa_existe', 'id' => (int)$ja['id'], 'nome' => $ja['nome'],
+                 'ativo' => (bool)$ja['ativo'], 'excluida' => !empty($ja['excluido_em']),
+                 'segmento_id' => (int)($ja['segmento_id'] ?? 0), 'segmento' => (string)($ja['segmento'] ?? ''),
+                 'dica' => 'Já existe uma empresa com este nome.']);
+        }
         $st = db()->prepare('INSERT INTO ipa_empresas (nome, codigo) VALUES (?, ?)');
         $st->execute([$nome, codigo_opaco()]);
         $id = (int)db()->lastInsertId();
@@ -465,6 +477,27 @@ try {
         $st = db()->prepare('UPDATE ipa_empresas SET nome = ?, segmento_id = ? WHERE id = ?');
         $st->execute([$nome, $segmentoValido($data['segmento_id'] ?? 0), (int)($data['id'] ?? 0)]);
         out(['ok' => true]);
+    }
+
+    /* só o segmento: usado pela lista de empresas e por "Nova empresa" quando o nome já existe */
+    if ($action === 'empresa_segmento') {
+        exigir_admin(); exigir_csrf($data); $exigirMigr();
+        $id = (int)($data['id'] ?? 0);
+        $st = db()->prepare('SELECT id FROM ipa_empresas WHERE id = ? AND excluido_em IS NULL');
+        $st->execute([$id]);
+        if (!$st->fetchColumn()) out(['ok' => false, 'code' => 'nao_encontrado', 'dica' => 'Empresa não encontrada.']);
+        $pedido = (int)($data['segmento_id'] ?? 0);
+        $seg = $segmentoValido($pedido);
+        if ($pedido > 0 && $seg === null) out(['ok' => false, 'code' => 'segmento_invalido',
+            'dica' => 'Este segmento não existe mais. Atualize a página e escolha outro.']);
+        db()->prepare('UPDATE ipa_empresas SET segmento_id = ? WHERE id = ?')->execute([$seg, $id]);
+        $nomeSeg = '';
+        if ($seg !== null) {
+            $st = db()->prepare('SELECT nome FROM ipa_segmentos WHERE id = ?');
+            $st->execute([$seg]);
+            $nomeSeg = (string)$st->fetchColumn();
+        }
+        out(['ok' => true, 'segmento_id' => (int)$seg, 'segmento' => $nomeSeg]);
     }
 
     if ($action === 'empresa_excluir' || $action === 'empresa_restaurar') {
