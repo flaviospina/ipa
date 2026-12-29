@@ -128,7 +128,7 @@
     <div class="top">
         <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span style="color:var(--ink-3)">· Área da Empresa — IPA</span></div>
         <div>
-            <a class="btn btn-ghost btn-sm" href="../tutorial/empresa.html" style="text-decoration:none;margin-right:8px">📖 Tutorial</a>
+            <a class="btn btn-ghost btn-sm" id="btn-tutorial" href="../tutorial/empresa.html" target="_blank" rel="noopener" onclick="this.href = Emp.tutorial()" style="text-decoration:none;margin-right:8px">📖 Tutorial</a>
             <span id="quem" class="muted"></span>
             <button class="btn btn-ghost btn-sm hidden" id="btn-sair" onclick="Emp.sair()">Sair</button>
         </div>
@@ -435,6 +435,14 @@
         },
 
         /* ===================== FUNCIONÁRIOS E CONVITES ===================== */
+        /* O tutorial abre, em outra guia, na parte que explica a tela em uso (a aba aberta, o Relatório 360° ou a entrada). */
+        tutorial() {
+            const visivel = id => !document.getElementById(id).classList.contains('hidden');
+            let parte = 'entrar';
+            if (visivel('tela-360')) parte = 'r360';
+            else if (visivel('tela-dash')) { const aba = document.querySelector('#tela-dash .abas .aba.on'); parte = aba ? aba.id.replace('aba-', '') : 'ind'; }
+            return '../tutorial/empresa.html#' + parte;
+        },
         aba(qual) {
             ['ind', 'col', 'func'].forEach(x => {
                 document.getElementById('sec-' + x).classList.toggle('hidden', qual !== x);

@@ -1,4 +1,4 @@
-# Análise Detalhada do Sistema IPA — Abordagem ACP (VIPEDia)
+# Análise Detalhada do Sistema IPA — Abordagem ACP (ACPE)
 
 > Análise realizada a partir dos arquivos do site (`home`, `acp`, `ipa`), dos documentos
 > metodológicos do Google Drive (Fases 1 a 8 do GEM) e de pesquisa de mercado
@@ -11,8 +11,7 @@
 O **IPA (Indicador do Perfil de Atendimento)** é um instrumento de **autoavaliação
 comportamental** para profissionais de atendimento ao cliente, fundamentado na
 **Abordagem ACP** — *Atenção, Comunicação e Procedimento* — metodologia autoral
-(base Zuvela) que sustenta o produto âncora B2B da **VIPEDia** ("Valorizar e
-Integrar Pessoas pela Educação Digital").
+(base Zuvela) que sustenta o produto âncora B2B da **ACPE**.
 
 ### 1.1 Fundamento conceitual
 
@@ -89,7 +88,7 @@ e plano de desenvolvimento.
 
 - **B2B (produto âncora):** diagnóstico de equipes de atendimento em empresas
   de serviços (com ênfase em saúde e varejo, pelos exemplos dos documentos),
-  como porta de entrada para treinamentos in-company da VIPEDia.
+  como porta de entrada para treinamentos in-company da ACPE.
 - **Individual:** autoconhecimento, consciência comportamental e plano de
   desenvolvimento rumo à versatilidade/Estilo Equilibrado.
 
@@ -239,7 +238,7 @@ Ordenadas por relação impacto × esforço:
    bem no mundo DISC.
 3. **Conformidade LGPD nativa** — consentimento, retenção, anonimização,
    relatórios agregados sem identificação. Coerente com o discurso de
-   "Governança rigorosa" que já é o posicionamento da VIPEDia.
+   "Governança rigorosa" que já é o posicionamento da ACPE.
 4. **Módulo de validação psicométrica contínua** — armazenar respostas
    anonimizadas para estudos de confiabilidade/validade e calibração da regra
    dos 15 pontos; publicar um *technical report* (grande diferencial de

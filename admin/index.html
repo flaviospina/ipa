@@ -162,7 +162,7 @@
 <body>
     <div class="top">
         <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span style="color:var(--ink-3)">· Administração IPA</span></div>
-        <span><span id="quem-adm" class="muted" style="font-size:13px"></span><a class="btn btn-ghost btn-sm" href="../tutorial/admin.html" style="text-decoration:none;margin-right:8px">📖 Tutorial</a>
+        <span><span id="quem-adm" class="muted" style="font-size:13px"></span><a class="btn btn-ghost btn-sm" id="btn-tutorial" href="../tutorial/admin.html" target="_blank" rel="noopener" onclick="this.href = Admin.tutorial()" style="text-decoration:none;margin-right:8px">📖 Tutorial</a>
         <button class="btn btn-ghost btn-sm hidden" id="btn-sair" onclick="Admin.sair()">Sair</button></span>
     </div>
 
@@ -181,7 +181,7 @@
                     <li>🔒 Segurança de mercado · LGPD</li>
                 </ul>
             </div>
-            <div class="login-foot">© 2026 VIPEDia · IT Thrive</div>
+            <div class="login-foot">© 2026 ACPE · IT Thrive</div>
         </div>
         <div class="login-form">
             <div class="login-card">
@@ -790,6 +790,7 @@
             }
             aviso.classList.add('hidden');
             this.segmentos = r.rows;
+            this.segmentosNasEmpresas();
             const sel = document.getElementById('emp-seg');
             const atual = sel.value;
             sel.innerHTML = this.opcoesSegmento().map(o => `<option value="${o.v}">${this.esc(o.t)}</option>`).join('');
@@ -811,6 +812,17 @@
                 </form>
             </div>`).join('') : '<p class="muted">Nenhum segmento cadastrado ainda.</p>';
             this.listarExcluidos('card-seg-exc', 'tb-seg-exc', r.excluidos || [], g => this.esc(g.nome), 'segmento_restaurar', () => this.carregarSegmentos());
+        },
+        /* A lista de empresas pode chegar antes da lista de segmentos (ou esta mudar depois): refaz as opções
+           do seletor de cada linha, mantendo marcado o segmento gravado na empresa. */
+        segmentosNasEmpresas() {
+            const opcoes = this.opcoesSegmento().map(o => `<option value="${o.v}">${this.esc(o.t)}</option>`).join('');
+            document.querySelectorAll('#tb-emp select.seg-linha').forEach(s => {
+                const e = (this.empresas || []).find(x => String(x.id) === s.dataset.emp);
+                s.innerHTML = opcoes;
+                s.value = e && e.segmento_id ? String(e.segmento_id) : '';
+                if (s.selectedIndex < 0) s.selectedIndex = 0;
+            });
         },
         async criarSegmento(ev) {
             ev.preventDefault();
@@ -1056,7 +1068,7 @@
             if (cat.options.length <= 1) cat.innerHTML = '<option value="">Todos</option>' + r.categorias.map(c => `<option>${this.esc(c)}</option>`).join('');
             const QUEM = { admin: 'Administrador', gestor: 'Responsável', visitante: 'Não identificado', sistema: 'Sistema' };
             document.getElementById('log-titulo').textContent = `Atividades (${r.total})`;
-            tb.innerHTML = r.rows.length ? r.rows.map(x => `<tr>
+            tb.innerHTML = r.rows.length ? r.rows.map(x => `<tr data-k="${parseInt(x.id, 10) || 0}">
                 <td>${this.esc(x.quando)}</td>
                 <td><strong>${this.esc(x.ator_nome || '—')}</strong> <span class="muted">· ${QUEM[x.ator_tipo] || this.esc(x.ator_tipo)}</span></td>
                 <td>${this.esc(x.categoria)}</td>
@@ -1412,6 +1424,12 @@
         },
 
         async sair() { await this.post({ action: 'logout' }); location.reload(); },
+        /* O tutorial abre, em outra guia, na parte que explica a tela em uso (a aba aberta ou a entrada). */
+        tutorial() {
+            const entrou = !document.getElementById('tela-admin').classList.contains('hidden');
+            const aba = document.querySelector('#tela-admin .tabs .tab.on');
+            return '../tutorial/admin.html#' + (entrou && aba ? aba.id.replace('tab-', '') : 'entrar');
+        },
         aba(a) {
             ['emp', 'ges', 'rel', 'seg', 'pal', 'txt', 'cfg', 'adm', 'log'].forEach(x => {
                 document.getElementById('aba-' + x).classList.toggle('hidden', a !== x);
@@ -1457,7 +1475,7 @@
             tb.innerHTML = r.rows.length ? r.rows.map(e => `<tr>
                 <td><strong>${this.esc(e.nome)}</strong></td>
                 <td>${this.migrSeg
-                    ? `<select class="seg-linha" aria-label="Segmento da empresa ${this.esc(e.nome)}" onchange="Admin.segmentoEmpresa(${e.id}, this)">${
+                    ? `<select class="seg-linha" data-emp="${e.id}" aria-label="Segmento da empresa ${this.esc(e.nome)}" onchange="Admin.segmentoEmpresa(${e.id}, this)">${
                         this.opcoesSegmento().map(o => `<option value="${o.v}"${String(o.v) === String(e.segmento_id || '') ? ' selected' : ''}>${this.esc(o.t)}</option>`).join('')}</select>`
                     : '<span class="muted">—</span>'}</td>
                 <td><span class="code">${this.esc(e.codigo)}</span></td>

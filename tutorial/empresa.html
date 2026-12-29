@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Tutorial — Área da Empresa | ACPE</title>
-    <meta name="description" content="Guia do responsável da empresa: indicadores IPA, relatórios e boas práticas LGPD.">
+    <meta name="description" content="Guia do responsável da empresa, aba por aba: indicadores e relatórios, visão coletiva, funcionários, convites e entrega do relatório completo.">
     <meta name="theme-color" content="#171A21">
     <!-- Marca ACPE: ícones (arquivos na pasta "marca", na raiz do sistema) -->
     <link rel="icon" href="../marca/favicon.ico" sizes="48x48">
@@ -39,72 +39,262 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tutorial.css?v=2">
+    <link rel="stylesheet" href="tutorial.css?v=3">
 </head>
 <body>
     <div class="top">
         <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span>· Tutorial</span></div>
-        <a class="voltar" href="../empresa/index.html" onclick="if(history.length>1){history.back();return false}">← Voltar</a>
+        <a class="voltar" id="fechar" href="../empresa/index.html">✕ Fechar o tutorial</a>
     </div>
-    <div class="wrap">
+    <div class="wrap largo" id="topo">
         <span class="badge">Tutorial do responsável da empresa</span>
-        <h1>Como usar a Área da Empresa</h1>
-        <p class="lead">A Área da Empresa mostra os <strong>indicadores do IPA da sua equipe</strong> e dá acesso ao
-           relatório individual de cada profissional. O acesso é pessoal e protegido.</p>
+        <h1>Área da Empresa, aba por aba</h1>
+        <p class="lead">Cada parte deste tutorial explica uma aba da Área da Empresa, com a tela numerada e o que cada item faz.
+           O botão <strong>📖 Tutorial</strong> da Área da Empresa abre direto na parte da tela que você está usando.</p>
 
-        <ol class="passos">
-            <li><h3>Receba o seu acesso</h3>
-                <p>O administrador do sistema cria o seu login (e-mail) e a senha inicial, repassados por canal seguro.
-                   Esqueceu a senha? Peça a redefinição ao administrador — por segurança, senhas não são recuperáveis,
-                   apenas redefinidas.</p></li>
-            <li><h3>Entre na página <code>empresa/</code></h3>
-                <p>Informe e-mail e senha. Por segurança:</p>
-                <ul>
-                    <li>após <strong>5 tentativas erradas</strong>, o acesso bloqueia por 15 minutos;</li>
-                    <li>a sessão <strong>expira após 30 minutos</strong> sem uso;</li>
-                    <li>use o botão <strong>Sair</strong> ao terminar, principalmente em computador compartilhado.</li>
-                </ul></li>
-            <li><h3>Leia os números gerais (cartões do topo)</h3>
-                <p>Diagnósticos realizados, relatórios disponíveis, avaliações 360° recebidas e o estilo mais comum na equipe.</p></li>
-            <li><h3>Explore os indicadores clicáveis</h3>
-                <p>Dois grupos de indicadores, e <strong>cada um é um filtro</strong>:</p>
-                <ul>
-                    <li><strong>Por estilo predominante</strong> — Atenção, Comunicação, Procedimento, Equilíbrio Dinâmico;</li>
-                    <li><strong>Por flexibilidade</strong> — forte apego, flexível, equilíbrio natural, equilibrado (modelo).</li>
-                </ul>
-                <p>Clique num indicador para listar apenas os profissionais daquele grupo; use "Limpar filtro" para voltar.</p></li>
-            <li><h3>Abra os relatórios individuais</h3>
-                <p>Na lista de profissionais, cada linha traz <strong>"Ver relatório →"</strong> — o relatório completo
-                   de desenvolvimento em 8 fases, pronto para leitura ou PDF.</p></li>
-            <li><h3>Veja a Visão coletiva da equipe</h3>
-                <p>A aba <strong>"Visão coletiva da equipe"</strong> reúne os diagnósticos de todos os profissionais da sua
-                   organização em um único estudo: distribuição dos estilos, média do grupo, cada pessoa em relação à
-                   média, flexibilidade, momentos do atendimento e recomendações comuns. O botão
-                   <strong>"Baixar estudo em PDF"</strong> gera o arquivo pronto para a reunião com a equipe.</p></li>
-            <li><h3>Abra o Relatório 360° de cada profissional</h3>
-                <p>Quando houver avaliações externas, a coluna "360°" vira um link <strong>"Relatório 360° →"</strong>, que abre:</p>
-                <ul>
-                    <li><strong>Consolidado</strong>: autoavaliação × média das percepções por estilo, com a leitura dos
-                        <em>pontos cegos</em> (autoimagem acima da percepção) e das <em>forças ocultas</em> (percepção acima
-                        da autoimagem), a ênfase por momento e, com 3+ avaliações por grupo, as médias por relação;</li>
-                    <li><strong>Avaliações individuais</strong>: cada registro anônimo, com as pontuações por estilo,
-                        o estilo mais percebido e a ênfase por momento — identificado apenas pela relação e pela data.</li>
-                </ul>
-                <div class="dica">💡 O botão "Baixar em PDF" imprime só o relatório 360°, pronto para a conversa de feedback.
-                Use-o para <strong>desenvolvimento</strong> — nunca para decisões punitivas, prática que distorce as
-                respostas e quebra a confiança no processo.</div></li>
-            <li><h3>Convide a equipe com os links da empresa</h3>
-                <p>Os links exclusivos (IPA e 360°) são gerados pelo administrador na área admin. Quem acessar sem o
-                   código da empresa recebe um aviso para solicitar o link correto.</p></li>
-        </ol>
+        <nav class="indice" aria-label="Partes do tutorial">
+            <strong>Ir para</strong>
+            <a href="#entrar">Entrar e senha</a>
+            <a href="#ind">Indicadores e relatórios</a>
+            <a href="#r360">Relatório 360°</a>
+            <a href="#col">Visão coletiva da equipe</a>
+            <a href="#func">Funcionários e convites</a>
+            <a href="#entrega">Entrega do relatório completo</a>
+            <a href="#tabelas">Tabelas: + e −</a>
+            <a href="#lgpd">LGPD</a>
+        </nav>
 
-        <h2>Responsabilidades LGPD</h2>
-        <ol class="passos">
-            <li><h3>Uso exclusivo para desenvolvimento</h3>
-                <p>Os relatórios destinam-se ao programa de desenvolvimento profissional — não a decisões punitivas.</p></li>
-            <li><h3>Não repasse links de relatórios</h3>
-                <p>Cada link de relatório é secreto. Compartilhe somente com quem tem legitimidade no programa.</p></li>
-        </ol>
+        <!-- ============================ ENTRAR ============================ -->
+        <section class="parte" id="entrar">
+            <h2><small>Tela de entrada</small>Entrar e recuperar a senha</h2>
+            <p class="para">O seu acesso é pessoal: o e-mail e a senha inicial são criados pelo administrador do sistema e mostram
+                apenas os dados da sua empresa.</p>
+            <figure class="tela estreita">
+                <a href="img/emp-01-entrar.png?v=1" target="_blank" rel="noopener"><img src="img/emp-01-entrar.png?v=1" width="442" height="472" alt="Tela de entrada da Área da Empresa, com os campos de e-mail e senha, o botão Entrar e o link Esqueci a senha" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>E-mail</strong> — o e-mail do seu acesso.</li>
+                <li><strong>Senha</strong> — a senha que você recebeu ou a que você mesmo criou.</li>
+                <li><strong>Entrar</strong>.</li>
+                <li><strong>Esqueci a senha</strong> — abre a tela abaixo, para você criar uma senha nova sem depender do administrador.</li>
+            </ol>
+            <h3>Esqueci a senha</h3>
+            <figure class="tela estreita">
+                <a href="img/emp-10-esqueci.png?v=1" target="_blank" rel="noopener"><img src="img/emp-10-esqueci.png?v=1" width="442" height="407" alt="Tela Esqueci a senha, com o campo de e-mail e o botão Enviar link" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>E-mail</strong> — digite o e-mail do seu acesso.</li>
+                <li><strong>Enviar link</strong> — você recebe um e-mail com um link para criar a nova senha. O link vale
+                    <strong>30 minutos</strong> e serve <strong>uma única vez</strong>.</li>
+            </ol>
+            <ul>
+                <li>A nova senha precisa ter pelo menos <strong>10 caracteres</strong>. Ela não pode ser o seu e-mail nem o seu nome,
+                    nem repetir os mesmos caracteres.</li>
+                <li>Por segurança, a tela mostra sempre a mesma mensagem ao pedir o link, exista ou não um acesso com aquele e-mail.
+                    Se o e-mail não chegar em alguns minutos, confira a caixa de spam e o endereço digitado.</li>
+                <li>Depois de trocar a senha, você recebe um e-mail avisando da alteração.</li>
+            </ul>
+            <div class="aviso">🔒 Depois de <strong>5 tentativas erradas</strong> o acesso fica bloqueado por 15 minutos. A sessão
+                termina sozinha após <strong>30 minutos</strong> sem uso. Ao terminar, clique em <strong>Sair</strong>, principalmente
+                em computador compartilhado.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ INDICADORES ============================ -->
+        <section class="parte" id="ind">
+            <h2><small>Aba</small>Indicadores e relatórios</h2>
+            <p class="para">Mostra os números da sua equipe e dá acesso ao relatório individual de cada profissional.</p>
+            <figure class="tela">
+                <a href="img/emp-02-indicadores.png?v=1" target="_blank" rel="noopener"><img src="img/emp-02-indicadores.png?v=1" width="780" height="414" alt="Aba Indicadores e relatórios: números gerais, indicadores por estilo predominante e indicadores por flexibilidade" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar. Os dados das telas são fictícios.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Indicadores e relatórios</strong> — é a primeira aba, aberta ao entrar.</li>
+                <li><strong>Números gerais</strong> — diagnósticos IPA realizados, relatórios disponíveis, avaliações 360° recebidas e o
+                    estilo mais comum na equipe.</li>
+                <li><strong>Indicadores por estilo predominante</strong> — quantos profissionais têm cada estilo em primeiro lugar:
+                    Atenção, Comunicação, Procedimento e Equilíbrio Dinâmico.</li>
+                <li><strong>Indicadores por flexibilidade</strong> — forte apego ao estilo, perfil flexível, equilíbrio natural e
+                    equilibrado (modelo).</li>
+            </ol>
+            <div class="dica">💡 Cada indicador é um <strong>filtro</strong>: clique nele para listar só os profissionais daquele grupo;
+                clique em <em>Limpar filtro</em> para voltar à lista completa.</div>
+            <h3>Lista de profissionais e arquivos</h3>
+            <figure class="tela">
+                <a href="img/emp-03-profissionais.png?v=1" target="_blank" rel="noopener"><img src="img/emp-03-profissionais.png?v=1" width="780" height="770" alt="Lista de profissionais com o estilo predominante, o link do Relatório 360° e o link Ver relatório; abaixo, os arquivos de relatórios no servidor" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens" style="counter-reset:item 4">
+                <li><strong>Botão +</strong> — mostra a função, a data do preenchimento e o perfil do profissional.</li>
+                <li><strong>Relatório 360° →</strong> — aparece quando o profissional já recebeu avaliações de outras pessoas.
+                    Sem avaliações, a coluna mostra 0.</li>
+                <li><strong>Ver relatório →</strong> — abre o relatório individual completo, pronto para leitura ou para salvar em PDF.</li>
+                <li><strong>Arquivos de relatórios no servidor</strong> — cópia de cada relatório, guardada na pasta exclusiva da sua
+                    empresa. Clique em <em>Baixar</em>; ao abrir o arquivo, use Imprimir → Salvar como PDF.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ RELATÓRIO 360° ============================ -->
+        <section class="parte" id="r360">
+            <h2><small>Tela aberta pela lista de profissionais</small>Relatório 360°</h2>
+            <p class="para">Compara como o profissional se vê (o IPA dele) com a forma como é percebido por quem o avaliou.
+                As avaliações são anônimas.</p>
+            <figure class="tela">
+                <a href="img/emp-04-relatorio-360.png?v=1" target="_blank" rel="noopener"><img src="img/emp-04-relatorio-360.png?v=1" width="780" height="723" alt="Relatório 360° de um profissional: barras de autoavaliação e de percepção externa por estilo, tabela de diferenças e leitura do consolidado" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>← Voltar ao painel</strong> — volta para a lista de profissionais.</li>
+                <li><strong>Baixar em PDF</strong> — gera só o Relatório 360°, pronto para a conversa de feedback, com as tabelas completas.</li>
+                <li><strong>Botão +</strong> — em cada estilo, mostra a pontuação da autoavaliação e a média das avaliações recebidas.</li>
+            </ol>
+            <ul>
+                <li><strong>Possível ponto cego</strong> — o profissional valoriza o estilo bem mais do que os outros percebem.</li>
+                <li><strong>Força oculta</strong> — os outros percebem o estilo mais do que o próprio profissional reconhece.</li>
+                <li><strong>Percepção alinhada</strong> — autoimagem e percepção externa estão próximas.</li>
+                <li>A <strong>percepção por grupo</strong> (colegas, gestor e outros) só é detalhada quando o grupo tem 3 avaliações
+                    ou mais, para preservar o anonimato. O relatório traz ainda a ênfase por momento do atendimento e cada
+                    avaliação recebida, identificada apenas pela relação e pela data.</li>
+            </ul>
+            <div class="aviso">⚠️ Use o Relatório 360° para <strong>desenvolvimento</strong> — nunca para decisões punitivas, prática
+                que distorce as respostas e quebra a confiança no processo.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ VISÃO COLETIVA ============================ -->
+        <section class="parte" id="col">
+            <h2><small>Aba</small>Visão coletiva da equipe</h2>
+            <p class="para">Reúne os IPAs já registrados dos profissionais da sua empresa em um único estudo da equipe.</p>
+            <figure class="tela">
+                <a href="img/emp-05-visao-coletiva.png?v=1" target="_blank" rel="noopener"><img src="img/emp-05-visao-coletiva.png?v=1" width="780" height="643" alt="Aba Visão coletiva da equipe: distribuição dos estilos predominantes, média do grupo por variável e cada pessoa em relação à média" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Visão coletiva da equipe</strong>.</li>
+                <li><strong>Baixar estudo em PDF</strong> — gera o arquivo do estudo, pronto para a reunião com a equipe, com todas as
+                    colunas das tabelas.</li>
+                <li><strong>O estudo</strong> — distribuição dos estilos predominantes, média do grupo por variável, cada pessoa em
+                    relação à média, flexibilidade, momentos do atendimento e recomendações comuns.</li>
+            </ol>
+            <figure class="tela">
+                <a href="img/emp-06-coletiva-pessoas.png?v=1" target="_blank" rel="noopener"><img src="img/emp-06-coletiva-pessoas.png?v=1" width="780" height="379" alt="Quadro Cada pessoa em relação à média do grupo, com uma linha aberta mostrando os pontos de cada estilo e a diferença para a média" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens" style="counter-reset:item 3">
+                <li><strong>Botão +</strong> — no quadro <em>Cada pessoa em relação à média do grupo</em>, mostra os pontos da pessoa em
+                    cada estilo e a diferença para a média da equipe: em verde quando está acima, em vermelho quando está abaixo.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ FUNCIONÁRIOS E CONVITES ============================ -->
+        <section class="parte" id="func">
+            <h2><small>Aba</small>Funcionários e convites</h2>
+            <p class="para">Aqui você cadastra a equipe, envia os convites para preencher o IPA e acompanha quem já respondeu.</p>
+            <figure class="tela">
+                <a href="img/emp-07-cadastro-convites.png?v=1" target="_blank" rel="noopener"><img src="img/emp-07-cadastro-convites.png?v=1" width="780" height="509" alt="Aba Funcionários e convites: formulário Cadastrar funcionário e envio de convites por e-mail" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Funcionários e convites</strong>.</li>
+                <li><strong>Cadastrar funcionário</strong> — nome completo, e-mail, segmento (já vem o da sua empresa), função, cargo e
+                    área de atuação. As observações são opcionais.</li>
+                <li><strong>Cadastrar e gerar código exclusivo</strong> — cria o <strong>link pessoal</strong> do funcionário, que abre o
+                    IPA já identificado, sem ele precisar digitar os dados.</li>
+                <li><strong>Enviar para</strong> — escolha quem recebe o convite: todos os funcionários ativos, uma área de atuação ou
+                    um segmento.</li>
+                <li><strong>Enviar e-mails</strong> — o sistema pede confirmação e envia a cada um o próprio link exclusivo.</li>
+            </ol>
+            <h3>Funcionários cadastrados</h3>
+            <figure class="tela">
+                <a href="img/emp-09-funcionarios.png?v=1" target="_blank" rel="noopener"><img src="img/emp-09-funcionarios.png?v=1" width="780" height="643" alt="Lista de funcionários cadastrados, com o status do IPA de cada um, os botões Copiar link, Convite, Relatório e Desativar e duas linhas abertas" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Botão +</strong> — abre os demais dados do funcionário.</li>
+                <li><strong>Status do IPA</strong> — <em>Respondido</em>, com a data, ou <em>Pendente</em>.</li>
+                <li><strong>Dados da linha aberta</strong> — função e cargo, área, segmento e a situação do <strong>relatório</strong>:
+                    os links <em>Ver relatório</em> e <em>Baixar PDF</em>, e se ele já foi enviado por e-mail ou a data em que o
+                    envio está previsto.</li>
+                <li><strong>Botões da linha</strong> — <em>Copiar link</em> copia o link pessoal para você enviar por outro canal;
+                    <em>📧 Convite</em> envia o convite só para aquele funcionário; <em>📧 Relatório</em> envia o relatório completo
+                    para o e-mail dele (aparece depois que ele responde); <em>Desativar</em> suspende o link pessoal e tira o
+                    funcionário dos envios, e pode ser desfeito em <em>Reativar</em>.</li>
+            </ol>
+            <div class="dica">💡 Depois de preencher o IPA, o funcionário só pode preencher de novo quando passar o tempo de espera
+                definido pelo administrador do sistema.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ ENTREGA ============================ -->
+        <section class="parte" id="entrega">
+            <h2><small>Na aba Funcionários e convites</small>Entrega do relatório completo</h2>
+            <p class="para">O <strong>relatório resumido</strong> é sempre gerado na hora, na tela do funcionário. Aqui você define como
+                o <strong>relatório completo</strong> chega até ele. A escolha vale para toda a sua empresa.</p>
+            <figure class="tela">
+                <a href="img/emp-08-entrega.png?v=1" target="_blank" rel="noopener"><img src="img/emp-08-entrega.png?v=1" width="780" height="344" alt="Quadro Entrega do relatório completo, com as cinco formas de entrega e o campo de prazo em dias" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Automaticamente, por e-mail, ao final do preenchimento</strong> — assim que o funcionário conclui o IPA, o
+                    sistema envia o relatório completo para o e-mail dele.</li>
+                <li><strong>Somente quando eu enviar</strong> — o relatório fica arquivado e você decide o momento, pelo botão
+                    <em>📧 Relatório</em> da lista de funcionários.</li>
+                <li><strong>Em reunião conduzida pelo próprio líder da área</strong> — ao concluir o IPA, o funcionário é avisado de que
+                    receberá o relatório completo em uma reunião com o líder da área. Nada é enviado sozinho.</li>
+                <li><strong>Em um workshop conduzido pela Equipe ACPE</strong> — ao concluir o IPA, o funcionário é avisado de que
+                    receberá o relatório completo em um workshop da Equipe ACPE. Nada é enviado sozinho.</li>
+                <li><strong>Por e-mail, no prazo definido pela empresa</strong> — o sistema envia o relatório completo sozinho, quando
+                    passar o número de dias que você definir, contados da conclusão do IPA.</li>
+                <li><strong>Prazo, em dias</strong> — de 1 a 365 dias corridos. Quem concluir o IPA no dia 10, com prazo de 15 dias,
+                    recebe o relatório no dia 25.</li>
+                <li><strong>Salvar prazo</strong> — grava o prazo. Se já houver relatórios com o prazo vencido, o sistema mostra quantos
+                    são e pergunta antes de enviar.</li>
+            </ol>
+            <ul>
+                <li>As quatro primeiras formas são gravadas assim que você marca a opção. A entrega no prazo só é gravada ao clicar em
+                    <em>Salvar prazo</em>.</li>
+                <li>Na entrega no prazo, a lista de funcionários mostra a <strong>data prevista do envio</strong> de cada relatório, e o
+                    funcionário vê essa data na tela ao concluir o IPA.</li>
+                <li>Nas formas em que nada é enviado sozinho, o botão <em>📧 Relatório</em> continua disponível para você enviar quando quiser.</li>
+                <li>O envio por e-mail vale para os funcionários <strong>cadastrados</strong>, que entram pelo link pessoal. Para quem
+                    responde pelo link aberto da empresa, o relatório completo fica arquivado para você entregar.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ TABELAS ============================ -->
+        <section class="parte" id="tabelas">
+            <h2><small>Em todas as abas</small>Tabelas: os botões + e −</h2>
+            <p class="para">Todas as tabelas mostram cada registro em uma linha só, com as informações principais. O restante fica
+                guardado e aparece quando você pede.</p>
+            <ul>
+                <li><span class="mais-menos">+</span> na linha — abre os dados que não cabem na linha. O botão vira
+                    <span class="mais-menos">−</span>, que fecha de novo.</li>
+                <li><span class="mais-menos">+</span> no cabeçalho da tabela — abre todas as linhas de uma vez; clique de novo para fechar todas.</li>
+                <li>Tabelas pequenas, em que tudo cabe na linha, não têm o botão.</li>
+                <li>Ao imprimir ou baixar em PDF, a tabela sai <strong>completa</strong>, com todas as colunas.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ LGPD ============================ -->
+        <section class="parte" id="lgpd">
+            <h2><small>Responsabilidades</small>LGPD e bom uso</h2>
+            <ul>
+                <li><strong>Uso exclusivo para desenvolvimento.</strong> Os relatórios destinam-se ao programa de desenvolvimento
+                    profissional — não a decisões punitivas.</li>
+                <li><strong>Cadastre só o necessário.</strong> Informe apenas os dados necessários ao programa.</li>
+                <li><strong>Não repasse links.</strong> O link pessoal de cada funcionário e os links de relatórios são reservados.
+                    Compartilhe somente com quem tem legitimidade no programa.</li>
+                <li><strong>Acesso pessoal.</strong> Não compartilhe o seu e-mail e a sua senha. Se outra pessoa da empresa precisar
+                    acompanhar a equipe, peça ao administrador um acesso para ela.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
 
         <div class="outros">Outros tutoriais:
             <a href="atendente.html">Fazer o IPA</a>
@@ -112,5 +302,18 @@
             <a href="admin.html">Administração</a>
         </div>
     </div>
+    <script>
+    /* Tutorial aberto em outra guia pelo botão da Área da Empresa: os atalhos internos não criam histórico,
+       e "Fechar" fecha a guia (se o navegador não deixar, volta para a Área da Empresa). */
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (ev) { ev.preventDefault(); location.replace(a.getAttribute('href')); });
+    });
+    document.getElementById('fechar').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var destino = this.href;
+        window.close();
+        setTimeout(function () { if (!window.closed) location.href = destino; }, 250);
+    });
+    </script>
 </body>
 </html>

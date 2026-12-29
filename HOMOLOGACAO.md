@@ -346,3 +346,41 @@ Entrega do relatório completo (29/dez/2026):
   - `api/api.php?action=status` mostra `migracao_entrega` e a última execução
     da tarefa (`entrega_no_prazo`).
 - Não há mudança nos cálculos, nos relatórios nem na IA.
+
+### Marca e tutoriais por aba (29/dez/2026)
+
+- **Marca antiga retirada dos textos.** Os rodapés da Administração, do IPA e
+  do 360° passam a mostrar ACPE; o mesmo vale para o título do `README.md` e
+  para as menções em `ANALISE-SISTEMA-IPA.md` e no CSS. Ficam como estão, de
+  propósito:
+  - a pasta `home/` (página institucional antiga, sem nenhum link apontando
+    para ela) — será trocada pela página nova, fora deste repositório;
+  - o endereço `https://itthrive.com.br/vipedia/...` das metatags de
+    compartilhamento, os caminhos de pasta e o nome do banco — são o endereço
+    real do servidor e só mudam quando o site mudar de endereço.
+- **Tutoriais reescritos por aba**, com telas numeradas (dados fictícios) em
+  `tutorial/img/`:
+  - `tutorial/admin.html` — Entrar e senha, Empresas, Responsáveis,
+    Relatórios por empresa, Segmentos e funções, Palavras, Textos e
+    documentos, Configurações, Administradores, Registro de atividades,
+    tabelas "+/−" e segurança;
+  - `tutorial/empresa.html` — Entrar e senha, Indicadores e relatórios,
+    Relatório 360°, Visão coletiva, Funcionários e convites, Entrega do
+    relatório completo, tabelas "+/−" e LGPD.
+- **Botão "📖 Tutorial"** da Administração e da Área da Empresa: abre o
+  tutorial em outra guia, já na parte da tela em uso (a aba aberta, o
+  Relatório 360° ou a entrada) — `tutorial/admin.html#emp`, `#ges`, `#rel`,
+  `#seg`, `#pal`, `#txt`, `#cfg`, `#adm`, `#log`, `#entrar`;
+  `tutorial/empresa.html#ind`, `#col`, `#func`, `#r360`, `#entrar`. A tela de
+  origem fica como estava; "Fechar o tutorial" fecha a guia.
+- **Correções na Administração** encontradas ao montar as telas:
+  - aba Empresas: o seletor de segmento da linha aparecia como "sem segmento"
+    quando a lista de empresas chegava antes da lista de segmentos (o
+    segmento estava gravado; só a exibição falhava). Agora o seletor é refeito
+    quando os segmentos chegam;
+  - Registro de atividades: linhas com o mesmo horário abriam juntas no "+"
+    depois de atualizar a lista. Cada linha passa a ter a própria chave.
+- **Remetente dos e-mails** (n8n, fora deste repositório): trocar o campo
+  *From Email* dos nós "Enviar e-mail" e "Avisar administrador" para
+  `IPA · ACPE <acpe@itthrive.com.br>`.
+- Não há mudança no banco de dados, nos cálculos, nos relatórios nem na IA.

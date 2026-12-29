@@ -28,3 +28,36 @@ code { font-family:ui-monospace,monospace; font-size:13px; background:#eef1f7; p
 .outros { margin-top:40px; border-top:1px solid var(--line); padding-top:18px; font-size:14px; }
 .outros a { color:var(--accent); font-weight:700; margin-right:16px; }
 @media print { .top { display:none; } }
+
+/* ---- Tutoriais por aba (Administração e Área da Empresa): índice, partes, telas numeradas ---- */
+.wrap.largo { max-width:980px; }
+.indice { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 26px; }
+.indice strong { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3); margin-bottom:9px; }
+.indice a { display:inline-block; margin:0 6px 7px 0; padding:7px 13px; border:1.5px solid var(--line); border-radius:999px; font-size:13.5px; font-weight:700; color:var(--ink); text-decoration:none; }
+.indice a:hover, .indice a:focus-visible { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+.parte { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px 24px; margin:0 0 18px; scroll-margin-top:74px; }
+.parte:target { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.parte > h2 { margin:0 0 4px; font-size:21px; letter-spacing:-.01em; }
+.parte > h2 small { display:block; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin-bottom:5px; }
+.parte .para { color:var(--ink-2); margin:0 0 14px; }
+.parte h3 { font-size:15.5px; margin:20px 0 8px; }
+.parte p { color:var(--ink-2); margin:0 0 10px; }
+.parte ul { margin:0 0 10px; padding-left:20px; color:var(--ink-2); }
+.parte ul li { margin-bottom:5px; }
+.tela { margin:14px 0 16px; }
+.tela a { display:block; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); }
+.tela a:hover, .tela a:focus-visible { border-color:var(--accent); }
+.tela img { display:block; width:100%; height:auto; }
+.tela.estreita { max-width:420px; }
+.tela figcaption { font-size:12.5px; color:var(--ink-3); margin-top:7px; }
+.itens { list-style:none; counter-reset:item; padding:0; margin:0 0 10px; display:grid; gap:9px; }
+.itens > li { counter-increment:item; position:relative; padding-left:38px; color:var(--ink-2); min-height:26px; }
+.itens > li::before { content:counter(item); position:absolute; left:0; top:0; width:26px; height:26px; border-radius:50%; background:#EA4E0E; color:#fff; font-weight:800; font-size:13.5px; line-height:26px; text-align:center; }
+.itens > li strong { color:var(--ink); }
+.mais-menos { display:inline-block; width:22px; height:22px; line-height:20px; text-align:center; border:1.5px solid var(--line); border-radius:6px; font-weight:800; color:var(--accent); background:var(--card); vertical-align:middle; }
+.parte .dica, .parte .aviso { margin:12px 0 0; }
+.topo-link { display:inline-block; margin-top:14px; font-size:13px; font-weight:700; color:var(--accent); text-decoration:none; }
+.topo-link:hover { text-decoration:underline; }
+@media (max-width:640px) { .parte { padding:18px 16px 20px; } .wrap { padding:24px 14px 60px; } }
+@media print { .indice, .topo-link { display:none; } .parte { break-inside:avoid-page; box-shadow:none !important; } .tela a { border-color:#ccc; } }
+@media (max-width:480px) { .top { padding:0 12px; } .top .brand span { display:none; } .voltar { padding:7px 13px; font-size:13.5px; white-space:nowrap; } }

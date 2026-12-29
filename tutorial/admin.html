@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Tutorial — Administração | ACPE</title>
-    <meta name="description" content="Guia do administrador: empresas, códigos exclusivos, responsáveis e segurança.">
+    <meta name="description" content="Guia do administrador, aba por aba: empresas, responsáveis, relatórios, segmentos, palavras, textos, configurações, administradores e registro de atividades.">
     <meta name="theme-color" content="#171A21">
     <!-- Marca ACPE: ícones (arquivos na pasta "marca", na raiz do sistema) -->
     <link rel="icon" href="../marca/favicon.ico" sizes="48x48">
@@ -39,116 +39,383 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tutorial.css?v=2">
+    <link rel="stylesheet" href="tutorial.css?v=3">
 </head>
 <body>
     <div class="top">
         <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span>· Tutorial</span></div>
-        <a class="voltar" href="../admin/index.html" onclick="if(history.length>1){history.back();return false}">← Voltar</a>
+        <a class="voltar" id="fechar" href="../admin/index.html">✕ Fechar o tutorial</a>
     </div>
-    <div class="wrap">
+    <div class="wrap largo" id="topo">
         <span class="badge">Tutorial do administrador</span>
-        <h1>Como administrar empresas e acessos</h1>
-        <p class="lead">A área <code>admin/</code> é exclusiva do consultor. Nela você cadastra as empresas,
-           gera os links exclusivos e cria os acessos dos responsáveis.</p>
+        <h1>Administração do IPA, aba por aba</h1>
+        <p class="lead">Cada parte deste tutorial explica uma aba da Administração, com a tela numerada e o que cada item faz.
+           O botão <strong>📖 Tutorial</strong> da Administração abre direto na parte da aba que você está usando.</p>
 
-        <ol class="passos">
-            <li><h3>Entre com a sua conta de administrador</h3>
-                <p>O acesso é por <strong>e-mail e senha</strong> (aba Administradores). Na primeira vez — ou como
-                   recuperação de emergência — use <strong>"Entrar com a chave mestra"</strong>: a chave é a constante
-                   <code>ADMIN_KEY</code> do <code>api/config.php</code> no servidor. Após 5 tentativas erradas o acesso
-                   bloqueia por 15 minutos; a sessão expira em 30 minutos sem uso.</p>
-                <div class="dica">💡 Logado pela chave mestra, crie a sua conta na aba <strong>Administradores</strong>
-                e passe a entrar com e-mail e senha. Novos administradores são criados na mesma aba.</div></li>
-            <li><h3>Crie a empresa (aba Empresas)</h3>
-                <p>Digite o nome e clique em "Criar empresa". O sistema gera automaticamente um
-                   <strong>código criptografado exclusivo</strong> (22 caracteres aleatórios) que identifica a empresa nas URLs.</p></li>
-            <li><h3>Copie e distribua os links exclusivos</h3>
-                <p>Na lista de empresas, cada linha tem dois botões:</p>
-                <ul>
-                    <li><strong>Copiar link IPA</strong> — <code>webapp/index.html?e=CÓDIGO</code>: o funcionário abre com a
-                        organização preenchida e travada, digitando só nome e função;</li>
-                    <li><strong>Copiar link 360°</strong> — <code>webapp/360.html?e=CÓDIGO</code>: o avaliador escolhe o
-                        profissional numa lista com a equipe da empresa.</li>
-                </ul>
-                <div class="dica">💡 Quem acessar o IPA ou o 360° sem o código recebe um aviso automático orientando a
-                solicitar o link da empresa ou contatar o administrador.</div></li>
-            <li><h3>Crie o(s) responsável(is) (aba Responsáveis)</h3>
-                <p>Selecione a empresa, informe nome e e-mail e gere uma senha forte (botão "Gerar", mínimo 10 caracteres).
-                   Anote a senha exibida na confirmação e repasse por canal seguro — ela é guardada apenas como hash
-                   criptográfico e não pode ser consultada depois.</p></li>
-            <li><h3>Gerencie no dia a dia</h3>
-                <ul>
-                    <li><strong>Desativar empresa</strong>: os links param de funcionar e os gestores perdem o acesso (reversível);</li>
-                    <li><strong>Desativar responsável</strong>: revoga só aquele login;</li>
-                    <li><strong>Redefinir senha</strong>: gera uma nova senha forte para o responsável.</li>
-                </ul></li>
-            <li><h3>Mantenha as palavras do instrumento (aba Palavras)</h3>
-                <p>A aba <strong>"Palavras"</strong> mostra todas as palavras do questionário, por momento do atendimento
-                   e por estilo, com o grupo de cada uma: <strong>Núcleo Duro</strong> (igual para todos os segmentos)
-                   ou <strong>Núcleo Específico</strong> (do segmento).</p>
-                <ul>
-                    <li><strong>Editar</strong>: abre a palavra com os seus textos (significado, frase do relatório, risco,
-                        leituras de pontuação baixa e alta, como modular e como fortalecer). Alterar só os textos mantém a
-                        mesma palavra; trocar a palavra é uma substituição — a anterior sai do questionário e continua
-                        guardada no histórico de quem já respondeu;</li>
-                    <li><strong>Núcleo Específico de</strong>: escolha o segmento. Se ele ainda usa o conjunto padrão,
-                        clique em <em>"Começar pelo conjunto padrão"</em> para criar as palavras próprias dele e depois
-                        ajuste uma a uma. <em>"Voltar a usar o padrão"</em> desfaz isso. Quem responde recebe as palavras
-                        do segmento da empresa;</li>
-                    <li><strong>Quantidade</strong>: o questionário tem sempre 3 palavras por estilo em cada momento
-                        (36 no total). Você define quantas dessas 3 são do Núcleo Duro. Antes de mudar, marque
-                        <em>"Mostrar também as posições de reserva"</em> e cadastre as palavras que vão entrar — o
-                        sistema avisa o que estiver faltando;</li>
-                    <li><strong>Baixar planilha (CSV)</strong>: leva o conjunto que está na tela para revisão.</li>
-                </ul>
-                <p>As mudanças valem para os próximos preenchimentos. Evite trocar palavras enquanto uma equipe está
-                   respondendo: quem estiver no meio do questionário recomeça as escolhas.</p></li>
-            <li><h3>Atualize os documentos da IA e os textos do relatório (aba Textos e documentos)</h3>
-                <p><strong>Documentos de referência da IA.</strong> São os textos que a IA consulta para escrever a análise
-                   personalizada: a síntese da metodologia, um documento por estilo e o da mudança comportamental.</p>
-                <ul>
-                    <li><strong>Ver</strong>: mostra o texto em uso e permite baixá-lo para corrigir no Word;</li>
-                    <li><strong>Enviar novo</strong>: escolha o arquivo (Word .docx, ou texto .txt/.md). O sistema mostra o
-                        texto que a IA vai ler — confira se veio completo, ajuste se precisar e clique em
-                        <em>Publicar</em>. Nada muda antes disso;</li>
-                    <li>se aparecer o aviso <em>"Confira antes de publicar"</em>, o arquivo tem trechos que parecem
-                        informação interna (clientes, valores, condições comerciais). Retire o trecho ou, se ele puder
-                        mesmo ir para a IA, marque a caixa de conferência;</li>
-                    <li><strong>Histórico</strong>: todas as versões ficam guardadas. Use <em>"Usar esta"</em> para voltar
-                        a uma versão anterior, ou <em>"Voltar ao original"</em>.</li>
-                </ul>
-                <p><strong>Textos fixos do relatório.</strong> Escolha o grupo (nome do instrumento e classificações,
-                   momentos ou um dos estilos), altere os campos, veja como fica em <em>Pré-visualizar</em> e clique em
-                   <em>Salvar alterações</em>. Cada campo tem <em>"Voltar ao texto original"</em> e <em>"Histórico"</em>.</p>
-                <p>As mudanças valem para os próximos relatórios e análises — os que já foram gerados não mudam. O cálculo
-                   e as regras de redação da IA (tom condicional, o positivo antes do negativo) não são alterados aqui.</p></li>
-            <li><h3>Acompanhe o Registro de atividades</h3>
-                <p>A aba <strong>"Registro de atividades"</strong> mostra quem fez o quê e quando: entradas no sistema,
-                   cadastros, alterações (com o valor anterior e o novo), exclusões, restaurações, convites e envios —
-                   da Administração e da Área da Empresa. Filtre por período, pessoa, tipo ou empresa e baixe a planilha.
-                   O registro é somente leitura. Para que cada pessoa apareça pelo nome, cada administrador deve entrar
-                   com a <strong>própria conta</strong>, e não pela chave mestra.</p></li>
-        </ol>
+        <nav class="indice" aria-label="Partes do tutorial">
+            <strong>Ir para</strong>
+            <a href="#entrar">Entrar e senha</a>
+            <a href="#emp">Empresas</a>
+            <a href="#ges">Responsáveis (gestores)</a>
+            <a href="#rel">Relatórios por empresa</a>
+            <a href="#seg">Segmentos e funções</a>
+            <a href="#pal">Palavras</a>
+            <a href="#txt">Textos e documentos</a>
+            <a href="#cfg">Configurações</a>
+            <a href="#adm">Administradores</a>
+            <a href="#log">Registro de atividades</a>
+            <a href="#tabelas">Tabelas: + e −</a>
+            <a href="#seguranca">Segurança</a>
+        </nav>
 
-        <h2>Boas práticas de segurança</h2>
-        <ol class="passos">
-            <li><h3>Proteja as chaves</h3>
-                <p><code>ADMIN_KEY</code> e <code>PANEL_KEY</code> ficam somente no <code>config.php</code> do servidor —
-                   nunca em e-mails, planilhas ou repositórios.</p></li>
-            <li><h3>Princípio do menor acesso</h3>
-                <p>Crie um login por responsável (não compartilhe acessos) e desative imediatamente quem sair da função.
-                   Cada gestor enxerga apenas a própria empresa.</p></li>
-            <li><h3>Mantenha HTTPS</h3>
-                <p>Confirme o cadeado no navegador (AutoSSL do cPanel). As tentativas de login ficam auditadas na tabela
-                   <code>ipa_login_log</code>.</p></li>
-        </ol>
+        <!-- ============================ ENTRAR ============================ -->
+        <section class="parte" id="entrar">
+            <h2><small>Tela de entrada</small>Entrar e recuperar a senha</h2>
+            <p class="para">A Administração é exclusiva de quem administra o sistema. Cada pessoa entra com a própria conta.</p>
+            <figure class="tela estreita">
+                <a href="img/adm-01-entrar.png?v=1" target="_blank" rel="noopener"><img src="img/adm-01-entrar.png?v=1" width="452" height="486" alt="Tela de entrada da Administração, com os campos de e-mail e senha, o link Esqueci a senha e a opção de entrar com a chave mestra" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>E-mail e senha</strong> — use a sua conta de administrador (criada na aba Administradores). Se você é
+                    responsável por uma empresa e recebeu acesso de administrador, entre aqui com o <strong>mesmo e-mail e a mesma
+                    senha</strong> da Área da Empresa.</li>
+                <li><strong>Esqueci a senha</strong> — informe o seu e-mail e clique em <em>Enviar link</em>. Você recebe um e-mail
+                    com um link para criar a nova senha. O link vale <strong>30 minutos</strong> e serve <strong>uma única vez</strong>.</li>
+                <li><strong>Entrar com a chave mestra</strong> — recuperação de emergência, para quando nenhuma conta consegue entrar.
+                    A chave fica guardada no servidor (arquivo de configuração) e não deve ser usada no dia a dia.</li>
+            </ol>
+            <h3>Sobre a nova senha</h3>
+            <ul>
+                <li>Use pelo menos <strong>10 caracteres</strong>. Ela não pode ser o seu e-mail nem o seu nome, nem repetir os mesmos caracteres.</li>
+                <li>Por segurança, a tela mostra sempre a mesma mensagem ao pedir o link, exista ou não uma conta com aquele e-mail.
+                    Se o e-mail não chegar em alguns minutos, confira a caixa de spam e o endereço digitado.</li>
+                <li>Depois de trocar a senha, você recebe um e-mail avisando da alteração.</li>
+            </ul>
+            <div class="aviso">🔒 Depois de <strong>5 tentativas erradas</strong> o acesso fica bloqueado por 15 minutos. A sessão
+                termina sozinha após <strong>30 minutos</strong> sem uso — ao terminar, clique em <strong>Sair</strong>.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ EMPRESAS ============================ -->
+        <section class="parte" id="emp">
+            <h2><small>Aba</small>Empresas</h2>
+            <p class="para">Aqui você cadastra cada empresa cliente, define o segmento dela e pega os links que a equipe vai usar.</p>
+            <figure class="tela">
+                <a href="img/adm-02-empresas.png?v=1" target="_blank" rel="noopener"><img src="img/adm-02-empresas.png?v=1" width="780" height="600" alt="Aba Empresas: formulário Nova empresa, lista de empresas cadastradas com o segmento de cada uma e lista de empresas excluídas" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar. Os dados das telas são fictícios.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Empresas</strong> — é a primeira aba, aberta ao entrar.</li>
+                <li><strong>Nova empresa</strong> — digite o nome, escolha o <strong>segmento</strong> e clique em <em>Criar empresa</em>.
+                    O sistema gera um código exclusivo, que identifica a empresa nos links.</li>
+                <li><strong>Segmento da empresa</strong> — troque direto na linha. O sistema pede confirmação, porque o segmento define
+                    as palavras do Núcleo Específico que aparecem no questionário dos profissionais daquela empresa.
+                    Os IPAs já respondidos continuam como estão.</li>
+                <li><strong>Botão +</strong> — mostra o restante da linha: o código, os links para enviar, quantos responsáveis estão
+                    ativos, quantos IPAs foram respondidos e quantas avaliações 360° chegaram.</li>
+                <li><strong>Editar, Desativar e Excluir</strong> — <em>Editar</em> corrige o nome e o segmento. <em>Desativar</em>
+                    suspende a empresa: os links e os acessos dos responsáveis param de funcionar até você reativar.
+                    <em>Excluir</em> retira a empresa de todas as telas e cálculos.</li>
+                <li><strong>Empresas excluídas</strong> — nada é apagado: a empresa excluída fica nesta lista e volta exatamente como
+                    estava ao clicar em <em>Restaurar</em>.</li>
+            </ol>
+            <h3>Os dois links de cada empresa</h3>
+            <ul>
+                <li><strong>Copiar link IPA</strong> — link aberto da empresa: o profissional entra com a organização já preenchida e
+                    informa só o nome e a função.</li>
+                <li><strong>Copiar link 360°</strong> — para quem vai avaliar um colega: o avaliador escolhe o profissional em uma lista
+                    com a equipe da empresa. As avaliações são anônimas.</li>
+            </ul>
+            <div class="dica">💡 Quando o responsável cadastra os funcionários na Área da Empresa, cada um recebe um <strong>link
+                pessoal</strong>, que já abre o IPA identificado. É o caminho recomendado: só com o link pessoal o relatório
+                completo pode ser enviado por e-mail ao funcionário.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ RESPONSÁVEIS ============================ -->
+        <section class="parte" id="ges">
+            <h2><small>Aba</small>Responsáveis (gestores)</h2>
+            <p class="para">Responsável é a pessoa da empresa cliente que acompanha a equipe na Área da Empresa. Cada responsável
+                enxerga apenas a própria empresa.</p>
+            <figure class="tela">
+                <a href="img/adm-03-responsaveis.png?v=1" target="_blank" rel="noopener"><img src="img/adm-03-responsaveis.png?v=1" width="780" height="578" alt="Aba Responsáveis: formulário Novo responsável e lista de responsáveis cadastrados" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Responsáveis (gestores)</strong>.</li>
+                <li><strong>Novo responsável</strong> — escolha a empresa, informe o nome e o e-mail (que será o login) e defina a senha.
+                    Clique em <em>Criar acesso</em>.</li>
+                <li><strong>Gerar</strong> — cria uma senha forte para você. Anote a senha mostrada na confirmação e repasse ao
+                    responsável por um canal seguro: ela não pode ser consultada depois, só redefinida.</li>
+                <li><strong>Botão +</strong> — mostra o status do acesso (ativo ou inativo).</li>
+                <li><strong>Editar, Redefinir senha, Desativar e Excluir</strong> — <em>Editar</em> corrige nome e e-mail;
+                    <em>Redefinir senha</em> gera uma senha nova; <em>Desativar</em> suspende só aquele acesso (pode reativar);
+                    <em>Excluir</em> retira o responsável das telas, e ele pode ser restaurado depois.</li>
+            </ol>
+            <div class="dica">💡 O responsável também pode trocar a própria senha sozinho, pelo link <strong>Esqueci a senha</strong>
+                da Área da Empresa. O selo <strong>administrador</strong> ao lado do nome indica quem também entra na Administração
+                (veja a aba <a href="#adm">Administradores</a>).</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ RELATÓRIOS ============================ -->
+        <section class="parte" id="rel">
+            <h2><small>Aba</small>Relatórios por empresa</h2>
+            <p class="para">Reúne tudo de uma empresa: os relatórios individuais, os funcionários cadastrados, as avaliações 360°
+                e a visão coletiva da equipe.</p>
+            <figure class="tela">
+                <a href="img/adm-04-relatorios.png?v=1" target="_blank" rel="noopener"><img src="img/adm-04-relatorios.png?v=1" width="780" height="1214" alt="Aba Relatórios por empresa: escolha da empresa, lista de profissionais com o relatório individual, funcionários cadastrados e avaliações 360°" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Relatórios por empresa</strong>.</li>
+                <li><strong>Empresa</strong> — escolha a empresa para carregar as listas.</li>
+                <li><strong>Botão +</strong> — mostra a função, a data do preenchimento, o perfil e quantas avaliações 360° a pessoa recebeu.</li>
+                <li><strong>Relatório individual, Editar e Excluir</strong> — <em>Abrir</em> mostra o relatório na tela e <em>Baixar PDF</em>
+                    baixa o arquivo. <em>Editar</em> corrige a identificação do registro (nome e função). <em>Excluir</em> retira o
+                    registro das telas, das médias e dos estudos.</li>
+                <li><strong>Funcionários cadastrados nesta empresa</strong> — o cadastro feito pelo responsável, com o status do IPA de
+                    cada um (respondido ou pendente). Aqui você pode corrigir ou excluir um cadastro.</li>
+                <li><strong>Avaliações 360° desta empresa</strong> — aparece apenas quem foi avaliado, a relação informada e a data.
+                    Excluir retira a avaliação das contagens e da comparação 360°.</li>
+            </ol>
+            <p>Tudo o que for excluído nesta aba vai para a lista <strong>Excluídos desta empresa</strong>, no fim da página, e pode
+                ser restaurado exatamente como estava.</p>
+            <h3>Visão coletiva</h3>
+            <figure class="tela">
+                <a href="img/adm-05-visao-coletiva.png?v=1" target="_blank" rel="noopener"><img src="img/adm-05-visao-coletiva.png?v=1" width="780" height="543" alt="Visão coletiva da empresa escolhida: distribuição dos estilos, média do grupo e cada pessoa em relação à média" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens" style="counter-reset:item 6">
+                <li><strong>Baixar estudo em PDF</strong> — gera o estudo da equipe em arquivo, com todas as colunas das tabelas.</li>
+                <li><strong>Estudo da equipe</strong> — distribuição dos estilos predominantes, média do grupo, cada pessoa em relação
+                    à média, flexibilidade, momentos do atendimento e recomendações comuns. É calculado com os IPAs já registrados.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ SEGMENTOS ============================ -->
+        <section class="parte" id="seg">
+            <h2><small>Aba</small>Segmentos e funções</h2>
+            <p class="para">O segmento agrupa empresas do mesmo tipo de atendimento. Ele é escolhido no cadastro da empresa e define
+                as funções oferecidas no cadastro de funcionários e as palavras do Núcleo Específico.</p>
+            <figure class="tela">
+                <a href="img/adm-06-segmentos.png?v=1" target="_blank" rel="noopener"><img src="img/adm-06-segmentos.png?v=1" width="780" height="540" alt="Aba Segmentos e funções: formulário Novo segmento e os segmentos cadastrados com as funções de cada um" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Segmentos e funções</strong>.</li>
+                <li><strong>Novo segmento</strong> — digite o nome e clique em <em>Criar segmento</em>. Ele passa a aparecer na lista de
+                    segmentos da aba Empresas.</li>
+                <li><strong>Cada segmento</strong> — <em>Renomear</em> e <em>Excluir</em> ficam à direita do nome. Abaixo estão as
+                    <strong>funções</strong> do segmento: para criar uma, digite no campo e clique em <em>Adicionar função</em>; para
+                    retirar, clique no <strong>×</strong> da função.</li>
+            </ol>
+            <ul>
+                <li>As funções do segmento são as opções do campo <strong>Função</strong> quando o responsável cadastra um funcionário.
+                    O <strong>cargo</strong> é digitado livremente pelo responsável.</li>
+                <li>Segmento sem funções cadastradas: no cadastro do funcionário, a função é digitada livremente.</li>
+                <li>Segmento excluído vai para a lista <strong>Segmentos excluídos</strong> e pode ser restaurado.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ PALAVRAS ============================ -->
+        <section class="parte" id="pal">
+            <h2><small>Aba</small>Palavras</h2>
+            <p class="para">Mostra as palavras do questionário, por momento do atendimento e por estilo. O questionário tem sempre
+                <strong>3 palavras por estilo em cada momento</strong> — 12 por momento, 36 no total. Essa estrutura sustenta a
+                pontuação e é fixa.</p>
+            <figure class="tela">
+                <a href="img/adm-07-palavras.png?v=1" target="_blank" rel="noopener"><img src="img/adm-07-palavras.png?v=1" width="780" height="743" alt="Aba Palavras: quantidade de palavras do Núcleo Duro, escolha do segmento e quadro de palavras por estilo" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar. Nesta imagem as palavras foram desfocadas de propósito.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Palavras</strong>.</li>
+                <li><strong>Quantidade do Núcleo Duro</strong> — define quantas das 3 palavras de cada estilo são do <strong>Núcleo
+                    Duro</strong> (iguais para todos os segmentos). As demais são do <strong>Núcleo Específico</strong> do segmento.
+                    Escolha a quantidade e clique em <em>Salvar quantidade</em>; o sistema avisa se faltar cadastrar alguma palavra.</li>
+                <li><strong>Núcleo Específico de</strong> — escolha o segmento. Se ele ainda usa o conjunto padrão, aparece o botão
+                    <em>Começar pelo conjunto padrão</em>, que cria as palavras próprias do segmento para você ajustar uma a uma.
+                    <em>Voltar a usar o padrão</em> desfaz isso.</li>
+                <li><strong>Baixar planilha (CSV)</strong> — leva o conjunto que está na tela para revisão.</li>
+                <li><strong>Posições de reserva</strong> — marque para ver também as posições que ficam fora do questionário. Elas servem
+                    para preparar uma mudança de quantidade: cadastre antes as palavras que vão entrar.</li>
+                <li><strong>Botão +</strong> — o do cabeçalho abre todas as linhas de uma vez; o de cada linha mostra os textos daquela palavra.</li>
+                <li><strong>Editar</strong> — abre a palavra com os textos dela: significado, frase do relatório, risco, leituras de
+                    pontuação baixa e alta, como modular e como fortalecer.</li>
+            </ol>
+            <ul>
+                <li>Alterar só os textos mantém a mesma palavra. <strong>Trocar a palavra é uma substituição</strong>: a anterior sai do
+                    questionário e continua guardada no histórico de quem já respondeu.</li>
+                <li>Quem responde recebe as palavras do segmento da empresa. Empresa sem segmento usa o conjunto padrão.</li>
+            </ul>
+            <div class="aviso">⚠️ As mudanças valem para os próximos preenchimentos. Evite trocar palavras enquanto uma equipe está
+                respondendo: quem estiver no meio do questionário recomeça as escolhas.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ TEXTOS E DOCUMENTOS ============================ -->
+        <section class="parte" id="txt">
+            <h2><small>Aba</small>Textos e documentos</h2>
+            <p class="para">Duas coisas ficam aqui: os documentos que a IA consulta para escrever a análise personalizada e os textos
+                fixos que aparecem iguais em todos os relatórios.</p>
+            <figure class="tela">
+                <a href="img/adm-08-textos.png?v=1" target="_blank" rel="noopener"><img src="img/adm-08-textos.png?v=1" width="780" height="800" alt="Aba Textos e documentos: lista dos documentos de referência da IA e formulário dos textos fixos do relatório" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Textos e documentos</strong>.</li>
+                <li><strong>Ver, Enviar novo e Histórico</strong> — <em>Ver</em> mostra o texto em uso e permite baixá-lo para corrigir
+                    no Word. <em>Enviar novo</em> recebe o arquivo corrigido (Word .docx, ou texto .txt/.md): o sistema mostra o texto
+                    que a IA vai ler, você confere, ajusta se precisar e clica em <em>Publicar</em> — nada muda antes disso.
+                    <em>Histórico</em> guarda todas as versões; use <em>Usar esta</em> para voltar a uma versão anterior, ou
+                    <em>Voltar ao original</em>.</li>
+                <li><strong>Botão +</strong> — mostra para que serve o documento, quem publicou a versão em uso e o arquivo enviado.</li>
+                <li><strong>O que você quer alterar</strong> — escolha o grupo de textos fixos: nome do instrumento e classificações,
+                    momentos do atendimento ou um dos estilos.</li>
+                <li><strong>Pré-visualizar e Salvar alterações</strong> — altere os campos, veja como fica e salve. Cada campo tem
+                    <em>Voltar ao texto original</em> e <em>Histórico</em>.</li>
+            </ol>
+            <ul>
+                <li>A síntese da metodologia e o documento da mudança comportamental entram em todas as análises; o documento de cada
+                    estilo entra quando aquele é o estilo predominante da pessoa.</li>
+                <li>As mudanças valem para os <strong>próximos</strong> relatórios e análises — os que já foram gerados não mudam.</li>
+                <li>O cálculo e a classificação de cada pessoa não são alterados aqui, só os textos. As regras de redação da IA (tom
+                    condicional, o positivo antes do negativo e nunca citar as palavras do instrumento) são fixas.</li>
+            </ul>
+            <div class="aviso">⚠️ Tudo o que estiver em um documento é enviado à IA. Não inclua informação interna (clientes, valores,
+                condições comerciais). Se aparecer o aviso <em>"Confira antes de publicar"</em>, o arquivo tem trechos que parecem
+                informação interna: retire o trecho ou, se ele puder mesmo ir para a IA, marque a caixa de conferência.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ CONFIGURAÇÕES ============================ -->
+        <section class="parte" id="cfg">
+            <h2><small>Aba</small>Configurações</h2>
+            <p class="para">Define o tempo de espera para que um funcionário cadastrado possa preencher o IPA de novo.</p>
+            <figure class="tela">
+                <a href="img/adm-09-configuracoes.png?v=1" target="_blank" rel="noopener"><img src="img/adm-09-configuracoes.png?v=1" width="780" height="245" alt="Aba Configurações: tempo de espera para um novo preenchimento, com quantidade e unidade" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Configurações</strong>.</li>
+                <li><strong>Quantidade</strong> — o número de dias, semanas ou meses. Use <strong>0</strong> para não exigir espera.</li>
+                <li><strong>Unidade</strong> — dias, semanas ou meses.</li>
+                <li><strong>Salvar</strong> — passa a valer na hora, para todas as empresas.</li>
+            </ol>
+            <p>A espera vale para o funcionário cadastrado, que entra pelo <strong>link pessoal</strong>. Quem entra pelo link aberto
+                da empresa não é bloqueado.</p>
+            <div class="dica">💡 A forma de entrega do relatório completo (na hora, pelo responsável, em reunião, em workshop ou por
+                e-mail no prazo) é definida <strong>por empresa</strong>, pelo responsável, na Área da Empresa — aba Funcionários e convites.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ ADMINISTRADORES ============================ -->
+        <section class="parte" id="adm">
+            <h2><small>Aba</small>Administradores</h2>
+            <p class="para">Controla quem entra na Administração: as contas de administrador e os responsáveis de empresa que
+                também administram o sistema.</p>
+            <figure class="tela">
+                <a href="img/adm-10-administradores.png?v=1" target="_blank" rel="noopener"><img src="img/adm-10-administradores.png?v=1" width="780" height="636" alt="Aba Administradores: nova conta de administrador, administradores cadastrados e responsáveis com acesso de administrador" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Administradores</strong>.</li>
+                <li><strong>Nova conta de administrador</strong> — informe nome, e-mail (login) e senha (<em>Gerar</em> cria uma senha
+                    forte) e clique em <em>Criar administrador</em>. Administradores têm acesso total a esta área.</li>
+                <li><strong>Redefinir senha e Desativar</strong> — para cada conta. O selo <strong>você</strong> marca a conta com que
+                    você entrou.</li>
+                <li><strong>Responsáveis com acesso de administrador</strong> — escolha um responsável já cadastrado e clique em
+                    <em>Conceder acesso</em>. Ele passa a entrar na Administração com o <strong>mesmo e-mail e a mesma senha</strong>
+                    da Área da Empresa, e continua acompanhando a empresa dele normalmente.</li>
+                <li><strong>Retirar acesso</strong> — tira o acesso à Administração a qualquer momento. O acesso à Área da Empresa
+                    não é afetado.</li>
+            </ol>
+            <div class="dica">💡 Use o item 4 para quem administra o sistema e também testa ou acompanha uma empresa como responsável:
+                a pessoa fica com um só e-mail e uma só senha para as duas áreas.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ REGISTRO DE ATIVIDADES ============================ -->
+        <section class="parte" id="log">
+            <h2><small>Aba</small>Registro de atividades</h2>
+            <p class="para">Mostra quem fez o quê e quando, na Administração e na Área da Empresa: entradas no sistema, cadastros,
+                alterações, exclusões, restaurações, convites e envios.</p>
+            <figure class="tela">
+                <a href="img/adm-11-registro.png?v=1" target="_blank" rel="noopener"><img src="img/adm-11-registro.png?v=1" width="780" height="643" alt="Aba Registro de atividades: filtros por período, pessoa, tipo e empresa, e a lista de atividades com uma linha aberta" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Aba Registro de atividades</strong> — a lista é atualizada cada vez que você abre a aba.</li>
+                <li><strong>Filtros</strong> — período (De e Até), quem fez, tipo de atividade, empresa e uma palavra ou nome que
+                    apareça no registro.</li>
+                <li><strong>Filtrar e Limpar</strong> — aplica os filtros ou volta à lista completa.</li>
+                <li><strong>Baixar planilha (CSV)</strong> — leva para a planilha as atividades do filtro em uso.</li>
+                <li><strong>Botão +</strong> — mostra o restante da linha: o tipo, <strong>o que mudou</strong> (o valor anterior e o
+                    novo), a empresa e o endereço IP.</li>
+            </ol>
+            <ul>
+                <li>Na coluna <strong>Quem fez</strong>, <em>Sistema</em> indica um envio automático — por exemplo, o relatório completo
+                    enviado por e-mail quando venceu o prazo definido pela empresa.</li>
+                <li>O registro é somente leitura: não pode ser alterado nem apagado. Senhas e códigos de acesso nunca são gravados.
+                    Os horários são de Brasília.</li>
+            </ul>
+            <div class="dica">💡 Para que cada pessoa apareça pelo nome, cada administrador deve entrar com a <strong>própria
+                conta</strong>, e não pela chave mestra.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ TABELAS ============================ -->
+        <section class="parte" id="tabelas">
+            <h2><small>Em todas as abas</small>Tabelas: os botões + e −</h2>
+            <p class="para">Todas as tabelas mostram cada registro em uma linha só, com as informações principais. O restante fica
+                guardado e aparece quando você pede.</p>
+            <ul>
+                <li><span class="mais-menos">+</span> na linha — abre os dados que não cabem na linha. O botão vira
+                    <span class="mais-menos">−</span>, que fecha de novo.</li>
+                <li><span class="mais-menos">+</span> no cabeçalho da tabela — abre todas as linhas de uma vez; clique de novo para fechar todas.</li>
+                <li>Tabelas pequenas, em que tudo cabe na linha, não têm o botão.</li>
+                <li>Ao imprimir ou baixar em PDF, a tabela sai <strong>completa</strong>, com todas as colunas.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ SEGURANÇA ============================ -->
+        <section class="parte" id="seguranca">
+            <h2><small>Boas práticas</small>Segurança e LGPD</h2>
+            <ul>
+                <li><strong>Uma conta por pessoa.</strong> Não compartilhe acessos e desative na hora quem deixar a função.</li>
+                <li><strong>Senhas por canal seguro.</strong> As senhas ficam guardadas apenas de forma criptografada: ninguém consegue
+                    consultá-las, só redefinir.</li>
+                <li><strong>Chave mestra só em emergência.</strong> Ela fica somente no arquivo de configuração do servidor — nunca em
+                    e-mails, planilhas ou mensagens.</li>
+                <li><strong>Confira o cadeado</strong> do navegador (conexão segura) antes de digitar a senha.</li>
+                <li><strong>Dados pessoais.</strong> Os relatórios destinam-se exclusivamente ao programa de desenvolvimento. Não repasse
+                    arquivos nem links de relatórios a pessoas não autorizadas.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
 
         <div class="outros">Outros tutoriais:
+            <a href="empresa.html">Área da Empresa</a>
             <a href="atendente.html">Fazer o IPA</a>
             <a href="360.html">Avaliação 360°</a>
-            <a href="empresa.html">Área da Empresa</a>
         </div>
     </div>
+    <script>
+    /* Tutorial aberto em outra guia pelo botão da Administração: os atalhos internos não criam histórico,
+       e "Fechar" fecha a guia (se o navegador não deixar, volta para a Administração). */
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (ev) { ev.preventDefault(); location.replace(a.getAttribute('href')); });
+    });
+    document.getElementById('fechar').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var destino = this.href;
+        window.close();
+        setTimeout(function () { if (!window.closed) location.href = destino; }, 250);
+    });
+    </script>
 </body>
 </html>
