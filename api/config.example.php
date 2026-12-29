@@ -45,3 +45,7 @@ const BASE_URL = '';
    conta os envios sem chamar o n8n. Em uso real, deixe os dois false. */
 const IA_SIMULADA = false;
 const EMAIL_SIMULADO = false;
+
+/* (opcional) Fuso usado para contar o prazo da entrega do relatório completo
+   "N dias após a conclusão do IPA". Sem esta linha, vale o horário de Brasília. */
+// const FUSO_ENTREGA = 'America/Sao_Paulo';

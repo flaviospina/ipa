@@ -649,6 +649,23 @@ const RESUMO_ESTILOS = {
    após o preenchimento. Só as informações mais importantes e os
    gráficos; inclui Flexível / Não flexível; NADA de desenvolvimento.
    ============================================================ */
+/* Como o relatório completo chega ao funcionário, conforme a forma de entrega
+   escolhida pela empresa (cartão "Entrega do relatório completo" da Área da
+   Empresa). Devolve o final da frase "O relatório completo ...". */
+Engine.textoEntrega = function (opts) {
+    const o = opts || {};
+    if (o.entrega === 'auto') return 'será enviado automaticamente para o seu e-mail em instantes.';
+    if (o.entrega === 'lider') return 'será entregue a você em uma reunião conduzida pelo líder da sua área.';
+    if (o.entrega === 'workshop') return 'será entregue a você em um workshop conduzido pela Equipe ACPE.';
+    if (o.entrega === 'prazo') {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(o.entregaEm || '');
+        const quem = o.entregaEmpresa ? esc(o.entregaEmpresa) : 'sua empresa';
+        return m ? `será enviado para o seu e-mail em ${m[3]}/${m[2]}/${m[1]}, no prazo definido pela ${quem}.`
+                 : `será enviado para o seu e-mail no prazo definido pela ${quem}.`;
+    }
+    return 'será enviado pelo gestor, por e-mail, no momento definido por ele.';
+};
+
 Engine.renderResumo = function (dados, r, opts) {
     const pred = r.ranking[0];
     const agora = new Date();
@@ -673,9 +690,7 @@ Engine.renderResumo = function (dados, r, opts) {
     }).join('');
 
     /* rodapé conforme a orientação do gestor (cartão "Entrega do relatório completo") */
-    const entregaTxt = (opts && opts.entrega === 'auto')
-        ? 'será enviado automaticamente para o seu e-mail em instantes.'
-        : 'será enviado pelo gestor, por e-mail, no momento definido por ele.';
+    const entregaTxt = Engine.textoEntrega(opts);
 
     /* descrições do sistema: estilo predominante + flexibilidade */
     const textoEstilo = RESUMO_ESTILOS[pred.key] || { def: '', compl: '' };

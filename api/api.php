@@ -269,6 +269,13 @@ try {
             if (tem_coluna('ipa_admins', 'id') && !tem_coluna('ipa_admins', 'senha_alterada_em')) $faltaAc[] = 'coluna dos administradores';
             $st['migracao_acesso'] = !$faltaAc ? 'ok'
                 : ((count($faltaAc) === 3 ? 'PENDENTE - importe' : 'INCOMPLETA - importe de novo') . ' api/migracao-acesso.sql (falta: ' . implode('; ', $faltaAc) . ')');
+            /* relatório completo enviado no prazo (dias após a conclusão do IPA) */
+            $st['migracao_entrega'] = migr_entrega() ? 'ok' : 'PENDENTE - importe api/migracao-entrega.sql (falta: prazo de entrega da empresa)';
+            if (migr_entrega()) {
+                $ult = cfg_get('entrega_cron_em', '');
+                $st['entrega_no_prazo'] = $ult !== '' ? ('tarefa agendada rodou pela última vez em ' . $ult . ' UTC')
+                                                      : 'tarefa agendada ainda não rodou (api/cron-entrega.php)';
+            }
             $st['palavras'] = pal_disponivel() ? ('no banco - Núcleo Duro: ' . (pal_nd() * 12) . ', Núcleo Específico: ' . ((3 - pal_nd()) * 12) . ', total 36')
                                                : 'matriz embutida no sistema (36 palavras)';
             $st['tempo_de_espera'] = espera_config()['texto'];
@@ -569,8 +576,17 @@ try {
 
     /* forma de entrega do relatório completo: 'auto' só vale para funcionário
        cadastrado (é dele o e-mail de destino) de empresa que escolheu assim */
-    $entrega = ($funcionarioId && empresa_rel_envio($empresa[0]) === 'auto') ? 'auto' : 'gestor';
-    out(['ok' => true, 'code' => 'saved', 'entrega' => $entrega]);
+    $ent = $empresa ? empresa_entrega((int)$empresa[0]) : ['modo' => 'gestor', 'dias' => 0, 'empresa' => ''];
+    $entrega = $ent['modo'];
+    /* envio por e-mail (na hora ou no prazo) depende do e-mail do cadastro */
+    if (!$funcionarioId && in_array($entrega, ['auto', 'prazo'], true)) $entrega = 'gestor';
+    $resposta = ['ok' => true, 'code' => 'saved', 'entrega' => $entrega];
+    if ($entrega === 'prazo') {
+        $resposta['entrega_dias'] = $ent['dias'];
+        $resposta['entrega_em'] = entrega_data_prevista(gmdate('Y-m-d H:i:s'), $ent['dias']);   // AAAA-MM-DD
+        $resposta['entrega_empresa'] = $ent['empresa'];
+    }
+    out($resposta);
 
 } catch (PDOException $e) {
     try { if (db()->inTransaction()) db()->rollBack(); } catch (Throwable $x) {}

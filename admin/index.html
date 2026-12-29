@@ -1054,7 +1054,7 @@
             aviso.classList.add('hidden');
             const cat = document.getElementById('log-cat');
             if (cat.options.length <= 1) cat.innerHTML = '<option value="">Todos</option>' + r.categorias.map(c => `<option>${this.esc(c)}</option>`).join('');
-            const QUEM = { admin: 'Administrador', gestor: 'Responsável', visitante: 'Não identificado' };
+            const QUEM = { admin: 'Administrador', gestor: 'Responsável', visitante: 'Não identificado', sistema: 'Sistema' };
             document.getElementById('log-titulo').textContent = `Atividades (${r.total})`;
             tb.innerHTML = r.rows.length ? r.rows.map(x => `<tr>
                 <td>${this.esc(x.quando)}</td>
@@ -1077,7 +1077,7 @@
             if (!r.rows.length) return Msg.toast('Nenhuma atividade para exportar.');
             /* células que começam com = + - @ ganham um apóstrofo: não viram fórmula na planilha */
             const cel = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-            const QUEM = { admin: 'Administrador', gestor: 'Responsável', visitante: 'Não identificado' };
+            const QUEM = { admin: 'Administrador', gestor: 'Responsável', visitante: 'Não identificado', sistema: 'Sistema' };
             const linhas = [['Data e hora (Brasília)', 'Quem fez', 'Perfil', 'Tipo', 'O que fez', 'Item', 'O que mudou', 'Empresa', 'IP']]
                 .concat(r.rows.map(x => [x.quando, x.ator_nome, QUEM[x.ator_tipo] || x.ator_tipo, x.categoria, x.acao, x.alvo, x.detalhe, x.empresa_nome, x.ip]));
             const csv = '\ufeff' + linhas.map(l => l.map(cel).join(';')).join('\r\n');

@@ -307,3 +307,42 @@ Empresas e tabelas (28/dez/2026):
     ignoram o "+". Os documentos gerados continuam iguais aos de antes.
 - Não há mudança no banco nem nos cálculos.
 
+
+Entrega do relatório completo (29/dez/2026):
+
+- **Cinco formas de entrega**, escolhidas pelo responsável no cartão "Entrega
+  do relatório completo" da Área da Empresa (coluna `ipa_empresas.rel_envio`):
+  - `auto` — por e-mail, ao final do preenchimento (já existia);
+  - `gestor` — somente quando o responsável enviar (já existia; padrão);
+  - `lider` — em reunião conduzida pelo próprio líder da área;
+  - `workshop` — em workshop conduzido pela Equipe ACPE;
+  - `prazo` — por e-mail, N dias após a conclusão do IPA.
+- Em `lider` e `workshop` nada é enviado sozinho: o relatório fica arquivado,
+  o funcionário é avisado na tela final de como vai recebê-lo e o botão
+  "📧 Relatório" da lista continua disponível. Essas duas formas funcionam
+  sem a migração.
+- **Entrega no prazo** (`api/migracao-entrega.sql`, coluna
+  `ipa_empresas.rel_envio_dias`, de 1 a 365):
+  - o prazo conta em dias de calendário, no horário de Brasília (constante
+    opcional `FUSO_ENTREGA` no `api/config.php`): quem conclui no dia 10, com
+    15 dias, recebe no dia 25;
+  - entra o IPA mais recente de cada funcionário ativo, com o relatório
+    arquivado e ainda não enviado;
+  - o funcionário vê a data prevista na tela final e o responsável a vê na
+    lista ("envio previsto para");
+  - ao gravar um prazo que relatórios já concluídos ultrapassam, a tela
+    informa quantos e quais serão enviados e pede confirmação;
+  - cada relatório é reservado antes do envio e sai uma única vez; se o n8n
+    falhar, a reserva é desfeita e ele volta à fila;
+  - o envio usa o mesmo evento `relatorio_ipa` do n8n (nada muda no fluxo) e
+    fica no Registro de atividades como feito pelo "Sistema".
+- **Tarefa agendada** (`api/cron-entrega.php`): uma vez por dia, pelo cPanel
+  (Tarefas Cron). Só roda como tarefa; pelo navegador responde 404. Como
+  reserva, ao abrir a lista de empresas (Administração) ou de funcionários
+  (Área da Empresa) o sistema confere os vencidos, no máximo a cada 10
+  minutos, e envia depois de responder a tela.
+  - Os links do e-mail usam `BASE_URL` do `api/config.php` ou, se vazio, o
+    endereço guardado quando o responsável grava a entrega no prazo.
+  - `api/api.php?action=status` mostra `migracao_entrega` e a última execução
+    da tarefa (`entrega_no_prazo`).
+- Não há mudança nos cálculos, nos relatórios nem na IA.

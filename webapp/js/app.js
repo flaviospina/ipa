@@ -264,6 +264,7 @@ const App = {
             this.ultimoId = id;
             this.ultimoR = r;
             this.entrega = 'gestor';
+            this.entregaInfo = {};
             this.iaTextos = null;
             this.montarCompleto();
             this.mostrarRelatorioParcial(r);
@@ -278,7 +279,9 @@ const App = {
         // arquivado. A IA acrescenta a análise personalizada em segundo plano.
         this.ultimoId = id;
         this.ultimoR = r;
-        this.entrega = (out && out.entrega === 'auto') ? 'auto' : 'gestor';
+        /* forma de entrega do relatório completo definida pela empresa */
+        this.entrega = (out && ['auto', 'lider', 'workshop', 'prazo'].includes(out.entrega)) ? out.entrega : 'gestor';
+        this.entregaInfo = { em: (out && out.entrega_em) || '', empresa: (out && out.entrega_empresa) || '' };
         this.iaTextos = null;
         this.montarCompleto();
         this.mostrarRelatorioParcial(r);
@@ -336,7 +339,7 @@ const App = {
     mostrarRelatorioParcial(r) {
         const rep = document.getElementById('report');
         rep.innerHTML = `<div id="ia-banner" class="ia-banner">${this.bannerEscrevendo()}</div>` +
-            `<div id="rel-area">${Engine.renderResumo(this.state.dados, r, { entrega: this.entrega })}</div>`;
+            `<div id="rel-area">${Engine.renderResumo(this.state.dados, r, this.optsEntrega())}</div>`;
         this.vista = 'resumo';
         window.scrollTo({ top: 0 });
     },
@@ -346,12 +349,18 @@ const App = {
        resumido (o completo é montado e arquivado em silêncio para o gestor) */
     podeCompleto() { return this.entrega === 'auto'; },
 
+    /* dados da forma de entrega para os textos da tela e do PDF resumido */
+    optsEntrega() {
+        const i = this.entregaInfo || {};
+        return { entrega: this.entrega, entregaEm: i.em || '', entregaEmpresa: i.empresa || '' };
+    },
+
     bannerEscrevendo() {
         if (!this.podeCompleto()) {
             return `<div class="ia-banner-in">
                 <div class="ia-banner-txt" id="ia-banner-status">
                     <strong>✅ Seu relatório resumido está pronto!</strong>
-                    <span class="muted">O relatório completo será enviado pelo gestor, por e-mail, no momento definido por ele.</span>
+                    <span class="muted">O relatório completo ${Engine.textoEntrega(this.optsEntrega())}</span>
                 </div>
                 <button class="btn btn-primary btn-sm" onclick="App.baixarResumido()">📄 Resumido (PDF)</button>
             </div>`;
@@ -468,7 +477,7 @@ const App = {
     },
     baixarResumido() {
         if (!this.ultimoR) return;
-        PdfGen.baixarComAviso(Engine.renderResumo(this.state.dados, this.ultimoR, { entrega: this.entrega }),
+        PdfGen.baixarComAviso(Engine.renderResumo(this.state.dados, this.ultimoR, this.optsEntrega()),
             this.nomePDF('Resumido'), { ajustarPagina: true,
               capa: { tipo: 'sintese', colaborador: this.state.dados.nome, empresa: this.state.dados.org } });
     },
@@ -490,7 +499,7 @@ const App = {
             area.innerHTML = this.completoHtml;
             this.vista = 'completo';
         } else {
-            area.innerHTML = Engine.renderResumo(this.state.dados, this.ultimoR, { entrega: this.entrega });
+            area.innerHTML = Engine.renderResumo(this.state.dados, this.ultimoR, this.optsEntrega());
             this.vista = 'resumo';
         }
         const b = document.getElementById('btn-vista');
@@ -535,7 +544,7 @@ const App = {
             const e = await Msg.fire({
                 icon: 'success',
                 titulo: 'Diagnóstico concluído!',
-                html: base + '<br>O seu relatório resumido já está na tela. O relatório completo será enviado pelo gestor, por e-mail, no momento definido por ele.',
+                html: base + '<br>O seu relatório resumido já está na tela. O relatório completo ' + Engine.textoEntrega(this.optsEntrega()),
                 confirmText: '📄 Resumido (PDF)',
                 cancelText: 'Ver no site'
             });

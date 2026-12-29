@@ -172,6 +172,24 @@ function empresa_da_consulta(array $data): int {
     return empresa_sessao();
 }
 
+/* RESERVA da tarefa agendada (api/cron-entrega.php): ao abrir a lista de
+   empresas ou de funcionários, se houver relatório com o prazo de entrega
+   cumprido e ainda não enviado, a tela é respondida primeiro e o envio é
+   feito em seguida. No máximo uma verificação a cada 10 minutos, para um
+   n8n fora do ar não ocupar o servidor a cada clique. */
+function entrega_no_acesso(array $resposta): void {
+    try {
+        if (!migr_entrega() || !migr_segmentos()) return;
+        if (time() - (int)cfg_get('entrega_verificado_em', '0') < 600) return;
+        if (!entrega_ha_vencidos()) return;
+        cfg_set('entrega_verificado_em', (string)time());
+    } catch (Throwable $e) { return; }
+    ativ_concluir($resposta);
+    responder_e_seguir($resposta);
+    try { entrega_enviar_vencidos(null, 50); } catch (Throwable $e) {}
+    exit;
+}
+
 /* ---------- proteção contra força bruta ---------- */
 function falhas_recentes(string $ip, string $email): int {
     try {
@@ -460,7 +478,9 @@ try {
             $r['segmento_id'] = isset($r['segmento_id']) ? (int)$r['segmento_id'] : 0;
             if (!empty($r['excluido_em'])) $excluidas[] = $r; else $ativas[] = $r;
         }
-        out(['ok' => true, 'rows' => $ativas, 'excluidas' => $excluidas, 'migracao_segmentos' => $m]);
+        $resp = ['ok' => true, 'rows' => $ativas, 'excluidas' => $excluidas, 'migracao_segmentos' => $m];
+        entrega_no_acesso($resp);
+        out($resp);
     }
 
     if ($action === 'empresa_toggle') {
@@ -801,9 +821,9 @@ try {
                      FROM ipa_funcionarios f WHERE f.empresa_id = ?" . ativos('f') . " ORDER BY f.nome");
                 $st->execute([$empresaId]);
                 $rows = $st->fetchAll();
-                $st = db()->prepare('SELECT rel_envio FROM ipa_empresas WHERE id = ?');
-                $st->execute([$empresaId]);
-                $relEnvio = $st->fetchColumn() === 'auto' ? 'auto' : 'gestor';
+                db()->query('SELECT rel_envio FROM ipa_empresas LIMIT 1');
+                $entrega = empresa_entrega($empresaId);
+                $relEnvio = $entrega['modo'];
             } catch (Throwable $e) { out($migracao); }
             foreach ($rows as &$r2) {
                 $r2['id'] = (int)$r2['id']; $r2['ativo'] = (int)$r2['ativo'];
@@ -811,6 +831,10 @@ try {
                 $r2['cargo'] = (string)($r2['cargo'] ?? '');
                 $r2['link_rel'] = $r2['token_rel'] ? ('../api/api.php?action=relatorio&token=' . $r2['token_rel']) : '';
                 unset($r2['token_rel']);
+                /* entrega no prazo: dia previsto do envio de quem já concluiu e ainda não recebeu */
+                $r2['rel_previsto'] = ($relEnvio === 'prazo' && (int)$r2['ativo'] === 1 && $r2['link_rel'] !== ''
+                                       && !empty($r2['respondido_em']) && empty($r2['rel_email_em']))
+                    ? entrega_data_prevista((string)$r2['respondido_em'], $entrega['dias']) : '';
             }
             unset($r2);
             /* catálogo definido pelo administrador + segmento da empresa (pré-seleção do cadastro) */
@@ -828,9 +852,12 @@ try {
                     unset($x);
                 }
             }
-            out(['ok' => true, 'empresa' => $emp['nome'], 'rel_envio' => $relEnvio, 'rows' => $rows,
-                 'segmentos' => $segmentos, 'segmento_empresa' => $segEmpresa, 'excluidos' => $excluidos,
-                 'tem_cargo' => tem_coluna('ipa_funcionarios', 'cargo')]);
+            $resp = ['ok' => true, 'empresa' => $emp['nome'], 'rel_envio' => $relEnvio, 'rel_envio_dias' => $entrega['dias'],
+                     'entrega_prazo' => migr_entrega(), 'rows' => $rows,
+                     'segmentos' => $segmentos, 'segmento_empresa' => $segEmpresa, 'excluidos' => $excluidos,
+                     'tem_cargo' => tem_coluna('ipa_funcionarios', 'cargo')];
+            entrega_no_acesso($resp);
+            out($resp);
         }
 
         exigir_csrf($data);
@@ -971,14 +998,57 @@ try {
         }
 
         /* forma de entrega do relatório completo desta empresa */
+        $migracaoPrazo = ['ok' => false, 'code' => 'migracao_pendente',
+                          'dica' => 'A entrega no prazo ainda não foi ativada neste ambiente. Fale com o administrador do sistema.'];
+        $diasPedidos = function () use ($data): int {
+            $d = (string)($data['dias'] ?? '');
+            if (!preg_match('/^\d{1,3}$/', $d) || (int)$d < 1 || (int)$d > ENTREGA_DIAS_MAX) {
+                out(['ok' => false, 'code' => 'dias_invalidos',
+                     'dica' => 'Informe o prazo em dias: um número inteiro de 1 a ' . ENTREGA_DIAS_MAX . '.']);
+            }
+            return (int)$d;
+        };
+
+        /* antes de gravar a entrega no prazo: quantos relatórios já concluídos
+           passariam do prazo e seriam enviados na próxima verificação */
+        if ($action === 'entrega_previa') {
+            if (!migr_entrega()) out($migracaoPrazo);
+            $dias = $diasPedidos();
+            $v = entrega_vencidos($empresaId, $dias);
+            out(['ok' => true, 'dias' => $dias, 'vencidos' => count($v),
+                 'nomes' => array_slice(array_map(function ($l) { return (string)$l['nome']; }, $v), 0, 10)]);
+        }
+
         if ($action === 'entrega_set') {
             $v = (string)($data['rel_envio'] ?? '');
-            if (!in_array($v, ['auto', 'gestor'], true)) out(['ok' => false, 'code' => 'valor_invalido']);
+            if (!in_array($v, ENTREGA_MODOS, true)) out(['ok' => false, 'code' => 'valor_invalido']);
+            $dias = 0;
+            if ($v === 'prazo') {
+                if (!migr_entrega()) out($migracaoPrazo);
+                $dias = $diasPedidos();
+            }
             try {
-                $st = db()->prepare('UPDATE ipa_empresas SET rel_envio = ? WHERE id = ?');
-                $st->execute([$v, $empresaId]);
+                if ($v === 'prazo') {
+                    $st = db()->prepare('UPDATE ipa_empresas SET rel_envio = ?, rel_envio_dias = ? WHERE id = ?');
+                    $st->execute([$v, $dias, $empresaId]);
+                    base_publica_guardar();           // endereço do sistema para os e-mails da tarefa agendada
+                } else {
+                    $st = db()->prepare('UPDATE ipa_empresas SET rel_envio = ? WHERE id = ?');
+                    $st->execute([$v, $empresaId]);
+                }
             } catch (Throwable $e) { out($migracao); }
-            out(['ok' => true, 'rel_envio' => $v]);
+            $resp = ['ok' => true, 'rel_envio' => $v, 'rel_envio_dias' => $dias];
+            if ($v === 'prazo') {
+                /* os que já cumpriram o prazo saem agora, depois de a tela ser respondida */
+                $resp['vencidos'] = count(entrega_vencidos($empresaId, $dias));
+                if ($resp['vencidos'] > 0) {
+                    ativ_concluir($resp);
+                    responder_e_seguir($resp);
+                    try { entrega_enviar_vencidos($empresaId, 200); } catch (Throwable $e) {}
+                    exit;
+                }
+            }
+            out($resp);
         }
     }
 

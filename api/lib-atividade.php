@@ -142,7 +142,8 @@ function ativ_registrar(string $categoria, string $acao, string $alvo = '', stri
         $st->execute([gmdate('Y-m-d H:i:s'), $ator['tipo'] !== '' ? $ator['tipo'] : 'visitante', (int)$ator['id'],
                       ativ_curto((string)$ator['nome'], 190), $empresaId ?: null, ativ_curto($empresa, 190),
                       $categoria, ativ_curto($acao, 190), ativ_curto($alvo, 250), ativ_curto($detalhe, 1000),
-                      mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45)]);
+                      /* ação do próprio sistema (envio no prazo): sem IP, para não parecer feita por quem abriu a tela */
+                      $ator['tipo'] === 'sistema' ? '' : mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45)]);
     } catch (Throwable $e) { /* o registro nunca derruba o fluxo */ }
 }
 
@@ -237,8 +238,14 @@ function ativ_concluir(array $resposta): void {
         case 'entrega_set':
             $empresaId = $antes ? (int)$antes['id'] : $empresaId;
             $alvo = $antes ? (string)$antes['nome'] : '';
-            $nomes = ['auto' => 'automática ao concluir', 'gestor' => 'pelo responsável'];
-            $detalhe = 'de "' . ($nomes[$antes['rel_envio'] ?? ''] ?? '—') . '" para "' . ($nomes[$resposta['rel_envio'] ?? ''] ?? '—') . '"';
+            $nome = function (string $modo, int $dias): string {
+                $n = ['auto' => 'automática ao concluir', 'gestor' => 'pelo responsável', 'lider' => 'em reunião com o líder da área',
+                      'workshop' => 'em workshop da Equipe ACPE',
+                      'prazo' => 'por e-mail, ' . $dias . ($dias === 1 ? ' dia' : ' dias') . ' após a conclusão do IPA'];
+                return $n[$modo] ?? '—';
+            };
+            $detalhe = 'de "' . $nome((string)($antes['rel_envio'] ?? ''), (int)($antes['rel_envio_dias'] ?? 0))
+                     . '" para "' . $nome((string)($resposta['rel_envio'] ?? ''), (int)($resposta['rel_envio_dias'] ?? 0)) . '"';
             break;
         case 'func_convite':
             $tipos = ['individual' => 'individual', 'area' => 'por área', 'segmento' => 'por segmento', 'todos' => 'todos os funcionários ativos'];

@@ -51,10 +51,20 @@ function n8n_disparar(string $evento, string $assunto, array $destinatarios, str
 
 /* base pública dos links (BASE_URL do config ou deduzida da requisição) */
 function base_publica(): string {
-    return (defined('BASE_URL') && BASE_URL !== '')
-        ? rtrim(BASE_URL, '/')
-        : ((!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')
-           . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/'));
+    if (defined('BASE_URL') && BASE_URL !== '') return rtrim(BASE_URL, '/');
+    /* tarefa agendada (sem requisição): usa o endereço guardado quando o
+       responsável escolheu a entrega no prazo — ver base_publica_guardar() */
+    if (empty($_SERVER['HTTP_HOST'])) {
+        $g = function_exists('cfg_get') ? cfg_get('base_publica', '') : '';
+        if ($g !== '') return rtrim($g, '/');
+    }
+    return (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')
+           . rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+}
+/* guarda o endereço do sistema para os e-mails enviados pela tarefa agendada */
+function base_publica_guardar(): void {
+    if (empty($_SERVER['HTTP_HOST']) || !function_exists('migr_segmentos') || !migr_segmentos()) return;
+    try { $b = base_publica(); if (cfg_get('base_publica', '') !== $b) cfg_set('base_publica', $b); } catch (Throwable $e) {}
 }
 
 /* ---------- visual dos e-mails (marca ACPE) ----------
@@ -208,13 +218,144 @@ function email_convite(array $f2): array {
     ];
 }
 
-/* forma de entrega do relatório completo definida pela empresa:
-   'gestor' (padrão) ou 'auto'. Banco sem a coluna = 'gestor'. */
-function empresa_rel_envio(int $empresaId): string {
-    if ($empresaId <= 0) return 'gestor';
+/* ---------- forma de entrega do relatório completo ----------
+   Cada empresa escolhe uma (coluna ipa_empresas.rel_envio):
+     'gestor'   somente quando o responsável enviar (padrão)
+     'auto'     por e-mail, automaticamente, ao final do preenchimento
+     'lider'    em reunião conduzida pelo líder da área
+     'workshop' em workshop conduzido pela Equipe ACPE
+     'prazo'    por e-mail, N dias depois da conclusão do IPA
+                (N em ipa_empresas.rel_envio_dias, da migracao-entrega.sql)
+   Em 'gestor', 'lider' e 'workshop' nada é enviado sozinho: o relatório fica
+   arquivado e o responsável pode enviá-lo pelo botão da lista. */
+const ENTREGA_MODOS = ['gestor', 'auto', 'lider', 'workshop', 'prazo'];
+const ENTREGA_DIAS_MAX = 365;
+
+/* a migracao-entrega.sql já foi importada neste banco? */
+function migr_entrega(): bool { return tem_coluna('ipa_empresas', 'rel_envio_dias'); }
+
+/* forma de entrega e prazo de uma empresa. Banco sem as colunas, valor
+   desconhecido ou "prazo" sem dias = 'gestor' (nada é enviado sozinho). */
+function empresa_entrega(int $empresaId): array {
+    $padrao = ['modo' => 'gestor', 'dias' => 0, 'empresa' => ''];
+    if ($empresaId <= 0) return $padrao;
     try {
-        $st = db()->prepare('SELECT rel_envio FROM ipa_empresas WHERE id = ? LIMIT 1');
+        $st = db()->prepare('SELECT nome, rel_envio' . (migr_entrega() ? ', rel_envio_dias' : '') . ' FROM ipa_empresas WHERE id = ? LIMIT 1');
         $st->execute([$empresaId]);
-        return $st->fetchColumn() === 'auto' ? 'auto' : 'gestor';
-    } catch (Throwable $e) { return 'gestor'; }
+        $e = $st->fetch();
+        if (!$e) return $padrao;
+        $modo = in_array($e['rel_envio'], ENTREGA_MODOS, true) ? (string)$e['rel_envio'] : 'gestor';
+        $dias = (int)($e['rel_envio_dias'] ?? 0);
+        if ($modo === 'prazo' && ($dias < 1 || $dias > ENTREGA_DIAS_MAX)) $modo = 'gestor';
+        return ['modo' => $modo, 'dias' => $dias, 'empresa' => (string)$e['nome']];
+    } catch (Throwable $e) { return $padrao; }
+}
+function empresa_rel_envio(int $empresaId): string { return empresa_entrega($empresaId)['modo']; }
+
+/* O prazo é contado em dias de calendário, no horário de Brasília (ou no fuso
+   da constante FUSO_ENTREGA do config.php): quem conclui o IPA no dia 10, com
+   prazo de 15 dias, recebe o relatório no dia 25. As datas do banco são UTC. */
+function entrega_fuso(): DateTimeZone {
+    try { return new DateTimeZone((defined('FUSO_ENTREGA') && FUSO_ENTREGA !== '') ? FUSO_ENTREGA : 'America/Sao_Paulo'); }
+    catch (Throwable $e) { return new DateTimeZone('America/Sao_Paulo'); }
+}
+/* dia previsto do envio (AAAA-MM-DD) de um IPA concluído em $criadoEmUtc */
+function entrega_data_prevista(string $criadoEmUtc, int $dias): string {
+    $d = new DateTime($criadoEmUtc, new DateTimeZone('UTC'));
+    $d->setTimezone(entrega_fuso());
+    return $d->modify('+' . max(0, $dias) . ' days')->format('Y-m-d');
+}
+/* instante (UTC): os IPAs concluídos ANTES dele já cumpriram o prazo */
+function entrega_corte_utc(int $dias, ?int $agora = null): string {
+    $d = new DateTime('@' . ($agora ?? time()));
+    $d->setTimezone(entrega_fuso());
+    $d->setTime(0, 0, 0)->modify('-' . max(0, $dias - 1) . ' days');
+    $d->setTimezone(new DateTimeZone('UTC'));
+    return $d->format('Y-m-d H:i:s');
+}
+
+/* relatórios de uma empresa ainda não enviados e com o prazo cumprido. Conta
+   só o IPA mais recente de cada funcionário ativo, com o relatório arquivado. */
+function entrega_vencidos(int $empresaId, int $dias, int $limite = 0, ?int $agora = null): array {
+    $st = db()->prepare(
+        "SELECT r.id, r.token, r.criado_em, f.nome, f.email, f.area_atuacao, f.segmento
+         FROM ipa_funcionarios f
+         JOIN ipa_respostas r ON r.id = (SELECT r2.id FROM ipa_respostas r2 WHERE r2.funcionario_id = f.id" . ativos('r2') . "
+                                         ORDER BY r2.criado_em DESC, r2.id DESC LIMIT 1)
+         WHERE f.empresa_id = ? AND f.ativo = 1 AND f.email <> ''" . ativos('f') . "
+           AND r.rel_email_em IS NULL AND r.relatorio IS NOT NULL AND r.relatorio <> '' AND r.criado_em < ?
+         ORDER BY r.criado_em, r.id" . ($limite > 0 ? ' LIMIT ' . (int)$limite : ''));
+    $st->execute([$empresaId, entrega_corte_utc($dias, $agora)]);
+    return $st->fetchAll();
+}
+
+/* empresas que escolheram a entrega no prazo (ativas e não excluídas) */
+function entrega_empresas_prazo(?int $empresaId = null): array {
+    if (!migr_entrega()) return [];
+    $st = db()->prepare("SELECT id, nome, rel_envio_dias FROM ipa_empresas
+                         WHERE rel_envio = 'prazo' AND rel_envio_dias BETWEEN 1 AND " . ENTREGA_DIAS_MAX . " AND ativo = 1" . ativos()
+                         . ($empresaId ? ' AND id = ?' : '') . ' ORDER BY id');
+    $st->execute($empresaId ? [$empresaId] : []);
+    return $st->fetchAll();
+}
+
+/* ENVIO NO PRAZO: manda os relatórios vencidos, uma única vez cada um.
+   Cada relatório é reservado antes do envio (rel_email_em preenchido só se
+   ainda estava vazio), para duas verificações simultâneas nunca mandarem o
+   mesmo e-mail; se o envio falhar, a reserva é desfeita e ele volta à fila.
+   Chamado pela tarefa agendada (api/cron-entrega.php) e, como reserva, quando
+   alguém abre a Administração ou a Área da Empresa. */
+function entrega_enviar_vencidos(?int $empresaId = null, int $limite = 50): array {
+    $res = ['empresas' => 0, 'enviados' => 0, 'falhas' => 0, 'detalhe' => []];
+    foreach (entrega_empresas_prazo($empresaId) as $e) {
+        if ($res['enviados'] >= $limite) break;
+        $dias = (int)$e['rel_envio_dias'];
+        $linhas = entrega_vencidos((int)$e['id'], $dias, $limite - $res['enviados']);
+        if (!$linhas) continue;
+        $agora = gmdate('Y-m-d H:i:s');
+        $reserva = db()->prepare('UPDATE ipa_respostas SET rel_email_em = ? WHERE id = ? AND rel_email_em IS NULL');
+        $meus = [];
+        foreach ($linhas as $l) {
+            $reserva->execute([$agora, (int)$l['id']]);
+            if ($reserva->rowCount() === 1) $meus[] = $l;
+        }
+        if (!$meus) continue;
+        $res['empresas']++;
+        $destinos = array_map(function ($l) use ($e) {
+            return email_relatorio($l + ['organizacao' => $e['nome']], (string)$l['token']);
+        }, $meus);
+        try { $envio = n8n_post('relatorio_ipa', 'Seu Relatório IPA completo — Perfil de Atendimento', $destinos, 'automatico', 'prazo'); }
+        catch (Throwable $x) { $envio = ['ok' => false, 'code' => 'erro_envio']; }
+        $nomes = implode(', ', array_map(function ($l) { return (string)$l['nome']; }, $meus));
+        $sistema = ['tipo' => 'sistema', 'id' => 0, 'nome' => 'Envio automático', 'empresa_id' => null];
+        $prazoTxt = 'prazo de ' . $dias . ($dias === 1 ? ' dia' : ' dias') . ' após a conclusão do IPA';
+        if (!empty($envio['ok'])) {
+            $res['enviados'] += count($meus);
+            $res['detalhe'][] = $e['nome'] . ': ' . count($meus) . ' enviado(s)';
+            if (function_exists('ativ_registrar')) {
+                ativ_registrar('Funcionários', 'Enviou o relatório completo no prazo definido pela empresa', $nomes,
+                    count($meus) . ' relatório(s) · ' . $prazoTxt . (!empty($envio['simulado']) ? ' · envio simulado (teste)' : ''),
+                    (int)$e['id'], $sistema);
+            }
+        } else {
+            $volta = db()->prepare('UPDATE ipa_respostas SET rel_email_em = NULL WHERE id = ? AND rel_email_em = ?');
+            foreach ($meus as $l) $volta->execute([(int)$l['id'], $agora]);
+            $res['falhas'] += count($meus);
+            $res['detalhe'][] = $e['nome'] . ': envio não realizado (' . (string)($envio['code'] ?? 'erro') . ')';
+            if (function_exists('ativ_registrar')) {
+                ativ_registrar('Funcionários', 'Envio do relatório no prazo não realizado', $nomes,
+                    count($meus) . ' relatório(s) · ' . $prazoTxt . ' · o e-mail NÃO foi enviado (' . (string)($envio['code'] ?? 'erro')
+                    . ') · nova tentativa na próxima verificação', (int)$e['id'], $sistema);
+            }
+        }
+    }
+    return $res;
+}
+
+/* há algum relatório com o prazo cumprido esperando envio? (consulta leve) */
+function entrega_ha_vencidos(): bool {
+    foreach (entrega_empresas_prazo() as $e) {
+        if (entrega_vencidos((int)$e['id'], (int)$e['rel_envio_dias'], 1)) return true;
+    }
+    return false;
 }

@@ -177,13 +177,23 @@ SET @sql = IF(@falta, 'ALTER TABLE ipa_respostas ADD KEY ix_resp_funcionario (fu
 PREPARE passo FROM @sql; EXECUTE passo; DEALLOCATE PREPARE passo;
 
 -- Empresas: como o relatório completo chega ao funcionário.
---   'gestor' = somente quando o responsável enviar (padrão)
---   'auto'   = automaticamente por e-mail ao final do preenchimento
+--   'gestor'   = somente quando o responsável enviar (padrão)
+--   'auto'     = automaticamente por e-mail ao final do preenchimento
+--   'lider'    = em reunião conduzida pelo líder da área
+--   'workshop' = em workshop conduzido pela Equipe ACPE
+--   'prazo'    = por e-mail, rel_envio_dias dias após a conclusão do IPA
 SET @falta = (SELECT COUNT(*) = 1 FROM information_schema.TABLES
               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_empresas')
           AND (SELECT COUNT(*) = 0 FROM information_schema.COLUMNS
               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_empresas' AND COLUMN_NAME = 'rel_envio');
 SET @sql = IF(@falta, 'ALTER TABLE ipa_empresas ADD COLUMN rel_envio VARCHAR(10) NOT NULL DEFAULT ''gestor''', 'DO 0');
+PREPARE passo FROM @sql; EXECUTE passo; DEALLOCATE PREPARE passo;
+-- Prazo (em dias) da forma de entrega 'prazo' — o mesmo da migracao-entrega.sql
+SET @falta = (SELECT COUNT(*) = 1 FROM information_schema.TABLES
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_empresas')
+          AND (SELECT COUNT(*) = 0 FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ipa_empresas' AND COLUMN_NAME = 'rel_envio_dias');
+SET @sql = IF(@falta, 'ALTER TABLE ipa_empresas ADD COLUMN rel_envio_dias SMALLINT UNSIGNED NOT NULL DEFAULT 0', 'DO 0');
 PREPARE passo FROM @sql; EXECUTE passo; DEALLOCATE PREPARE passo;
 
 -- Conferência final: todos os itens devem aparecer com "ok".

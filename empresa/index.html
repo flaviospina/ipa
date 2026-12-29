@@ -89,6 +89,10 @@
         .tag-pend { background:#fff4d6; color:#8a6400; }
         .opcao { display:flex; gap:10px; align-items:flex-start; font-weight:600; margin:0 0 10px; cursor:pointer; }
         .opcao input { width:auto; margin-top:3px; }
+        .cfg-prazo { margin:10px 0 0 26px; padding:12px 14px; background:var(--bg, #f6f7f9); border-radius:10px; }
+        .cfg-prazo label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
+        .cfg-prazo-linha { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+        .cfg-prazo-linha input { width:110px; margin:0; }
         a.rel { color:var(--accent); font-weight:700; }
         .sec-note { background:var(--accent-soft); border-radius:10px; padding:12px 16px; font-size:13px; margin-top:14px; }
         .lgpd { font-size:12px; color:var(--ink-3); margin-top:18px; }
@@ -267,12 +271,37 @@
                     <span><strong>Automaticamente, por e-mail, ao final do preenchimento</strong><br>
                     <span class="muted" style="font-weight:400">Assim que o funcionário conclui o IPA, o sistema envia o relatório completo para o e-mail dele, sem você precisar fazer nada.</span></span>
                 </label>
-                <label class="opcao" style="margin:0">
+                <label class="opcao">
                     <input type="radio" name="cfg-rel" value="gestor" onchange="Emp.salvarEntrega()" checked>
                     <span><strong>Somente quando eu enviar</strong><br>
                     <span class="muted" style="font-weight:400">O relatório completo fica arquivado e você decide o momento do envio, pelo botão "📧 Relatório" na lista abaixo.</span></span>
                 </label>
-                <p class="muted" id="cfg-rel-status" style="margin:10px 0 0;font-size:12px"></p>
+                <label class="opcao">
+                    <input type="radio" name="cfg-rel" value="lider" onchange="Emp.salvarEntrega()">
+                    <span><strong>Em reunião conduzida pelo próprio líder da área</strong><br>
+                    <span class="muted" style="font-weight:400">O funcionário é avisado, ao concluir o IPA, de que receberá o relatório completo em uma reunião com o líder da área. Nada é enviado sozinho.</span></span>
+                </label>
+                <label class="opcao">
+                    <input type="radio" name="cfg-rel" value="workshop" onchange="Emp.salvarEntrega()">
+                    <span><strong>Em um workshop conduzido pela Equipe ACPE</strong><br>
+                    <span class="muted" style="font-weight:400">O funcionário é avisado, ao concluir o IPA, de que receberá o relatório completo em um workshop da Equipe ACPE. Nada é enviado sozinho.</span></span>
+                </label>
+                <label class="opcao" style="margin:0">
+                    <input type="radio" name="cfg-rel" value="prazo" onchange="Emp.salvarEntrega()">
+                    <span><strong>Por e-mail, no prazo definido pela <span class="cfg-rel-emp">empresa</span></strong><br>
+                    <span class="muted" style="font-weight:400">O sistema envia o relatório completo sozinho, quando passar o número de dias que você definir, contados da conclusão do IPA.</span></span>
+                </label>
+                <div class="cfg-prazo hidden" id="cfg-prazo">
+                    <label for="cfg-dias">Prazo, em dias após a conclusão do IPA</label>
+                    <div class="cfg-prazo-linha">
+                        <input type="number" id="cfg-dias" min="1" max="365" step="1" inputmode="numeric" placeholder="ex.: 15"
+                               onkeydown="if (event.key === 'Enter') { event.preventDefault(); Emp.salvarPrazo(); }">
+                        <button class="btn btn-primary btn-sm" id="btn-prazo" onclick="Emp.salvarPrazo()">Salvar prazo</button>
+                    </div>
+                    <p class="muted" style="margin:6px 0 0;font-size:12px">De 1 a 365 dias. Quem concluir o IPA no dia 10, com prazo de 15 dias, recebe o relatório no dia 25.</p>
+                </div>
+                <p class="muted" style="margin:10px 0 0;font-size:12px">Nas formas em que nada é enviado sozinho, o botão "📧 Relatório" da lista abaixo continua disponível para você enviar quando quiser.</p>
+                <p class="muted" id="cfg-rel-status" style="margin:6px 0 0;font-size:12px"></p>
             </div>
 
             <div class="card tbl-scroll">
@@ -438,8 +467,13 @@
             this.temCargo = !!r.tem_cargo;
             document.getElementById('fc-cargo-box').classList.toggle('hidden', !this.temCargo);
             this.montarSegmentos();
-            const el = document.querySelector(`input[name="cfg-rel"][value="${r.rel_envio}"]`);
+            /* forma de entrega do relatório completo: opção gravada, prazo e nome da empresa */
+            this.entrega = { modo: r.rel_envio || 'gestor', dias: r.rel_envio_dias || 0 };
+            const el = document.querySelector(`input[name="cfg-rel"][value="${this.entrega.modo}"]`);
             if (el) el.checked = true;
+            document.querySelectorAll('.cfg-rel-emp').forEach(s => { s.textContent = r.empresa || 'empresa'; });
+            document.getElementById('cfg-dias').value = this.entrega.dias > 0 ? this.entrega.dias : '';
+            document.getElementById('cfg-prazo').classList.toggle('hidden', this.entrega.modo !== 'prazo');
             tb.innerHTML = r.rows.length ? r.rows.map(f => `<tr>
                 <td><strong>${this.esc(f.nome)}</strong></td>
                 <td>${this.esc(f.email)}</td>
@@ -452,7 +486,8 @@
                 <td>${f.link_rel
                     ? `<a class="rel" href="${f.link_rel}" target="_blank" rel="noopener">Ver relatório →</a>
                        &nbsp;<a class="rel" href="${f.link_rel}&pdf=1" target="_blank" rel="noopener">Baixar PDF ⤓</a>` +
-                      (f.rel_email_em ? ' <span class="muted">· enviado por e-mail</span>' : '')
+                      (f.rel_email_em ? ' <span class="muted">· enviado por e-mail</span>'
+                        : (f.rel_previsto ? ` <span class="muted">· envio previsto para ${this.dataBR(f.rel_previsto)}</span>` : ''))
                     : '<span class="muted">—</span>'}</td>
                 <td style="white-space:nowrap">
                     <button class="btn btn-ghost btn-sm" onclick="Emp.copiarLink(${f.id})">Copiar link</button>
@@ -579,19 +614,79 @@
             Msg.fire({ icon: 'success', titulo: r.simulado ? 'Envio simulado (teste)' : 'E-mails entregues para envio!',
                 html: `<strong>${r.enviados}</strong> e-mail(s) na fila de envio${r.simulado ? ' (nenhum e-mail real foi disparado)' : ''}.` });
         },
+        dataBR(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : this.esc(d || ''); },
+        /* forma de entrega do relatório completo. As quatro primeiras opções são
+           gravadas ao marcar; a entrega no prazo só é gravada pelo botão
+           "Salvar prazo", depois de informado o número de dias. */
         async salvarEntrega() {
             const v = (document.querySelector('input[name="cfg-rel"]:checked') || {}).value;
             if (!v) return;
             const st = document.getElementById('cfg-rel-status');
+            document.getElementById('cfg-prazo').classList.toggle('hidden', v !== 'prazo');
+            if (v === 'prazo') {
+                st.textContent = (this.entrega && this.entrega.modo === 'prazo') ? ''
+                    : 'Informe o prazo em dias e clique em "Salvar prazo". Até lá, continua valendo a forma de entrega anterior.';
+                document.getElementById('cfg-dias').focus();
+                return;
+            }
             const r = await this.post({ action: 'entrega_set', rel_envio: v }).catch(() => null);
             if (r && r.ok) {
-                st.textContent = '✓ Preferência salva: ' + (v === 'auto'
-                    ? 'o funcionário recebe o relatório completo por e-mail ao concluir.'
-                    : 'o envio do relatório completo é feito por você, quando quiser.');
+                this.entrega = { modo: v, dias: (this.entrega || {}).dias || 0 };
+                st.textContent = '✓ Preferência salva: ' + ({
+                    auto: 'o funcionário recebe o relatório completo por e-mail ao concluir.',
+                    gestor: 'o envio do relatório completo é feito por você, quando quiser.',
+                    lider: 'o funcionário é avisado de que receberá o relatório completo em reunião com o líder da área.',
+                    workshop: 'o funcionário é avisado de que receberá o relatório completo em workshop da Equipe ACPE.' })[v];
+                this.carregarFuncionarios();
             } else {
                 st.textContent = '⚠ ' + ((r && r.dica) || 'Não foi possível salvar a preferência.');
                 this.carregarFuncionarios();
             }
+        },
+        async salvarPrazo() {
+            const campo = document.getElementById('cfg-dias');
+            const st = document.getElementById('cfg-rel-status');
+            const txt = campo.value.trim();
+            const dias = /^\d{1,3}$/.test(txt) ? parseInt(txt, 10) : 0;
+            if (dias < 1 || dias > 365) {
+                st.textContent = '';
+                await Msg.fire({ icon: 'warning', titulo: 'Informe o prazo em dias', html: 'Digite um número inteiro de 1 a 365.' });
+                campo.focus();
+                return;
+            }
+            const rotulo = dias === 1 ? '1 dia' : dias + ' dias';
+            const btn = document.getElementById('btn-prazo');
+            btn.disabled = true;
+            try {
+                /* relatórios já concluídos que passam do prazo saem logo depois de gravar: avisa antes */
+                const p = await this.post({ action: 'entrega_previa', dias }).catch(() => null);
+                if (!p || !p.ok) {
+                    await Msg.fire({ icon: 'error', titulo: 'Não foi possível gravar o prazo',
+                        html: this.esc((p && (p.dica || ('Código: ' + (p.code || 'erro')))) || 'Falha de conexão com o servidor.') });
+                    this.carregarFuncionarios();
+                    return;
+                }
+                if (p.vencidos > 0) {
+                    const nomes = (p.nomes || []).map(n => this.esc(n)).join(', ') + (p.vencidos > (p.nomes || []).length ? ' e outros' : '');
+                    const e = await Msg.fire({ icon: 'question', titulo: 'Enviar os relatórios que já passaram do prazo?',
+                        html: `Com o prazo de <strong>${rotulo}</strong>, <strong>${p.vencidos}</strong> relatório(s) já concluído(s) e ainda não enviado(s) ` +
+                              `já cumpriram o prazo e <strong>serão enviados por e-mail agora</strong>:<br><span class="muted">${nomes}</span>`,
+                        confirmText: 'Gravar e enviar', cancelText: 'Cancelar' });
+                    if (e !== 'confirm') return;
+                }
+                const r = await this.post({ action: 'entrega_set', rel_envio: 'prazo', dias }).catch(() => null);
+                if (r && r.ok) {
+                    this.entrega = { modo: 'prazo', dias };
+                    st.textContent = `✓ Preferência salva: o relatório completo é enviado por e-mail ${rotulo} após a conclusão do IPA.` +
+                        (r.vencidos > 0 ? ` ${r.vencidos} relatório(s) que já cumpriram o prazo estão sendo enviados agora.` : '');
+                    if (r.vencidos > 0) await new Promise(ok => setTimeout(ok, 1500));    // o envio ocorre logo depois da resposta
+                    this.carregarFuncionarios();
+                } else {
+                    await Msg.fire({ icon: 'error', titulo: 'Não foi possível gravar o prazo',
+                        html: this.esc((r && (r.dica || ('Código: ' + (r.code || 'erro')))) || 'Falha de conexão com o servidor.') });
+                    this.carregarFuncionarios();
+                }
+            } finally { btn.disabled = false; }
         },
         async carregarArquivos() {
             const tb = document.getElementById('tb-arq');
