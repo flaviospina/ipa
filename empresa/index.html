@@ -305,10 +305,10 @@
     <script src="../webapp/js/vendor/jspdf.umd.min.js"></script>
     <script src="../webapp/js/vendor/html2canvas.min.js"></script>
     <script src="../webapp/js/pdf.js?v=19"></script>
-    <script src="../webapp/js/estudo.js?v=19"></script>
+    <script src="../webapp/js/estudo.js?v=20"></script>
     <script src="../webapp/js/msg.js"></script>
     <script src="../webapp/js/senha.js?v=1"></script>
-    <script src="../webapp/js/tabela.js?v=1"></script>
+    <script src="../webapp/js/tabela.js?v=2"></script>
     <script>
     const API = '../api/admin.php?area=empresa';   // sessão própria da Área da Empresa
     /* o quarto estilo é gravado no banco como "Equilibrado" e exibido como "Equilíbrio Dinâmico" */
@@ -717,7 +717,7 @@
             const barras = chaves.map(k => this.barraCmp(k, auto ? auto[k] : null, med[k])).join('');
             let gaps = '', leitura = '';
             if (auto) {
-                gaps = `<table style="margin-top:16px"><thead><tr><th>Estilo</th><th>Autoavaliação</th><th>Média 360°</th><th>Diferença</th><th>Leitura</th></tr></thead><tbody>` +
+                gaps = `<table style="margin-top:16px" data-exp="g360"><thead><tr><th data-p>Estilo</th><th>Autoavaliação</th><th>Média 360°</th><th data-p="l">Diferença</th><th data-p>Leitura</th></tr></thead><tbody>` +
                     chaves.map(k => {
                         const gap = auto[k] - med[k];
                         const [cls, rotulo] = this.gapInfo(gap);
@@ -749,7 +749,7 @@
             let porGrupo = '';
             if (grandes.length) {
                 porGrupo = `<h2 style="font-size:16px;margin-top:22px">Percepção por grupo de avaliadores</h2>
-                    <table><thead><tr><th>Grupo</th><th>Avaliações</th>${chaves.map(k => `<th>${NOMES[k]}</th>`).join('')}</tr></thead><tbody>` +
+                    <table data-exp="grupo360"><thead><tr><th data-p>Grupo</th><th data-p>Avaliações</th>${chaves.map(k => `<th>${NOMES[k]}</th>`).join('')}</tr></thead><tbody>` +
                     grandes.map(([rel, g]) => `<tr><td><strong>${this.esc(rel)}</strong></td><td>${g.length}</td>` +
                         chaves.map(k => `<td>${this.fmt(this.media(g, k))}</td>`).join('') + '</tr>').join('') +
                     '</tbody></table>' +
@@ -764,7 +764,7 @@
                 medMom[q][k] = avs.length ? avs.reduce((s, a) => s + a.momentos[q][k], 0) / avs.length : 0; }); });
             const nomesQ = { 1: 'Q1 · Início', 2: 'Q2 · Durante', 3: 'Q3 · Término' };
             const porMomento = `<h2 style="font-size:16px;margin-top:22px">Ênfase por momento do atendimento</h2>
-                <table><thead><tr><th>Momento</th>${auto ? '<th>Autoavaliação (maior ênfase)</th>' : ''}<th>Percepção 360° (maior ênfase)</th></tr></thead><tbody>` +
+                <table data-exp="mom360"><thead><tr><th data-p>Momento</th>${auto ? '<th data-p="l">Autoavaliação (maior ênfase)</th>' : ''}<th data-p>Percepção 360° (maior ênfase)</th></tr></thead><tbody>` +
                 [1, 2, 3].map(q => {
                     const lp = chaves.reduce((a, b) => medMom[q][a] >= medMom[q][b] ? a : b);
                     let cAuto = '';

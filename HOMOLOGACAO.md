@@ -299,8 +299,11 @@ Empresas e tabelas (28/dez/2026):
     termina em "…" e aparece inteiro ao abrir o registro.
   - As colunas principais são marcadas no cabeçalho de cada tabela
     (`data-p`, `data-p="l"`, `data-a`); quem monta as linhas não muda.
-  - Ficam como estavam as três tabelas de comparação do Relatório 360° da
-    Área da Empresa (estilos × pontuação), porque fazem parte do documento
-    que vai para o PDF.
+  - Vale também para a tabela "Cada pessoa em relação à média do grupo" da
+    Visão coletiva (`webapp/js/estudo.js`, nas duas áreas) e para as três
+    tabelas do Relatório 360° da Área da Empresa.
+  - **PDF e impressão saem com a tabela inteira**, com todas as colunas e sem
+    os botões: a cópia usada pelo gerador de PDF e a impressão do navegador
+    ignoram o "+". Os documentos gerados continuam iguais aos de antes.
 - Não há mudança no banco nem nos cálculos.
 

@@ -18,6 +18,14 @@
                       linha em tela larga e vai para o "+" no celular
                       (cabeçalho vazio também é tratado assim)
      demais <th>      dados que só aparecem ao abrir o "+"
+     <th data-r="x">  nome do dado no quadro aberto, quando o texto do
+                      cabeçalho não serve (ex.: cabeçalho em duas linhas)
+
+   PDF e impressão recebem a tabela INTEIRA, com todas as colunas e
+   sem os botões: vale para a cópia que o gerador de PDF faz
+   (.pdfgen-area) e para a impressão do navegador. Antes de copiar a
+   tela para um PDF, chame Tabela.inteira(elemento) — fecha os registros
+   abertos e devolve a função que os reabre.
 
    No celular a linha não passa da largura da tela: o texto que não
    couber termina em "…" e aparece inteiro ao abrir o registro.
@@ -67,7 +75,19 @@ const Tabela = (() => {
             table[data-exp].tx-tem > tbody > tr.tx-aberta > td { white-space:normal; overflow-wrap:anywhere; }
             table[data-exp]:not(.tx-tem) > tbody > tr > td { white-space:normal; }
         }
-        @media print { table[data-exp] .tx-b { display:none; } }`;
+        /* documento (PDF ou impressão): todas as colunas, sem botões, com quebra normal */
+        .pdfgen-area table[data-exp] .tx-oc, .tx-doc table[data-exp] .tx-oc { display:table-cell; }
+        .pdfgen-area table[data-exp] .tx-b, .tx-doc table[data-exp] .tx-b,
+        .pdfgen-area table[data-exp] tr.tx-det, .tx-doc table[data-exp] tr.tx-det { display:none; }
+        .pdfgen-area table[data-exp], .tx-doc table[data-exp] { table-layout:auto !important; }
+        .pdfgen-area table[data-exp] th, .pdfgen-area table[data-exp] td,
+        .tx-doc table[data-exp] th, .tx-doc table[data-exp] td { white-space:normal !important; overflow:visible !important; }
+        @media print {
+            table[data-exp] .tx-oc { display:table-cell; }
+            table[data-exp] .tx-b, table[data-exp] tr.tx-det { display:none; }
+            table[data-exp] { table-layout:auto !important; }
+            table[data-exp] th, table[data-exp] td { white-space:normal !important; overflow:visible !important; }
+        }`;
         document.head.appendChild(st);
     }
 
@@ -79,7 +99,7 @@ const Tabela = (() => {
             const acao = th.hasAttribute('data-a') || th.textContent.trim() === '';
             const p = th.getAttribute('data-p');
             const visivel = acao ? !estreita : (p !== null && (p !== 'l' || !estreita));
-            return { th, acao, visivel, rotulo: th.textContent.trim() || 'Ações' };
+            return { th, acao, visivel, rotulo: th.getAttribute('data-r') || th.textContent.trim() || 'Ações' };
         });
         /* sem nenhuma coluna marcada, a tabela fica como está */
         if (!cols.some(c => !c.acao && c.visivel)) cols.forEach(c => { c.visivel = true; });
@@ -274,6 +294,17 @@ const Tabela = (() => {
         const th = tab.querySelector(':scope > thead > tr > th.tx-b'); if (th) th.remove();
     }
 
+    /* fecha os registros abertos dentro de um elemento (para copiar a tabela inteira
+       para um PDF ou imprimir) e devolve a função que os reabre */
+    function inteira(raiz) {
+        const fechados = [];
+        (raiz || document).querySelectorAll('table[data-exp] tr.tx-aberta').forEach(tr => {
+            fechados.push([tr, tr.closest('table')]);
+            fechar(tr);
+        });
+        return () => fechados.forEach(([tr, tab]) => { if (tr.isConnected && tab) { abrir(tr, plano(tab)); geral(tab); } });
+    }
+
     function tudo() {
         agendado = false;
         document.querySelectorAll('table[data-exp]').forEach(tabela);
@@ -290,8 +321,12 @@ const Tabela = (() => {
         new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true });
         const mudou = () => { document.querySelectorAll('table[data-exp]').forEach(desfazer); tudo(); };
         if (ESTREITA.addEventListener) ESTREITA.addEventListener('change', mudou); else if (ESTREITA.addListener) ESTREITA.addListener(mudou);
+        /* impressão do navegador (ex.: Relatório 360° em PDF): a tabela sai inteira */
+        let reabrir = null;
+        window.addEventListener('beforeprint', () => { if (!reabrir) reabrir = inteira(document); document.body.classList.add('tx-doc'); });
+        window.addEventListener('afterprint', () => { document.body.classList.remove('tx-doc'); if (reabrir) reabrir(); reabrir = null; });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 
-    return { atualizar: tudo };
+    return { atualizar: tudo, inteira };
 })();

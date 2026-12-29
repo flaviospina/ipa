@@ -83,10 +83,15 @@ const EstudoColetivo = (function () {
             return { x, soma };
         });
         const maisSingular = pessoas.reduce((a, b) => a.soma >= b.soma ? a : b).x;
-        const pessoaHtml = `<div class="tbl-scroll"><table>
-            <thead><tr><th>Profissional</th>${K.map(k => `<th class="center">${NOMES[k]}<br><span style="font-weight:600;color:var(--ink-3)">pts · Δ média</span></th>`).join('')}<th>Perfil</th></tr></thead>
+        /* na tela: uma linha por pessoa com nome, estilo predominante e perfil; o "+" abre a
+           pontuação por estilo. No PDF a tabela sai inteira, e a coluna "Predominante"
+           (classe no-pdf) fica só na tela — o documento continua como sempre foi. */
+        const kPred = x => K.find(k => NOMES_BD[k] === x.predominante);
+        const pessoaHtml = `<div class="tbl-scroll"><table data-exp="estudo">
+            <thead><tr><th data-p>Profissional</th><th data-p="l" class="no-pdf">Predominante</th>${K.map(k => `<th class="center" data-r="${NOMES[k]} (pts · Δ média)">${NOMES[k]}<br><span style="font-weight:600;color:var(--ink-3)">pts · Δ média</span></th>`).join('')}<th data-p>Perfil</th></tr></thead>
             <tbody>${f.map(x => `<tr>
                 <td><strong>${esc(x.nome)}</strong></td>
+                <td class="no-pdf">${kPred(x) ? `<span class="sw" style="background:${CORES[kPred(x)]};margin-right:7px"></span>${NOMES[kPred(x)]}` : esc(x.predominante || '—')}</td>
                 ${K.map(k => `<td class="center">${x[k]} · ${delta(x[k] - media[k])}</td>`).join('')}
                 <td>${PERFIS[x.regra] || esc(x.regra)}</td>
             </tr>`).join('')}</tbody></table></div>`;
@@ -233,6 +238,9 @@ const EstudoColetivo = (function () {
     /* PDF direto: "Organização-análise da equipe-dd-mm-aaaa HHhMM.pdf" */
     function baixarPDF(corpo, empresa) {
         if (!corpo || !corpo.innerHTML.trim()) return;
+        /* registros abertos pelo "+" são fechados para a cópia do PDF levar a tabela inteira */
+        const reabrir = (typeof Tabela !== 'undefined') ? Tabela.inteira(corpo) : null;
+        if (reabrir) setTimeout(reabrir, 0);          // a cópia é feita já na chamada abaixo
         PdfGen.baixarComAviso(corpo, PdfGen.nome([empresa || 'IPA', 'análise da equipe', PdfGen.dataBR()]),
             { fluxo: true, capa: { tipo: 'coletiva', empresa: empresa || '', equipe: 'Toda a equipe',
                                    instrumento: (EstudoColetivo.textos || {})['instrumento.nome'] } });
