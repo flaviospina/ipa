@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tutorial — Como fazer o seu IPA | ACPE</title>
-    <meta name="description" content="Passo a passo para o atendente responder o IPA, Indicador do Perfil de Atendimento.">
+    <meta name="description" content="Guia de quem responde o IPA, etapa por etapa: link de acesso, consentimento, identificação, os 3 quadros de palavras, conclusão e relatório.">
     <meta name="theme-color" content="#171A21">
     <!-- Marca ACPE: ícones (arquivos na pasta "marca", na raiz do sistema) -->
     <link rel="icon" href="../marca/favicon.ico" sizes="48x48">
@@ -38,61 +38,239 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tutorial.css?v=2">
+    <link rel="stylesheet" href="tutorial.css?v=3">
 </head>
 <body>
     <div class="top">
         <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span>· Tutorial</span></div>
-        <a class="voltar" href="../webapp/index.html" onclick="if(history.length>1){history.back();return false}">← Voltar</a>
+        <a class="voltar" id="fechar" href="#topo">✕ Fechar o tutorial</a>
     </div>
-    <div class="wrap">
-        <span class="badge">Tutorial do atendente</span>
-        <h1>Como fazer o seu diagnóstico IPA</h1>
-        <p class="lead">O IPA leva cerca de <strong>12 minutos</strong> e gera, na hora, o seu relatório individual
-           de desenvolvimento em 8 fases. Não há respostas certas ou erradas — responda pelo que você
-           <em>realmente pratica</em>, não pelo que acha que deveria praticar.</p>
+    <div class="wrap largo" id="topo">
+        <span class="badge">Tutorial de quem responde o IPA</span>
+        <h1>Como fazer o seu IPA, etapa por etapa</h1>
+        <p class="lead">O IPA leva cerca de <strong>12 minutos</strong>. Não há respostas certas ou erradas: responda pelo que você
+           <strong>realmente pratica</strong> no atendimento, não pelo que acha que deveria praticar. O botão
+           <strong>📖 Tutorial</strong> do IPA abre direto na parte da etapa em que você está.</p>
 
-        <ol class="passos">
-            <li><h3>Entre pelo link da sua empresa</h3>
-                <p>Use o link que a sua empresa enviou — ele contém um <strong>código exclusivo</strong> que já preenche
-                   e trava o nome da organização. Você só digita o seu nome e a sua função.</p>
-                <div class="aviso">⚠️ Se abrir a página sem o código, o sistema exibirá um aviso: solicite o link ao
-                responsável da sua empresa ou contate o administrador (<strong>contato@itthrive.com.br</strong>).</div></li>
-            <li><h3>Leia e aceite o termo de consentimento (LGPD)</h3>
-                <p>Ele explica quais dados coletamos, para que usamos e quem acessa. Seus dados servem apenas ao seu
-                   relatório e, de forma anônima e agregada, ao aprimoramento da metodologia.</p></li>
-            <li><h3>Identifique-se</h3>
-                <p>Nome completo e função/cargo — exatamente como devem aparecer no seu relatório.</p></li>
-            <li><h3>Entenda a dinâmica antes de pontuar</h3>
-                <p>São <strong>3 quadros</strong>, um para cada momento do atendimento — Início, Durante e Término —
-                   com <strong>12 palavras</strong> cada. Em cada quadro:</p>
-                <ul>
-                    <li>Leia <strong>todas</strong> as palavras antes de começar;</li>
-                    <li>Clique primeiro na que <strong>MAIS</strong> representa a sua prática (recebe 11);</li>
-                    <li>Depois na que <strong>MENOS</strong> representa (recebe 0);</li>
-                    <li>Então ordene as 10 restantes, da mais para a menos praticada (10 a 1).</li>
-                </ul>
-                <div class="dica">💡 Errou a ordem? Use as setas da escala lateral para reposicionar, o ✕ para remover
-                uma palavra, ou o botão <strong>Limpar quadro</strong> para recomeçar o quadro.</div></li>
-            <li><h3>Confirme cada quadro</h3>
-                <p>O botão <strong>Confirmar quadro</strong> só habilita com as 12 palavras pontuadas. Seu progresso é
-                   salvo automaticamente no aparelho — se cair a conexão ou fechar a página, é só abrir de novo e continuar.</p></li>
-            <li><h3>Receba o seu relatório</h3>
-                <p>Ao confirmar o terceiro quadro, o sistema calcula o seu perfil e gera o relatório completo:
-                   estilo predominante, gráficos, momentos do atendimento, talentos, pontos a desenvolver e plano de ação.</p>
-                <ul>
-                    <li><strong>Baixar em PDF</strong>: na janela de conclusão ou no botão no topo do relatório;</li>
-                    <li>O relatório também fica <strong>arquivado com segurança</strong> no sistema.</li>
-                </ul></li>
-        </ol>
+        <nav class="indice" aria-label="Partes do tutorial">
+            <strong>Ir para</strong>
+            <a href="#link">O seu link</a>
+            <a href="#welcome">Boas-vindas</a>
+            <a href="#consent">Consentimento</a>
+            <a href="#cadastro">Identificação</a>
+            <a href="#instrucoes">Como funciona</a>
+            <a href="#survey">Os 3 quadros</a>
+            <a href="#report">Conclusão e relatório</a>
+            <a href="#duvidas">Dúvidas frequentes</a>
+        </nav>
 
-        <h2>Perguntas frequentes</h2>
-        <ol class="passos">
-            <li><h3>Posso refazer o IPA?</h3><p>Sim, pelo botão "Novo diagnóstico" — mas combine antes com o responsável
-                do programa, pois o diagnóstico vale pela espontaneidade da primeira resposta.</p></li>
-            <li><h3>Quem vê o meu resultado?</h3><p>Você e o(s) responsável(is) autorizado(s) pelo programa na sua
-                organização. O acesso ao relatório é protegido por link secreto, conforme a LGPD.</p></li>
-        </ol>
+        <!-- ============================ LINK ============================ -->
+        <section class="parte" id="link">
+            <h2><small>Antes de começar</small>O seu link de acesso</h2>
+            <p class="para">O IPA só abre pelo link que a sua empresa enviou. Existem dois tipos:</p>
+            <ul>
+                <li><strong>Link pessoal</strong> — chega no e-mail de convite, quando a empresa cadastrou você. Ele já identifica você:
+                    o seu nome, a sua função e a empresa vêm preenchidos. Não repasse esse link a outra pessoa.</li>
+                <li><strong>Link da empresa</strong> — é o mesmo para toda a equipe. A empresa vem preenchida e você informa o seu nome
+                    e a sua função.</li>
+            </ul>
+            <div class="aviso">⚠️ Se aparecer o aviso <strong>Acesso sem o código da empresa</strong>, <strong>Código da empresa
+                inválido</strong> ou <strong>Link pessoal inválido</strong>, o link foi aberto incompleto ou não vale mais. Peça o link
+                correto ao responsável da sua empresa.</div>
+            <div class="dica">💡 Pode usar o computador ou o celular. Use o mesmo aparelho e o mesmo navegador do início ao fim: o seu
+                progresso fica guardado nele.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ BOAS-VINDAS ============================ -->
+        <section class="parte" id="welcome">
+            <h2><small>Etapa 1</small>Boas-vindas</h2>
+            <p class="para">A primeira tela apresenta o IPA e os estilos de atendimento que ele identifica.</p>
+            <figure class="tela">
+                <a href="img/ipa-01-boas-vindas.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-01-boas-vindas.png?v=1" width="780" height="617" alt="Tela de boas-vindas do IPA, com o botão Tutorial, o resumo do diagnóstico, o botão Começar e os quatro estilos de atendimento" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar. Os dados das telas são fictícios.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>📖 Tutorial</strong> — abre este tutorial em outra guia, sem tirar você do IPA.</li>
+                <li><strong>Resumo</strong> — são 3 quadros de palavras e cerca de 12 minutos.</li>
+                <li><strong>Começar</strong> — avança para o termo de consentimento.</li>
+                <li><strong>Os estilos</strong> — Atenção, Comunicação, Procedimento e Equilíbrio Dinâmico. O IPA mostra como você
+                    equilibra esses estilos nos três momentos do atendimento.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ CONSENTIMENTO ============================ -->
+        <section class="parte" id="consent">
+            <h2><small>Etapa 2</small>Privacidade e consentimento</h2>
+            <p class="para">Antes de começar, o IPA explica como os seus dados são tratados, conforme a LGPD, e pede a sua concordância.</p>
+            <figure class="tela">
+                <a href="img/ipa-02-consentimento.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-02-consentimento.png?v=1" width="780" height="597" alt="Tela Privacidade e consentimento, com o texto sobre os dados, a caixa Li e concordo e o botão Concordo, continuar" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>O que é feito com os seus dados</strong> — o que é coletado, para que é usado, quem acessa, por quanto tempo
+                    e quais são os seus direitos.</li>
+                <li><strong>Li e concordo</strong> — marque a caixa depois de ler.</li>
+                <li><strong>Concordo, continuar</strong> — o botão só funciona com a caixa marcada.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ IDENTIFICAÇÃO ============================ -->
+        <section class="parte" id="cadastro">
+            <h2><small>Etapa 3</small>Identificação</h2>
+            <p class="para">Esses dados aparecem no seu relatório.</p>
+            <figure class="tela">
+                <a href="img/ipa-03-identificacao.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-03-identificacao.png?v=1" width="780" height="479" alt="Tela Identificação, com os campos Organização, Nome completo e Função ou cargo e o botão Avançar" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Organização</strong> — a sua empresa. Já vem preenchida e não pode ser alterada.</li>
+                <li><strong>Nome completo</strong> — como deve aparecer no relatório.</li>
+                <li><strong>Função ou cargo</strong>.</li>
+                <li><strong>Avançar</strong>.</li>
+            </ol>
+            <ul>
+                <li>Com o <strong>link pessoal</strong>, tudo já vem preenchido pelo cadastro da sua empresa: basta conferir e avançar.</li>
+                <li>Com o <strong>link da empresa</strong>, preencha o seu nome e a sua função.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ COMO FUNCIONA ============================ -->
+        <section class="parte" id="instrucoes">
+            <h2><small>Etapa 4</small>Como funciona</h2>
+            <p class="para">Você passa por <strong>3 quadros</strong>, um para cada momento do atendimento — Início, Durante e Término.
+                Cada quadro tem <strong>12 palavras</strong> que representam práticas de atendimento.</p>
+            <figure class="tela">
+                <a href="img/ipa-04-como-funciona.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-04-como-funciona.png?v=1" width="780" height="625" alt="Tela Como funciona, com os três passos de pontuação, o aviso para ler todas as palavras e o botão Iniciar o diagnóstico" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Os três passos de cada quadro</strong> — primeiro a palavra que <strong>MAIS</strong> se aproxima da sua
+                    prática (recebe 11); depois a que <strong>MENOS</strong> se aproxima (recebe 0); por fim, as 10 restantes em
+                    ordem decrescente (de 10 a 1). Cada pontuação é usada uma única vez.</li>
+                <li><strong>Leia todas as palavras antes de pontuar</strong> — só comece a escolher depois de ler o quadro inteiro.</li>
+                <li><strong>Iniciar o diagnóstico</strong> — abre o primeiro quadro.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ QUADROS ============================ -->
+        <section class="parte" id="survey">
+            <h2><small>Etapa 5</small>Os 3 quadros de palavras</h2>
+            <p class="para">Os três quadros funcionam do mesmo jeito. Nas imagens deste tutorial as palavras foram desfocadas de
+                propósito, para não influenciar as suas escolhas.</p>
+            <figure class="tela">
+                <a href="img/ipa-05-quadro.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-05-quadro.png?v=1" width="780" height="607" alt="Primeiro quadro do IPA ainda vazio: palavras à esquerda, escala de 11 a 0 à direita, contador e botão Confirmar quadro" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Barra de progresso</strong> — mostra quanto do IPA você já fez.</li>
+                <li><strong>Quadro 1 de 3</strong> — o quadro e o momento do atendimento em que você está.</li>
+                <li><strong>Orientação</strong> — diz o que fazer agora. Ela muda a cada passo.</li>
+                <li><strong>Contador</strong> — quantas das 12 palavras você já pontuou.</li>
+                <li><strong>As 12 palavras</strong> — clique em uma palavra para colocá-la na escala.</li>
+                <li><strong>Sua escala</strong> — de 11 (a que mais se aproxima) a 0 (a que menos se aproxima).</li>
+                <li><strong>Limpar quadro</strong> — esvazia a escala para você recomeçar este quadro.</li>
+                <li><strong>Confirmar quadro</strong> — só funciona com as 12 palavras pontuadas.</li>
+            </ol>
+            <h3>Ordenando as palavras</h3>
+            <figure class="tela">
+                <a href="img/ipa-06-ordenando.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-06-ordenando.png?v=1" width="780" height="607" alt="Quadro em preenchimento: a palavra de 11 pontos e a de 0 ponto já escolhidas, algumas posições preenchidas com setas e botão de remover, e posições ainda vazias" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Orientação</strong> — depois das duas primeiras escolhas, pede para ordenar as demais em escala decrescente.</li>
+                <li><strong>11</strong> — a primeira palavra que você clicou: a que <strong>MAIS</strong> se aproxima da sua prática.</li>
+                <li><strong>0</strong> — a segunda palavra que você clicou: a que <strong>MENOS</strong> se aproxima.</li>
+                <li><strong>Setas e ✕</strong> — as setas sobem ou descem a palavra na escala; o ✕ tira a palavra da escala. Também dá
+                    para arrastar a palavra para outra posição.</li>
+                <li><strong>Posições vazias</strong> — cada novo clique em uma palavra preenche a próxima posição, de 10 até 1.</li>
+                <li><strong>Palavra já usada</strong> — fica apagada na lista da esquerda.</li>
+            </ol>
+            <h3>Quadro completo</h3>
+            <figure class="tela">
+                <a href="img/ipa-07-completo.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-07-completo.png?v=1" width="780" height="607" alt="Quadro completo, com o contador em 12 de 12, o botão Confirmar quadro habilitado e o aviso Progresso salvo" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>12 / 12</strong> — todas as palavras foram pontuadas. Revise a escala antes de confirmar.</li>
+                <li><strong>Confirmar quadro</strong> — passa para o quadro seguinte. No terceiro quadro, conclui o IPA.</li>
+                <li><strong>Progresso salvo</strong> — as suas escolhas ficam guardadas neste navegador. Se a página fechar ou a
+                    conexão cair, abra o mesmo link no mesmo aparelho e continue de onde parou.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ CONCLUSÃO E RELATÓRIO ============================ -->
+        <section class="parte" id="report">
+            <h2><small>Etapa 6</small>Conclusão e relatório</h2>
+            <p class="para">Ao confirmar o terceiro quadro, o sistema registra as respostas, calcula o seu perfil e mostra o resultado.</p>
+            <figure class="tela estreita">
+                <a href="img/ipa-08-concluido.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-08-concluido.png?v=1" width="652" height="548" alt="Janela Diagnóstico concluído, com o estilo predominante, a informação de como o relatório completo será entregue e os botões Resumido (PDF) e Ver no site" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Seu estilo predominante</strong> — com os pontos e o percentual. Logo abaixo, a janela informa
+                    <strong>como você vai receber o relatório completo</strong>.</li>
+                <li><strong>📄 Resumido (PDF)</strong> — baixa o relatório resumido em PDF.</li>
+                <li><strong>Ver no site</strong> — fecha a janela e mostra o relatório resumido na tela.</li>
+            </ol>
+            <h3>O relatório resumido, na tela</h3>
+            <figure class="tela">
+                <a href="img/ipa-09-relatorio.png?v=1" target="_blank" rel="noopener"><img src="img/ipa-09-relatorio.png?v=1" width="780" height="926" alt="Relatório resumido na tela, com o aviso Relatório pronto e arquivado, os botões Novo diagnóstico e Baixar em PDF, a faixa com a situação do relatório completo e o estilo predominante" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Relatório pronto e arquivado</strong> — confirma que as suas respostas foram registradas.</li>
+                <li><strong>Novo diagnóstico</strong> — recomeça o IPA do zero. Só use se o responsável da sua empresa pedir.</li>
+                <li><strong>Baixar em PDF</strong> — baixa o relatório que está na tela.</li>
+                <li><strong>Situação do relatório completo</strong> — repete como e quando ele chega até você.</li>
+                <li><strong>📄 Resumido (PDF)</strong> — baixa o relatório resumido.</li>
+                <li><strong>Estilo predominante</strong> — o relatório resumido traz o seu estilo predominante, a pontuação por estilo,
+                    a sua flexibilidade e a distribuição das suas preferências em cada momento do atendimento.</li>
+            </ol>
+            <h3>Como o relatório completo chega até você</h3>
+            <p>O relatório resumido sai sempre na hora. A forma de entrega do <strong>relatório completo</strong> é escolhida pela sua
+                empresa, e a tela informa qual é:</p>
+            <ul>
+                <li><strong>Por e-mail, em instantes</strong> — chega no seu e-mail logo depois de concluir. Neste caso a tela também
+                    oferece o botão <em>📄 Completo (PDF)</em>.</li>
+                <li><strong>Pelo gestor</strong> — o responsável da sua empresa envia por e-mail, no momento definido por ele.</li>
+                <li><strong>Em reunião</strong> — entregue em uma reunião conduzida pelo líder da sua área.</li>
+                <li><strong>Em workshop</strong> — entregue em um workshop conduzido pela Equipe ACPE.</li>
+                <li><strong>Por e-mail, no prazo da empresa</strong> — a tela mostra a data em que o relatório será enviado.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ DÚVIDAS ============================ -->
+        <section class="parte" id="duvidas">
+            <h2><small>Dúvidas frequentes</small>Perguntas e respostas</h2>
+            <h3>Posso refazer o IPA?</h3>
+            <p>O IPA vale pela espontaneidade da primeira resposta. Depois de concluir, um novo preenchimento só é aceito quando
+                passar o tempo de espera definido para o programa. Antes disso, aparece o aviso <strong>Preenchimento recente</strong>
+                e as novas respostas não são registradas.</p>
+            <h3>Fechei a página ou a conexão caiu. Perdi tudo?</h3>
+            <p>Não. O progresso fica salvo no navegador: abra o mesmo link, no mesmo aparelho, e continue de onde parou. Se a conexão
+                cair bem na hora de enviar, aparece o aviso <strong>Envio pendente</strong>: as respostas ficam guardadas e são
+                reenviadas sozinhas.</p>
+            <h3>Errei uma palavra. Como corrijo?</h3>
+            <p>Antes de confirmar o quadro, use as setas, o ✕ ou o botão <em>Limpar quadro</em>. Depois de confirmado, o quadro não
+                volta.</p>
+            <h3>Quem vê o meu resultado?</h3>
+            <p>Você e o(s) responsável(is) pelo programa na sua organização. Os relatórios destinam-se ao seu desenvolvimento
+                profissional, conforme a LGPD.</p>
+            <h3>Não recebi o e-mail com o relatório completo.</h3>
+            <p>Confira primeiro como a entrega foi definida (a tela final informa). Se for por e-mail, olhe também a caixa de spam.
+                Se não encontrar, fale com o responsável da sua empresa, que pode reenviar.</p>
+            <h3>Com quem eu falo se tiver um problema?</h3>
+            <p>Com o responsável da sua empresa. Se ele não puder resolver, o contato do administrador do sistema é
+                <code>contato@itthrive.com.br</code>.</p>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
 
         <div class="outros">Outros tutoriais:
             <a href="360.html">Avaliação 360°</a>
@@ -100,5 +278,17 @@
             <a href="admin.html">Administração</a>
         </div>
     </div>
+    <script>
+    /* Tutorial aberto em outra guia pelo botão do IPA: os atalhos internos não criam histórico,
+       e "Fechar" fecha a guia (se o navegador não deixar, volta uma página). */
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (ev) { ev.preventDefault(); location.replace(a.getAttribute('href')); });
+    });
+    document.getElementById('fechar').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        window.close();
+        setTimeout(function () { if (!window.closed && history.length > 1) history.back(); }, 250);
+    });
+    </script>
 </body>
 </html>

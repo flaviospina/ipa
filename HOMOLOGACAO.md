@@ -384,3 +384,28 @@ Entrega do relatório completo (29/dez/2026):
   *From Email* dos nós "Enviar e-mail" e "Avisar administrador" para
   `IPA · ACPE <acpe@itthrive.com.br>`.
 - Não há mudança no banco de dados, nos cálculos, nos relatórios nem na IA.
+
+### Tutoriais do IPA e do 360° por etapa (29/dez/2026)
+
+- **Tutoriais de quem responde reescritos por etapa**, no mesmo formato dos
+  outros dois, com telas numeradas (dados fictícios; as palavras do
+  instrumento aparecem desfocadas, porque a página abre sem senha):
+  - `tutorial/atendente.html` — O seu link, Boas-vindas, Consentimento,
+    Identificação, Como funciona, Os 3 quadros (vazio, ordenando, completo),
+    Conclusão e relatório (com as cinco formas de entrega do relatório
+    completo) e Dúvidas frequentes;
+  - `tutorial/360.html` — O seu link, Início da avaliação, Os 3 quadros,
+    Avaliação enviada, Anonimato e dúvidas.
+- **Botão "📖 Tutorial"** do IPA e do 360°: abre o tutorial em outra guia, já
+  na parte da etapa em uso — `tutorial/atendente.html#welcome`, `#consent`,
+  `#cadastro`, `#instrucoes`, `#survey`, `#report`, `#link`;
+  `tutorial/360.html#welcome`, `#survey`, `#done`, `#link`. O preenchimento
+  continua como estava na guia de origem; "Fechar o tutorial" fecha a guia.
+- **Correção na página do 360°** encontrada ao montar as telas (existe também
+  na produção): faltava em `webapp/css/app.css` a regra da classe `hidden`.
+  Quem entrava pelo link da empresa via um quadro vazio "Convite para
+  avaliar — —" acima dos campos; quem entrava por convite individual via o
+  quadro do convite e os campos repetidos. Com a regra, aparece só o que
+  cabe a cada tipo de link. `app.css` passa a `?v=17` nas duas páginas.
+- Não há mudança no banco de dados, nos cálculos, nos relatórios, na IA nem
+  em arquivo da pasta `api/`.

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tutorial — IPA 360° | ACPE</title>
-    <meta name="description" content="Passo a passo para responder a avaliação de percepção IPA 360°.">
+    <meta name="description" content="Guia de quem avalia no IPA 360°, etapa por etapa: link de acesso, início da avaliação, os 3 quadros de palavras e o envio anônimo.">
     <meta name="theme-color" content="#171A21">
     <!-- Marca ACPE: ícones (arquivos na pasta "marca", na raiz do sistema) -->
     <link rel="icon" href="../marca/favicon.ico" sizes="48x48">
@@ -38,43 +38,122 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="tutorial.css?v=2">
+    <link rel="stylesheet" href="tutorial.css?v=3">
 </head>
 <body>
     <div class="top">
         <div class="brand"><img class="logo-acpe" src="../marca/logo-acpe.png" alt="ACPE" width="97" height="26"> <span>· Tutorial</span></div>
-        <a class="voltar" href="../webapp/360.html" onclick="if(history.length>1){history.back();return false}">← Voltar</a>
+        <a class="voltar" id="fechar" href="#topo">✕ Fechar o tutorial</a>
     </div>
-    <div class="wrap">
-        <span class="badge">Tutorial do avaliador 360°</span>
-        <h1>Como responder o IPA 360°</h1>
-        <p class="lead">O IPA 360° é uma avaliação <strong>anônima</strong> de percepção: você descreve
-           <em>como percebe o atendimento praticado por um(a) colega</em> — não como ele(a) deveria atender.
-           Leva cerca de <strong>10 minutos</strong> e não coletamos o seu nome.</p>
+    <div class="wrap largo" id="topo">
+        <span class="badge">Tutorial de quem avalia no 360°</span>
+        <h1>Como responder a Avaliação 360°, etapa por etapa</h1>
+        <p class="lead">O IPA 360° é uma avaliação <strong>anônima</strong> de percepção: você descreve como <strong>percebe</strong>
+           o atendimento praticado por um(a) colega — não como ele(a) deveria atender. Leva cerca de <strong>10 minutos</strong>.
+           O botão <strong>📖 Tutorial</strong> da avaliação abre direto na parte da etapa em que você está.</p>
 
-        <ol class="passos">
-            <li><h3>Entre pelo link recebido</h3>
-                <p>Há dois tipos de link, e os dois já deixam tudo pronto:</p>
-                <ul>
-                    <li><strong>Convite individual</strong>: o nome da pessoa avaliada e a organização já vêm preenchidos e travados;</li>
-                    <li><strong>Link da empresa</strong> (com o código exclusivo): a organização vem travada e você
-                        <strong>seleciona o(a) profissional numa lista</strong> com a equipe da empresa.</li>
-                </ul>
-                <div class="aviso">⚠️ Se abrir a página sem convite e sem o código da empresa, o sistema exibirá um aviso:
-                solicite o link correto a quem convidou você ou contate o administrador (<strong>contato@itthrive.com.br</strong>).</div></li>
-            <li><h3>Informe a sua relação profissional</h3>
-                <p>Gestor(a), colega de equipe, cliente ou outra. É o único dado seu que registramos — serve para compor
-                   as médias por grupo, preservando o anonimato.</p></li>
-            <li><h3>Responda os 3 quadros pensando na pessoa avaliada</h3>
-                <p>Mesma dinâmica do IPA: em cada momento (Início, Durante, Término), clique primeiro na palavra que
-                   <strong>MAIS</strong> representa o atendimento <em>dela</em> (11), depois na que <strong>MENOS</strong>
-                   representa (0), e ordene as demais (10 a 1).</p>
-                <div class="dica">💡 Baseie-se em situações reais que você presenciou — não em simpatia ou amizade.
-                Avaliações honestas são as que mais ajudam o desenvolvimento do(a) colega.</div></li>
-            <li><h3>Envie e pronto</h3>
-                <p>Sua percepção é registrada de forma anônima e combinada com as demais avaliações. A pessoa avaliada
-                   vê apenas os resultados agregados — nunca quem avaliou.</p></li>
-        </ol>
+        <nav class="indice" aria-label="Partes do tutorial">
+            <strong>Ir para</strong>
+            <a href="#link">O seu link</a>
+            <a href="#welcome">Início da avaliação</a>
+            <a href="#survey">Os 3 quadros</a>
+            <a href="#done">Avaliação enviada</a>
+            <a href="#duvidas">Anonimato e dúvidas</a>
+        </nav>
+
+        <!-- ============================ LINK ============================ -->
+        <section class="parte" id="link">
+            <h2><small>Antes de começar</small>O seu link de acesso</h2>
+            <p class="para">A avaliação só abre pelo link que você recebeu. Existem dois tipos, e os dois já deixam tudo pronto:</p>
+            <ul>
+                <li><strong>Convite individual</strong> — o nome da pessoa avaliada e a organização já vêm preenchidos, em um quadro
+                    <em>Convite para avaliar</em>. Você informa só a sua relação com a pessoa.</li>
+                <li><strong>Link da empresa</strong> — a organização vem preenchida e você escolhe a pessoa avaliada em uma lista com
+                    a equipe da empresa.</li>
+            </ul>
+            <div class="aviso">⚠️ Se aparecer o aviso <strong>Acesso sem o código da empresa</strong> ou <strong>Código da empresa
+                inválido</strong>, o link foi aberto incompleto ou não vale mais. Peça o link correto a quem convidou você.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ INÍCIO ============================ -->
+        <section class="parte" id="welcome">
+            <h2><small>Etapa 1</small>Início da avaliação</h2>
+            <p class="para">A primeira tela explica a avaliação e pede os dados necessários para começar.</p>
+            <figure class="tela">
+                <a href="img/a360-01-inicio.png?v=1" target="_blank" rel="noopener"><img src="img/a360-01-inicio.png?v=1" width="780" height="653" alt="Tela inicial da Avaliação 360°, com a explicação, a lista para escolher a pessoa avaliada, a organização, a relação com a pessoa e o botão Iniciar avaliação" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar. Os dados das telas são fictícios. A imagem mostra a entrada pelo link da empresa.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>O que é a avaliação</strong> — você avalia como percebe o atendimento da pessoa, em 3 quadros de 12 palavras.
+                    O seu nome não é coletado.</li>
+                <li><strong>Nome da pessoa avaliada</strong> — escolha o(a) profissional na lista. No convite individual, o nome já vem
+                    definido.</li>
+                <li><strong>Organização</strong> — já vem preenchida e não pode ser alterada.</li>
+                <li><strong>Qual a sua relação com essa pessoa?</strong> — gestor(a), colega de equipe, cliente ou outra. É o único dado
+                    seu que fica registrado; serve para compor as médias por grupo.</li>
+                <li><strong>Iniciar avaliação</strong> — abre o primeiro quadro.</li>
+            </ol>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ QUADROS ============================ -->
+        <section class="parte" id="survey">
+            <h2><small>Etapa 2</small>Os 3 quadros de palavras</h2>
+            <p class="para">São 3 quadros, um para cada momento do atendimento — Início, Durante e Término. Responda pensando no
+                atendimento <strong>da pessoa avaliada</strong>. Nas imagens deste tutorial as palavras foram desfocadas de propósito,
+                para não influenciar as suas escolhas.</p>
+            <figure class="tela">
+                <a href="img/a360-02-quadro.png?v=1" target="_blank" rel="noopener"><img src="img/a360-02-quadro.png?v=1" width="780" height="607" alt="Quadro da Avaliação 360° em preenchimento, com as palavras à esquerda, a escala de 11 a 0 à direita e o botão Confirmar quadro" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ol class="itens">
+                <li><strong>Quadro 1 de 3</strong> — o quadro e o momento do atendimento em que você está.</li>
+                <li><strong>Orientação</strong> — diz o que fazer agora. Ela muda a cada passo.</li>
+                <li><strong>As 12 palavras</strong> — leia todas antes de começar. Clique primeiro na que <strong>MAIS</strong>
+                    representa o atendimento da pessoa (recebe 11); depois na que <strong>MENOS</strong> representa (recebe 0);
+                    em seguida, nas demais, da mais para a menos presente (de 10 a 1).</li>
+                <li><strong>Sua escala</strong> — mostra a ordem que você montou. As setas sobem ou descem a palavra, o ✕ tira a
+                    palavra da escala e <em>Limpar quadro</em> recomeça o quadro. Também dá para arrastar.</li>
+                <li><strong>Confirmar quadro</strong> — só funciona com as 12 palavras pontuadas. Passa para o quadro seguinte; no
+                    terceiro, envia a avaliação.</li>
+            </ol>
+            <div class="dica">💡 Baseie-se em situações reais que você presenciou — não em simpatia ou amizade. Avaliações honestas são
+                as que mais ajudam o desenvolvimento do(a) colega.</div>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ ENVIADA ============================ -->
+        <section class="parte" id="done">
+            <h2><small>Etapa 3</small>Avaliação enviada</h2>
+            <p class="para">Ao confirmar o terceiro quadro, a avaliação é enviada e a tela confirma o registro.</p>
+            <figure class="tela">
+                <a href="img/a360-03-enviada.png?v=1" target="_blank" rel="noopener"><img src="img/a360-03-enviada.png?v=1" width="780" height="340" alt="Tela Avaliação enviada, com o agradecimento e a confirmação do registro" loading="lazy"></a>
+                <figcaption>Clique na imagem para ampliar.</figcaption>
+            </figure>
+            <ul>
+                <li>A mensagem <strong>Registro confirmado</strong> indica que a avaliação chegou. Você já pode fechar a página.</li>
+                <li>Não há relatório para quem avalia: a sua percepção é combinada com as demais avaliações da mesma pessoa.</li>
+            </ul>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
+
+        <!-- ============================ ANONIMATO ============================ -->
+        <section class="parte" id="duvidas">
+            <h2><small>Anonimato e dúvidas</small>Perguntas e respostas</h2>
+            <h3>A pessoa avaliada vai saber o que eu respondi?</h3>
+            <p>Não. O seu nome não é coletado. Fica registrada apenas a relação informada (gestor, colega, cliente ou outra) e a
+                data. As médias por grupo só são mostradas quando o grupo tem 3 avaliações ou mais.</p>
+            <h3>Para que serve a avaliação?</h3>
+            <p>Para o desenvolvimento profissional da pessoa avaliada: ela compara como se vê com a forma como é percebida.
+                Não se destina a decisões punitivas.</p>
+            <h3>Errei uma palavra. Como corrijo?</h3>
+            <p>Antes de confirmar o quadro, use as setas, o ✕ ou o botão <em>Limpar quadro</em>. Depois de confirmado, o quadro não volta.</p>
+            <h3>Com quem eu falo se tiver um problema?</h3>
+            <p>Com quem convidou você ou com o responsável da empresa. Se não for possível resolver, o contato do administrador do
+                sistema é <code>contato@itthrive.com.br</code>.</p>
+            <a class="topo-link" href="#topo">↑ Voltar ao início</a>
+        </section>
 
         <div class="outros">Outros tutoriais:
             <a href="atendente.html">Fazer o IPA</a>
@@ -82,5 +161,17 @@
             <a href="admin.html">Administração</a>
         </div>
     </div>
+    <script>
+    /* Tutorial aberto em outra guia pelo botão da avaliação: os atalhos internos não criam histórico,
+       e "Fechar" fecha a guia (se o navegador não deixar, volta uma página). */
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function (ev) { ev.preventDefault(); location.replace(a.getAttribute('href')); });
+    });
+    document.getElementById('fechar').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        window.close();
+        setTimeout(function () { if (!window.closed && history.length > 1) history.back(); }, 250);
+    });
+    </script>
 </body>
 </html>
